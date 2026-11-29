@@ -2,6 +2,12 @@
 
 All the changes to GN 2.0, newest first.
 
+## November 29, 2026 — Bug fixes
+
+### Fixed
+- **Spacebar Clicker never started.** Its page had been saved after the game had run, so the blank item its script copies was missing. A repaired copy now loads from `washed/473.html`.
+- **The game check called some games OK that couldn't start** (a loading screen looked like a running game). When the site itself says a game "couldn't start", the check now marks it broken.
+
 ## November 25, 2026 — Game check fixed, lighter page, tests
 
 ### Fixed

@@ -191,6 +191,14 @@ async function check(w, z, waitMs) {
     st.errors.length = 0;
     st.bytes = 0; st.inflight.clear(); st.counting = true; st.lastNet = Date.now();
     cdnRefused.clear();
+    // Note when the site itself says the game "couldn't start" (js/game-error.js)
+    await page.evaluate(() => {
+        window.__testStartError = "";
+        if (window.__testWrapped || typeof window.__gnmathGameFatal !== "function") return;
+        window.__testWrapped = true;
+        const real = window.__gnmathGameFatal;
+        window.__gnmathGameFatal = ev => { if (ev && ev.kind === "start") window.__testStartError = String(ev.message || "no message"); real(ev); };
+    });
     await page.evaluate(id => openZone(zones.find(x => String(x.id) === id)), String(z.id));
     let m = null;
     const t0 = Date.now();
@@ -214,11 +222,16 @@ async function check(w, z, waitMs) {
         sizeKb = Math.round(st.bytes / 1024);
     }
     st.counting = false;
+    // A loading screen can look like a running game. If a script failed, give
+    // the site a moment to find out whether the game ever starts.
+    if (st.errors.some(e => e.startsWith("Script error"))) await page.waitForFunction(() => window.__testStartError, null, { timeout: 15000 }).catch(() => {});
+    const startError = await page.evaluate(() => window.__testStartError).catch(() => "");
     try { await page.evaluate(() => closeZone()); await page.waitForTimeout(400); } catch (e) {}
     const errors = [...new Set(st.errors)].slice(0, 4);
     // The most telling error: a script crash, or a game file that's missing
     const pickWhy = () => errors.find(e => e.startsWith("Script error")) || errors.find(e => /\.(js|wasm|data|unityweb|pck|swf|html?|json)(\?|$)/i.test(e)) || errors[0];
     if (!m) return { s: "broken", why: "The test browser crashed on this game", errors };
+    if (startError) return { s: "broken", why: `The game couldn't start: ${startError.slice(0, 120)}`, errors };
     if (m.surface > 0.05 || m.other) return { s: "ok", sizeKb };
     const loading = LOADING_RE.test(m.text);
     if (m.textLen > 40 && !errors.some(e => e.startsWith("Script error"))) return { s: "ok", note: "page without a game canvas (menus or text)", sizeKb };
