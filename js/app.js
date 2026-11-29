@@ -65,6 +65,13 @@ const washedGamesPromise = fetch("config/library-washed.json")
     .then(r => r.ok ? r.json() : null)
     .then(j => (j && j.games && typeof j.games === "object") ? j.games : {})
     .catch(() => ({}));
+// Pinned library files that are broken as published, and the repaired copy in
+// washed/ to load instead. (A newer file from the library isn't affected.)
+const FIXED_LIBRARY_PAGES = {
+    // Spacebar Clicker: saved after the game had run, so the blank item its
+    // script copies was missing and it never started
+    "473-fix.html": "washed/473.html"
+};
 // Games the library added after the clean version. They're hidden, and admins
 // and the owner are told about them so each one can be checked (admin.js).
 let newLibraryGames = [];
@@ -664,6 +671,7 @@ async function listZones() {
             // list renamed a game's file (e.g. 320-fix2.html → 320-fix3.html), use that
             // game's file from the clean version; games added after it are hidden.
             const file = String(z.url || "").match(/^\{HTML_URL\}\/?(.+)$/);
+            if (file && FIXED_LIBRARY_PAGES[file[1]]) { z.url = "washed:" + FIXED_LIBRARY_PAGES[file[1]]; return true; }
             if (!pinnedFiles || !file || pinnedFiles.has(file[1])) return true;
             // Washed copy of this exact file: use it
             const w = washedGames[String(z.id)];
