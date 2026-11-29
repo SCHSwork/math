@@ -134,6 +134,11 @@ def part_sizes(tmp, repo, ref):
 
 
 def main():
+    # The last list, for repos that can't be read any more (deleted or private):
+    # their games may still load from jsDelivr's copy, so their sizes are kept
+    try: old = json.loads(OUT.read_text())
+    except Exception: old = {}
+    gone = set()
     with tempfile.TemporaryDirectory() as tmp:
         pages = {}
         pinned = json.loads((ROOT / "config/library-pinned.json").read_text())["files"]
@@ -149,7 +154,11 @@ def main():
             ub = json.loads((ROOT / f"config/{name}-games.json").read_text())
             ub_paths = sorted({g["path"] for g in ub["games"] if g.get("path")})
             print(f"Reading {len(ub_paths)} {name} pages…")
-            pages.update(pages_from_repo(tmp, ub["repo"], ub["ref"], ub_paths))
+            try:
+                pages.update(pages_from_repo(tmp, ub["repo"], ub["ref"], ub_paths))
+            except subprocess.CalledProcessError:
+                gone.add(ub["repo"])
+                print(f"::warning::Couldn't read {ub['repo']} ({name} games): is it still on GitHub? Keeping the sizes already listed.")
 
         pages = {k: pin_links(v) for k, v in pages.items()}
         targets = set()
@@ -177,12 +186,23 @@ def main():
         manifest = {}
         for repo, ref in sorted(targets):
             sizes = part_sizes(tmp, repo, ref)
+            if sizes is None:
+                sizes = old.get("repos", {}).get(f"{repo}@{ref}")
             if sizes:
                 manifest[f"{repo}@{ref}"] = sizes
             print(f"  {repo}@{ref}: {len(sizes or {})} pieces", flush=True)
-    if not big and OUT.exists():  # keep the last list if this run couldn't make one
-        try: big = json.loads(OUT.read_text()).get("big", {})
-        except Exception: pass
+    if not big:  # keep the last list if this run couldn't make one
+        big = old.get("big", {})
+    # With a collection's pages unread, the repos only they load from weren't
+    # seen this time: keep everything already listed
+    if gone:
+        manifest = {**old.get("repos", {}), **manifest}
+        big = {**old.get("big", {}), **big}
+    # A repo version that can't be listed now keeps its old entry too
+    for key, files in old.get("big", {}).items():
+        repo, ref = key.rsplit("@", 1)
+        if key not in big and os.environ.get("GITHUB_TOKEN") and tree_sizes_api(repo, "HEAD" if ref in ("latest", "HEAD") else ref) is None:
+            big[key] = files
     OUT.write_text(json.dumps({"libraryRef": LIB_REF, "repos": manifest, "big": big}, separators=(",", ":"), sort_keys=True) + "\n")
     print(f"Wrote {OUT.relative_to(ROOT)}: {sum(len(v) for v in manifest.values())} pieces, {sum(len(v) for v in big.values())} files over 20 MB, {OUT.stat().st_size // 1024} KB")
 
