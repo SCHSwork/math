@@ -2,6 +2,17 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 1, 2026 — New games wait for a staff test
+
+### Changed
+- **New library games are cleaned, checked and added automatically, but players don't see them until someone on staff has played one.** The bot (every 6 hours) cleans and checks each new game and commits it straight to main, no pull request, marked `"testing"` in `config/library-washed.json`.
+  - Staff (admins and mods) get a notice and find the games in **Admin/Mod Panel → New games**.
+  - While a staff member plays one, a bar above the game unlocks **Works, add it** and **Broken** after a minute of play.
+  - The answer is saved in Firestore (`gameTests/`, staff only, also in the action log). Every 15 minutes `.github/workflows/game-tests.yml` (`tools/apply_game_tests.py`) makes games marked working public. Players' pages never read Firebase for this.
+  - Games marked broken stay hidden, with the tester's note shown in the New games tab.
+- The "NEW" badge date for these games is the day they go live, not the day they were cleaned.
+- `tools/wash_library_games.py --live <ids>` skips the staff test, for games already tested by hand.
+
 ## December 1, 2026 — 23 new library games
 
 ### Added

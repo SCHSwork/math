@@ -14,6 +14,9 @@ then commit. Needs git and network access to GitHub.
 
     python3 tools/wash_library_games.py            # every unhandled new game
     python3 tools/wash_library_games.py 878 879    # just these
+    python3 tools/wash_library_games.py --live 878 # already tested by hand: no staff test
+New games are marked "testing" and stay hidden from players until someone on
+staff plays one and presses "Works, add it" (tools/apply_game_tests.py).
 """
 import hashlib, json, os, pathlib, re, subprocess, sys, tempfile, urllib.request
 
@@ -165,8 +168,13 @@ def wash(game, lib_ref, tmp):
 def main():
     lib_ref = library_head()
     todo = new_games()
-    if len(sys.argv) > 1:
-        want = {int(a) for a in sys.argv[1:]}
+    # New games are held back until someone on staff plays one and presses
+    # "Works, add it" (Admin Panel → New games; tools/apply_game_tests.py).
+    # --live skips that, for games already tested by hand.
+    args = [a for a in sys.argv[1:] if a != "--live"]
+    live = "--live" in sys.argv[1:]
+    if args:
+        want = {int(a) for a in args}
         todo = [g for g in todo if g["id"] in want]
     if not todo:
         print("Nothing to wash: every new library game is already handled.")
@@ -180,12 +188,14 @@ def main():
             if problems:
                 print("  NOT WASHED: " + " | ".join(problems))
                 continue
+            if not live:
+                entry["testing"] = True
             data["games"][str(g["id"])] = entry
             ok += 1
             print(f"  washed → {entry['path']}; removed: {', '.join(entry['removed']) or 'nothing'}")
     data["washedFrom"] = lib_ref[:7]
     WASHED_JSON.write_text(json.dumps(data, indent=1) + "\n")
-    print(f"\n{ok} of {len(todo)} washed. Check them, then commit washed/ and config/library-washed.json.")
+    print(f"\n{ok} of {len(todo)} washed." + ("" if live else " They stay hidden from players until someone on staff tests them (Admin Panel → New games)."))
 
 
 if __name__ == "__main__":

@@ -11,7 +11,8 @@ comes from:
   - this site's own lists: config/library-washed.json (washed games),
     config/ubzone-games.json, config/selenite-games.json, config/55gms-games.json.
 For a library game that was washed, the later of the two dates counts (it
-only became playable here when it was washed).
+only became playable here when it was washed, or when a staff member tested
+it if it was held back for testing).
 
 Only file histories are downloaded (no game files). It runs every day with the
 split-file sizes (.github/workflows/part-sizes.yml), or by hand:
@@ -50,8 +51,8 @@ def ids_in(text, kind):
         return []
     if kind == "zones":     # library and GN Originals: a list of games with "id"
         return [str(z["id"]) for z in data if isinstance(z, dict) and "id" in z and not str(z.get("name", "")).startswith("[!]")]
-    if kind == "washed":    # {"games": {id: …}}
-        return list((data.get("games") or {}).keys())
+    if kind == "washed":    # {"games": {id: …}}; "testing" ones aren't on the site yet
+        return [k for k, v in (data.get("games") or {}).items() if not (isinstance(v, dict) and v.get("testing"))]
     if kind == "ubzone":    # {"games": [{"id": …}]}
         return [str(g["id"]) for g in data.get("games", []) if "id" in g]
     if kind == "list":      # partner lists: [{"id": …}]
@@ -84,8 +85,9 @@ def main():
     import datetime
     today = datetime.date.today().isoformat()
     try:
-        for i in json.loads((ROOT / "config/library-washed.json").read_text()).get("games", {}):
-            dates.setdefault(i, today)
+        for i, v in json.loads((ROOT / "config/library-washed.json").read_text()).get("games", {}).items():
+            if not (isinstance(v, dict) and v.get("testing")):
+                dates.setdefault(i, today)
     except Exception:
         pass
     for path in ("config/ubzone-games.json", "config/selenite-games.json", "config/55gms-games.json", "config/bchs-games.json", "config/radon-games.json"):

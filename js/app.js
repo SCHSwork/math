@@ -87,6 +87,11 @@ const REPLACED_LIBRARY_GAMES = {
 // Games the library added after the clean version. They're hidden, and admins
 // and the owner are told about them so each one can be checked (admin.js).
 let newLibraryGames = [];
+// Washed games waiting for a staff play-test ("testing" in library-washed.json).
+// Hidden from players; staff open them from Admin Panel → New games, and once
+// someone presses "Works, add it" a GitHub job adds them for everyone
+// (tools/apply_game_tests.py).
+let testingGames = [];
 function pinnedFileForId(files, id) {
     const re = new RegExp("^" + String(id).replace(/\D/g, "") + "(?:[-.]|$)");
     const fix = n => Number((n.match(/-fix(\d*)/) || [0, -1])[1] || (/-fix/.test(n) ? 1 : 0));
@@ -688,7 +693,11 @@ async function listZones() {
             if (!pinnedFiles || !file || pinnedFiles.has(file[1])) return true;
             // Washed copy of this exact file: use it
             const w = washedGames[String(z.id)];
-            if (w && w.file === file[1] && /^washed\/[\w.-]+\.html$/.test(w.path || "")) { z.url = "washed:" + w.path; z.washed = true; return true; }
+            if (w && w.file === file[1] && /^washed\/[\w.-]+\.html$/.test(w.path || "")) {
+                z.url = "washed:" + w.path; z.washed = true;
+                if (w.testing) { z.testing = true; z.testBroken = w.broken || null; testingGames.push(z); return false; }
+                return true;
+            }
             const alt = pinnedFileForId(pinnedFiles, z.id);
             if (alt) { z.url = "{HTML_URL}/" + alt; return true; }
             newLibraryGames.push({ id: z.id, name, file: file[1], author: z.author || "" });
@@ -2421,6 +2430,8 @@ function openZone(file) {
         startPlaytime(file.id);
         currentGameId = String(file.id);
         updateRatingBar(file.id);
+        // Staff play-testing a held-back game: the "Works, add it" bar (admin.js)
+        if (typeof startGameTestBar === "function") startGameTestBar(file);
         beginGameLoad(file);
         // Every game gets a brand-new frame. Writing a game into the frame the last
         // game used keeps that game's variables around, which breaks the next one
@@ -2567,6 +2578,7 @@ function aboutBlank() {
 
 function closeZone() {
     if (typeof closeGameFatal === "function") closeGameFatal();
+    if (typeof stopGameTestBar === "function") stopGameTestBar();
     setTimeout(() => { window.gnNoSaveGame = false; }, 0);   // after the close-save hook has looked
     zoneOpenToken++;
     stopPlaytime();

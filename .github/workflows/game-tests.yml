@@ -1,0 +1,62 @@
+# Adds new library games for everyone once someone on staff has played one and
+# pressed "Works, add it" (Admin Panel → New games). The answers are in
+# Firestore (gameTests/); tools/apply_game_tests.py reads them and updates
+# config/library-washed.json. Doing it here means players' pages never read
+# Firebase to find out which games are live.
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT (same as the other jobs).
+name: Add play-tested games
+on:
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: game-tests
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Anything waiting?
+        id: waiting
+        run: |
+          n=$(python3 -c "import json; print(sum(1 for g in json.load(open('config/library-washed.json'))['games'].values() if g.get('testing')))")
+          echo "Games waiting for a test: $n"
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+      - name: Write the Firebase key
+        if: steps.waiting.outputs.n != '0'
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then echo "::error::No FIREBASE_SERVICE_ACCOUNT secret, so tested games can't be added."; exit 1; fi
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+      - name: Apply the staff tests
+        id: apply
+        if: steps.waiting.outputs.n != '0'
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: |
+          set -o pipefail
+          pip install -q firebase-admin
+          python3 tools/apply_game_tests.py | tee result.txt
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"
+      - name: Commit
+        if: steps.apply.outputs.changed == 'true'
+        env:
+          ADDED: ${{ steps.apply.outputs.added }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898888+github-actions[bot]@users.noreply.github.com"
+          git add config/library-washed.json
+          msg="Play-tested games"
+          [ -n "$ADDED" ] && msg="Add play-tested games: $ADDED"
+          git commit -qm "$msg" -m "$(cat result.txt)"
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && break
+            sleep 5
+          done
+          cat result.txt >> "$GITHUB_STEP_SUMMARY"

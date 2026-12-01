@@ -2168,6 +2168,15 @@ header button:focus-visible, header select:focus-visible { outline-color: #fff; 
 .newgame-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-secondary); }
 .newgame-meta { color: var(--text-muted); font-size: 12px; margin-top: 2px; word-break: break-all; }
 .newgame-btn { flex-shrink: 0; }
+.newgame-head { font-size: 15px; margin: 0.9rem 0 0.4rem; }
+#admin-gametests .newgame-head { margin-top: 0.2rem; }
+/* Staff play-testing a held-back game (admin.js startGameTestBar) */
+.game-test-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; padding: 0.5rem 0.9rem; background: var(--bg-secondary); border-bottom: 1px solid var(--border); font-size: 14px; }
+.game-test-btns { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.game-test-btns button { padding: 0.35rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-primary, var(--bg)); color: inherit; cursor: pointer; font: inherit; }
+.game-test-btns button[data-gt="ok"] { background: #1f9d55; border-color: #1f9d55; color: #fff; }
+.game-test-btns button:disabled { opacity: 0.5; cursor: not-allowed; }
+.game-test-btns input { min-width: 16rem; padding: 0.35rem 0.6rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-primary, var(--bg)); color: inherit; font: inherit; }
 
 /* ── Owner bar: shown to the owner instead of their own lock screen ─────── */
 html.owner-mode-bar-on body { padding-top: 56px; }

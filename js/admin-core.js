@@ -54,6 +54,8 @@ async function syncMyProfileAndRoles(user) {
         }
     } catch (e) {}
     if (typeof refreshAccountButtonAdmin === "function") refreshAccountButtonAdmin();
+    // Now that the role is known: tell staff about games waiting to be tested
+    if (typeof notifyNewLibraryGames === "function") notifyNewLibraryGames();
     // Owner's browser (GitHub token saved): make sure this account is the owner
     if (isOwnerBrowser() && typeof claimOwnerAccount === "function") claimOwnerAccount();
 }
@@ -178,12 +180,21 @@ function unreviewedNewGames() {
     const seen = checkedNewGames();
     return (typeof newLibraryGames !== "undefined" ? newLibraryGames : []).filter(g => !seen.has(String(g.id)));
 }
+// Held-back games nobody has marked broken yet (testingGames in app.js)
+function untestedGames() { return (typeof testingGames !== "undefined" ? testingGames : []).filter(g => !g.testBroken); }
 function isOwnerBrowser() { try { return !!localStorage.getItem("gnmath-owner-github-pat"); } catch { return false; } }
 let newGamesNoticeShown = false;
 function notifyNewLibraryGames() {
     // Wait until we know whether this is an admin (accounts load after the game list)
     setTimeout(() => {
         if (newGamesNoticeShown) return;
+        // Games cleaned and checked, waiting for a staff member to play them (any staff)
+        const toTest = untestedGames();
+        if (toTest.length && typeof isSiteMod === "function" && isSiteMod()) {
+            newGamesNoticeShown = true;
+            notify(`${toTest.length} new game${toTest.length === 1 ? " is" : "s are"} ready to test: ${toTest.slice(0, 3).map(g => g.name).join(", ")}${toTest.length > 3 ? "…" : ""}. Players can't see ${toTest.length === 1 ? "it" : "them"} until someone on staff plays ${toTest.length === 1 ? "it" : "one"} and presses "Works, add it". See ${isSiteAdmin() ? "Admin" : "Mod"} Panel → New games.`, { type: "info", duration: 12000 });
+            return;
+        }
         if (!(isOwnerBrowser() || (typeof isSiteAdmin === "function" && isSiteAdmin()))) return;
         const list = unreviewedNewGames();
         if (!list.length) return;

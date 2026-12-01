@@ -114,7 +114,7 @@ async function openAdminPanel() {
             ${modOnly ? "" : `<button type="button" role="tab" data-tab="log" aria-selected="false">Log</button>`}
             ${modOnly ? "" : `<button type="button" role="tab" data-tab="errors" aria-selected="false">Errors <span class="admin-tab-count" id="errors-tab-count" hidden></span></button>`}
             <button type="button" role="tab" data-tab="gamecheck" aria-selected="false">Game check <span class="admin-tab-count" id="gamecheck-tab-count" hidden></span></button>
-            ${modOnly ? "" : `<button type="button" role="tab" data-tab="newgames" aria-selected="false">New games${unreviewedNewGames().length ? ` <span class="admin-tab-count">${unreviewedNewGames().length}</span>` : ""}</button>`}
+            <button type="button" role="tab" data-tab="newgames" aria-selected="false">New games${(() => { const n = untestedGames().length + (modOnly ? 0 : unreviewedNewGames().length); return n ? ` <span class="admin-tab-count">${n}</span>` : ""; })()}</button>
         </div>
         <div id="admin-accounts">
             <div id="admin-visitors" class="admin-visitors"><p class="admin-summary">Loading visitors…</p></div>
@@ -729,7 +729,8 @@ const ACTION_LABELS = {
     make_trusted: "made a trusted reporter:", remove_trusted: "removed trusted reporter from", mark_fixed: "marked a game fixed:",
     give_site_access: "let in while the site is closed:", remove_site_access: "removed closed-site access from",
     boot: "booted", unboot: "lifted the boot on",
-    set_perks: "set the abilities of", remove_perks: "removed the abilities of"
+    set_perks: "set the abilities of", remove_perks: "removed the abilities of",
+    test_game_ok: "play-tested and approved the new game", test_game_broken: "play-tested and marked broken the new game"
 };
 let actionLogCache = null, actionLogFilter = "";
 async function renderActionLog() {
@@ -1465,6 +1466,127 @@ async function adminRemoveStats(uid) {
 }
 
 
+// ── New games to test ───────────────────────────────────────────────────────
+// Library games the bot cleaned and checked (tools/wash_library_games.py) are
+// held back ("testing" in config/library-washed.json) until someone on staff
+// plays one and says it works. The answer is saved in gameTests/<id>; every
+// 15 minutes a GitHub job (tools/apply_game_tests.py) adds the games marked
+// working for everyone, so players' pages never read Firebase for this.
+const GAME_TEST_SECONDS = 60;
+let gameTestAnswers = null;   // { id: { status, note, byName } }
+let gameTestTimer = null;
+
+async function loadGameTestAnswers(force) {
+    if (gameTestAnswers && !force) return gameTestAnswers;
+    const out = {};
+    try {
+        const snap = await cloudDb.collection("gameTests").get();
+        snap.forEach(d => { out[d.id] = d.data() || {}; });
+    } catch (e) { console.warn("Couldn't load game tests", e); }
+    return (gameTestAnswers = out);
+}
+
+function gameTestStatus(z, a) {
+    const who = x => escapeHtmlText(String(x || "someone"));
+    if (a && a.status === "ok") return `Works (tested by ${who(a.byName)}), going live within about 15 minutes`;
+    const b = a && a.status === "broken" ? { by: a.byName, note: a.note } : z.testBroken;
+    if (b) return `Broken (${who(b.by)})${b.note ? ": " + escapeHtmlText(String(b.note)) : ""}`;
+    return "Not tested yet";
+}
+
+async function renderGameTests() {
+    const box = document.getElementById("admin-gametests");
+    if (!box) return;
+    const list = typeof testingGames !== "undefined" ? testingGames : [];
+    const head = `<h3 class="newgame-head">New games to test</h3>`;
+    if (!list.length) { box.innerHTML = head + `<p class="admin-summary">Nothing to test right now. New library games show up here once they've been cleaned and checked.</p>`; return; }
+    box.innerHTML = head + `<p class="admin-summary">Loading…</p>`;
+    const answers = await loadGameTestAnswers();
+    box.innerHTML = head + `<p class="admin-summary">These were cleaned and checked automatically (no ad script, no trackers, game files locked to the versions checked), but players can't see them yet. Play one for at least a minute, then press <b>Works, add it</b> or <b>Broken</b> in the bar above the game. Games marked working go live for everyone within about 15 minutes.</p>
+        <div class="admin-list">${list.map(z => `<div class="newgame-row"><div><b>${escapeHtmlText(z.name)}</b><div class="newgame-meta">Library id ${escapeHtmlText(String(z.id))} · ${gameTestStatus(z, answers[String(z.id)])}</div></div>
+            <button type="button" class="newgame-btn" data-testgame="${escapeHtmlText(String(z.id))}">Play</button></div>`).join("")}</div>`;
+    box.querySelectorAll("[data-testgame]").forEach(b => b.onclick = () => {
+        const z = list.find(x => String(x.id) === b.dataset.testgame);
+        if (!z) return;
+        if (typeof closePopup === "function") closePopup();
+        openZone(z);
+    });
+}
+
+function stopGameTestBar() {
+    clearInterval(gameTestTimer); gameTestTimer = null;
+    const bar = document.getElementById("gameTestBar");
+    if (bar) bar.remove();
+}
+
+// The bar above a held-back game while someone on staff plays it. The buttons
+// unlock after a minute of play (time with the tab hidden doesn't count).
+function startGameTestBar(z) {
+    stopGameTestBar();
+    if (!z || !z.testing || typeof isSiteMod !== "function" || !isSiteMod()) return;
+    const header = document.querySelector("#zoneViewer .zone-header");
+    if (!header) return;
+    const bar = document.createElement("div");
+    bar.id = "gameTestBar";
+    bar.className = "game-test-bar";
+    bar.setAttribute("role", "status");
+    let played = 0;
+    const draw = () => {
+        const wait = Math.max(0, GAME_TEST_SECONDS - played);
+        bar.innerHTML = `<span class="game-test-text"><b>Testing:</b> players can't see this game yet. ${wait ? `Play it for ${wait} more second${wait === 1 ? "" : "s"}, then say` : "Say"} whether it works.</span>
+            <span class="game-test-btns"><button type="button" data-gt="ok"${wait ? " disabled" : ""}>Works, add it</button><button type="button" data-gt="broken"${wait ? " disabled" : ""}>Broken</button></span>`;
+        bar.querySelector('[data-gt="ok"]').onclick = () => sendGameTest(z, "ok", "", bar);
+        bar.querySelector('[data-gt="broken"]').onclick = () => askGameBroken(z, bar);
+    };
+    draw();
+    header.after(bar);
+    gameTestTimer = setInterval(() => {
+        if (document.hidden) return;
+        played++;
+        draw();
+        if (played >= GAME_TEST_SECONDS) { clearInterval(gameTestTimer); gameTestTimer = null; }
+    }, 1000);
+}
+
+function askGameBroken(z, bar) {
+    bar.innerHTML = `<span class="game-test-text">What's wrong with it? (optional)</span>
+        <span class="game-test-btns"><input type="text" maxlength="200" placeholder="e.g. black screen, no sound, crashes on level 2" aria-label="What's wrong"><button type="button" data-gt="send">Mark broken</button><button type="button" data-gt="back">Cancel</button></span>`;
+    const input = bar.querySelector("input");
+    input.focus();
+    input.onkeydown = e => { if (e.key === "Enter") sendGameTest(z, "broken", input.value, bar); };
+    bar.querySelector('[data-gt="send"]').onclick = () => sendGameTest(z, "broken", input.value, bar);
+    bar.querySelector('[data-gt="back"]').onclick = () => {
+        // Back to the buttons, already unlocked
+        bar.innerHTML = `<span class="game-test-text"><b>Testing:</b> players can't see this game yet. Say whether it works.</span>
+            <span class="game-test-btns"><button type="button" data-gt="ok">Works, add it</button><button type="button" data-gt="broken">Broken</button></span>`;
+        bar.querySelector('[data-gt="ok"]').onclick = () => sendGameTest(z, "ok", "", bar);
+        bar.querySelector('[data-gt="broken"]').onclick = () => askGameBroken(z, bar);
+    };
+}
+
+async function sendGameTest(z, status, note, bar) {
+    if (!cloudUser || !cloudDb) { notify("Sign in to your staff account first."); return; }
+    bar.querySelectorAll("button, input").forEach(e => { e.disabled = true; });
+    const id = String(z.id);
+    note = String(note || "").trim().slice(0, 200);
+    const byName = currentUsername().slice(0, 40);
+    try {
+        await cloudDb.collection("gameTests").doc(id).set({
+            status, note, name: String(z.name || "").slice(0, 80),
+            by: cloudUser.uid, byName, at: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        logAction(status === "ok" ? "test_game_ok" : "test_game_broken", id, z.name, note);
+        if (gameTestAnswers) gameTestAnswers[id] = { status, note, byName };
+        bar.innerHTML = `<span class="game-test-text">${status === "ok"
+            ? `Thanks! <b>${escapeHtmlText(z.name)}</b> will be added for everyone within about 15 minutes.`
+            : `Thanks. <b>${escapeHtmlText(z.name)}</b> stays hidden, and your note is in the New games tab.`}</span>`;
+    } catch (e) {
+        console.error("Couldn't save the game test", e);
+        notify("Couldn't save that. Try again in a moment.", { type: "error" });
+        bar.querySelectorAll("button, input").forEach(el => { el.disabled = false; });
+    }
+}
+
 // ── New library games ───────────────────────────────────────────────────────
 // The game library is pinned to its last clean version (October 10, 2026), so
 // games it adds later are hidden. Admins and the owner get a notice when new
@@ -1474,11 +1596,11 @@ function renderNewLibraryGames() {
     if (!box) return;
     const all = typeof newLibraryGames !== "undefined" ? newLibraryGames : [];
     const seen = checkedNewGames();
-    if (!all.length) { box.innerHTML = `<p class="admin-summary">No new library games. Everything in the library's game list is in the clean version.</p>`; return; }
-    box.innerHTML = `<p class="admin-summary">${all.length} game${all.length === 1 ? "" : "s"} added to the library after its last clean version (October 10). They're hidden from players because every newer library version contains the malicious ad script. Check each one (for example, whether it can be loaded from its original source) before adding it to GN Originals.</p>
+    box.innerHTML = `<div id="admin-gametests"></div>` + (!isSiteAdmin() ? "" : !all.length ? `<h3 class="newgame-head">Couldn't be cleaned automatically</h3><p class="admin-summary">None. Every other game in the library's list is either on the site or waiting to be tested above.</p>` : `<h3 class="newgame-head">Couldn't be cleaned automatically</h3><p class="admin-summary">${all.length} game${all.length === 1 ? "" : "s"} added to the library after its last clean version (October 10). They're hidden from players because every newer library version contains the malicious ad script. Check each one (for example, whether it can be loaded from its original source) before adding it to GN Originals.</p>
         <div class="admin-list">${all.map(g => `<div class="newgame-row"><div><b>${escapeHtmlText(g.name)}</b><div class="newgame-meta">Library id ${escapeHtmlText(String(g.id))} · ${escapeHtmlText(g.file)}${g.author ? " · by " + escapeHtmlText(g.author) : ""}</div></div>
             <button type="button" class="newgame-btn" data-newgame="${escapeHtmlText(String(g.id))}">${seen.has(String(g.id)) ? "Checked ✓" : "Mark checked"}</button></div>`).join("")}</div>
-        <p class="admin-footnote">"Mark checked" only hides the notice on this browser; it doesn't add the game.</p>`;
+        <p class="admin-footnote">"Mark checked" only hides the notice on this browser; it doesn't add the game.</p>`);
+    renderGameTests();
     box.querySelectorAll("[data-newgame]").forEach(b => b.onclick = () => {
         const set = checkedNewGames(), id = b.dataset.newgame;
         set.has(id) ? set.delete(id) : set.add(id);

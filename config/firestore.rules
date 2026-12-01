@@ -47,6 +47,15 @@ service cloud.firestore {
     // Mods: review reports, ideas and game submissions, and can look at the
     // account list (read-only). They can't suspend anyone, handle takedowns or
     // change roles. Admins add and remove them.
+    // New library games waiting for a staff play-test (admin.js, "New games"
+    // tab): gameTests/<library id> = { status: ok|broken, note, name, by,
+    // byName, at }. Every 15 minutes a GitHub job (tools/apply_game_tests.py,
+    // with the admin key) adds games marked working for everyone and removes
+    // their documents. Staff only; each answer is also in the action log.
+    match /gameTests/{id} {
+      allow read: if isStaff();
+      allow create, update: if isStaff() && id.matches('[0-9]{1,7}') && validGameTest(request.resource.data);
+    }
     match /mods/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || isStaff());
       allow create: if isAdmin() && loggedAs(uid, 'make_mod')
@@ -495,6 +504,11 @@ service cloud.firestore {
       return hasPerks() && getAfter(/databases/$(db)/documents/perkUse/$(request.auth.uid)).data.get(ab, null) == request.time;
     }
     function shortText(v, max) { return v is string && v.size() <= max; }
+    function validGameTest(d) {
+      return d.keys().hasOnly(['status', 'note', 'name', 'by', 'byName', 'at'])
+        && d.status in ['ok', 'broken'] && d.by == request.auth.uid && d.at == request.time
+        && shortText(d.note, 200) && shortText(d.name, 80) && shortText(d.byName, 40);
+    }
     function validLog(d) {
       return d.keys().hasOnly(['action', 'target', 'targetName', 'by', 'byName', 'at', 'detail'])
         && d.by == request.auth.uid && d.at == request.time
@@ -502,7 +516,7 @@ service cloud.firestore {
                         'remove_ratings', 'remove_rating', 'delete_submissions',
                         'make_trusted', 'remove_trusted', 'mark_fixed',
                         'give_site_access', 'remove_site_access', 'boot', 'unboot',
-                        'set_perks', 'remove_perks']
+                        'set_perks', 'remove_perks', 'test_game_ok', 'test_game_broken']
         && shortText(d.target, 128) && shortText(d.targetName, 40)
         && shortText(d.byName, 40) && shortText(d.detail, 200);
     }
