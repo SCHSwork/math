@@ -83,12 +83,8 @@
         "name": "zae115"
       }
     ],
-    "pass": {
-      "salt": "2bb89ce8923a86900419d4c292272a36",
-      "hash": "240a244162ada9bc3cd1b25a58d0a1d89d8d872a76710a5583c80642a348f649",
-      "iter": 150000
-    }
+    "pass": null
   },
   "ownerUid": "AKOZ92Fya7dXqNDcSFl8T6nLHwn2",
-  "updatedAt": "2026-12-01T15:31:38.077Z"
+  "updatedAt": "2026-12-01T15:31:46.340Z"
 }
