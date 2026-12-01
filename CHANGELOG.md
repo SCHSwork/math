@@ -7,7 +7,7 @@ All the changes to GN 2.0, newest first.
 ### Added
 - **The GN 2.0 Server keeps files from game repos deleted from GitHub.** `s0n-1m-cr1n3/sc13nc3` and `matheveryday25/math` (most Ubzone games) were deleted. Their files now only exist in jsDelivr's cache, and the server's library copy can't download a deleted repo.
   - When a game asks the server for a file GitHub no longer has, it copies it from jsDelivr's cache into `rescue/` (kept forever, up to 40 GB).
-  - Once a day it also copies every file listed in `config/rescue-files.json`, which `tools/build_rescue_list.mjs` makes by opening each game and recording what it downloads.
+  - Every hour it also copies any file listed in `config/rescue-files.json` that it doesn't have yet. That list holds 517 files from 77 games; `tools/build_rescue_list.mjs` made it by opening each game and recording what it downloads. Ro16, about 300 MB, now also lists the server as its last download source.
   - When jsDelivr drops these files, the site's last fallback, the server, still has them. Status is in `/api/status` → `rescue`.
 
 ## December 1, 2026 — Game check fixes

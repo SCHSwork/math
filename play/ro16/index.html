@@ -49,7 +49,10 @@
     `https://fastly.jsdelivr.net/gh/${REPO}@${SHA}/${DIR}`,
     `https://gcore.jsdelivr.net/gh/${REPO}@${SHA}/${DIR}`,
     `https://testingcf.jsdelivr.net/gh/${REPO}@${SHA}/${DIR}`,
-    `https://rawcdn.githack.com/${REPO}/${SHA}/${DIR}`
+    `https://rawcdn.githack.com/${REPO}/${SHA}/${DIR}`,
+    // The repo was deleted from GitHub (Nov 2026): the GN 2.0 Server keeps a copy
+    // (server.js rescue/, from config/rescue-files.json) for when jsDelivr drops it
+    `https://data.learnresearch.org/gh/${REPO}@${SHA}/${DIR}`
   ];
   const CHUNK_COUNT = 18, WASM_PARTS = 2;
   const text = document.getElementById("loading-text");

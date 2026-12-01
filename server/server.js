@@ -216,7 +216,7 @@ async function trimCache() {
 // matheveryday25/math were, in November 2026), its files only live on in
 // jsDelivr's cache, file by file, until jsDelivr drops them. The site records
 // which files its games use (tools/build_rescue_list.mjs → config/
-// rescue-files.json); once a day this copies any of them the server doesn't
+// rescue-files.json); every hour this copies any of them the server doesn't
 // have into rescue/, which /gh serves (commits only, so the files never change).
 // Files players ask for that GitHub no longer has are rescued the same way.
 //   rescue/<owner>/<repo>/<commit>/...   (owner and repo in lower case)
@@ -1926,7 +1926,7 @@ app.listen(8080, "127.0.0.1", () => {
     backup(); setInterval(backup, 60 * 60 * 1000);
     setTimeout(offsiteBackup, 60000); setInterval(offsiteBackup, 10 * 60000);   // also picks up new R2 keys within 10 minutes
     setTimeout(mirrorAll, 3 * 60000);
-    setTimeout(rescueRun, 5 * 60000); setInterval(rescueRun, 24 * 3600000);
+    setTimeout(rescueRun, 5 * 60000); setInterval(rescueRun, 3600000);   // only downloads what it's missing
     // On restart (updates), write out error reports and source counts that are waiting
     for (const sig of ["SIGINT", "SIGTERM"]) process.once(sig, async () => {
         try { await Promise.race([Promise.all([flushErrors(), saveReach()]), new Promise(r => setTimeout(r, 4000))]); } catch {}
