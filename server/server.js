@@ -38,6 +38,10 @@ const DATA = p => path.join(ROOT, p);
 const PROJECT_ID = "gn-math-dfd85";
 const KEY_FILE = DATA("firebase-key.json");
 const CACHE_DIR = DATA("cache/gh");
+// Files of game repos that were deleted from GitHub, copied from jsDelivr's
+// cache while it still has them (rescueRun below). Never trimmed.
+const RESCUE_DIR = DATA("rescue");
+const RESCUE_MAX_BYTES = 40 * 1024 ** 3;
 const SAVES_DIR = DATA("saves");
 const STATE_DIR = DATA("state");
 const BACKUP_DIR = DATA("backups");
@@ -45,7 +49,7 @@ const CACHE_MAX_BYTES = 15 * 1024 ** 3;   // most game files are in the full lib
 const SAVE_QUOTA = 400 * 1024 * 1024;   // per player: their save, the earlier ones kept for a week, and Live Save
 const BRANCH_TTL_MS = 10 * 60 * 1000;
 const SYNC_EVERY_MS = 30 * 60 * 1000;
-for (const d of [CACHE_DIR, SAVES_DIR, STATE_DIR, BACKUP_DIR, DATA("public")]) fs.mkdirSync(d, { recursive: true });
+for (const d of [CACHE_DIR, RESCUE_DIR, SAVES_DIR, STATE_DIR, BACKUP_DIR, DATA("public")]) fs.mkdirSync(d, { recursive: true });
 const started = Date.now();
 const VERSION = crypto.createHash("sha1").update(fs.readFileSync(__filename)).digest("hex").slice(0, 7);
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -166,6 +170,9 @@ app.use("/gh", async (req, res) => {
     let st = await exists(local);
     // A commit that's in the full library copy needs no download at all
     if (!st && sha) { const mf = await mirrorFile(owner, repo, ref, file); if (mf) return send(mf); }
+    // ...nor one rescued from a repo that was deleted from GitHub
+    const rescued = sha ? rescuePath(owner, repo, ref, file) : null;
+    if (!st && rescued && await exists(rescued)) return send(rescued);
     if (!st || (!sha && Date.now() - st.mtimeMs > BRANCH_TTL_MS)) {
         const url = `https://raw.githubusercontent.com/${owner}/${repo}/${ref === "latest" ? "HEAD" : ref}/${file.split("/").map(encodeURIComponent).join("/")}`;
         let code = 502;
@@ -174,6 +181,8 @@ app.use("/gh", async (req, res) => {
             // GitHub can't be reached, or the repo was taken down: the library copy still has it
             const mf = await mirrorFile(owner, repo, ref, file);
             if (mf) return send(mf);
+            // Deleted from GitHub: jsDelivr's cache may still have that commit's file
+            if (!st && rescued && await rescueFile(owner, repo, ref, file) === 200) return send(rescued);
             if (!st) return res.sendStatus(code === 404 ? 404 : 502);
             if (code === 404) { fsp.unlink(local).catch(() => {}); return res.sendStatus(404); }
         }
@@ -200,6 +209,62 @@ async function trimCache() {
     }
     const left = all.filter(x => !x.gone);
     cacheStats = { files: left.length, bytes: left.reduce((n, x) => n + x.size, 0) };
+}
+
+// ── Rescue: repos deleted from GitHub ───────────────────────────────────────
+// When a game repo is deleted from GitHub (s0n-1m-cr1n3/sc13nc3 and
+// matheveryday25/math were, in November 2026), its files only live on in
+// jsDelivr's cache, file by file, until jsDelivr drops them. The site records
+// which files its games use (tools/build_rescue_list.mjs → config/
+// rescue-files.json); once a day this copies any of them the server doesn't
+// have into rescue/, which /gh serves (commits only, so the files never change).
+// Files players ask for that GitHub no longer has are rescued the same way.
+//   rescue/<owner>/<repo>/<commit>/...   (owner and repo in lower case)
+const rescuePath = (o, r, sha, file) => {
+    const base = path.join(RESCUE_DIR, o.toLowerCase(), r.toLowerCase(), sha);
+    const f = path.join(base, file);
+    return f.startsWith(base + path.sep) ? f : null;
+};
+let rescueBytes = null;       // total size of rescue/, counted on the first run
+let rescueStats = { files: 0, bytes: 0, lastRun: null, added: 0, missing: 0, running: false };
+async function rescueFile(o, r, sha, file) {
+    const dest = rescuePath(o, r, sha, file);
+    if (!dest) return 400;
+    if (await exists(dest)) return 200;
+    if (rescueBytes !== null && rescueBytes >= RESCUE_MAX_BYTES) return 507;
+    const p = file.split("/").map(encodeURIComponent).join("/");
+    let code = 404;
+    for (const host of ["cdn", "fastly", "gcore"]) {
+        try { code = await fetchToCache(`https://${host}.jsdelivr.net/gh/${o}/${r}@${sha}/${p}`, dest); } catch (e) { code = 502; }
+        if (code === 200) break;
+    }
+    if (code === 200 && rescueBytes !== null) rescueBytes += (await exists(dest))?.size || 0;
+    return code;
+}
+async function rescueRun() {
+    if (rescueStats.running) return;
+    rescueStats.running = true;
+    try {
+        const r = await fetch(SITE_RAW + "config/rescue-files.json?t=" + Date.now(), { signal: AbortSignal.timeout(30000) });
+        if (!r.ok) throw new Error("rescue-files.json " + r.status);
+        const list = ((await r.json()).files || []).map(x => /^([\w.-]+)\/([\w.-]+)@([0-9a-f]{40})\/(.+)$/.exec(String(x))).filter(Boolean);
+        if (rescueBytes === null) rescueBytes = await dirBytes(RESCUE_DIR);
+        let added = 0, missing = 0;
+        for (const [, o, rp, sha, file] of list) {
+            const dest = rescuePath(o, rp, sha, file);
+            if (!dest || await exists(dest)) continue;
+            if (await mirrorFile(o, rp, sha, file)) continue;          // the library copy has it
+            if (rescueBytes >= RESCUE_MAX_BYTES) { event("warn", "Rescue folder is full (40 GB): some files from deleted repos weren't saved"); break; }
+            const code = await rescueFile(o, rp, sha, file);
+            if (code === 200) added++; else missing++;
+        }
+        const all = await walk(RESCUE_DIR);
+        rescueStats = { files: all.length, bytes: all.reduce((n, x) => n + x.size, 0), lastRun: Date.now(), added, missing, listed: list.length, running: false };
+        rescueBytes = rescueStats.bytes;
+        if (added) event("mirror", `Rescued ${added} file${added === 1 ? "" : "s"} from game repos deleted from GitHub` + (missing ? ` (${missing} already gone from jsDelivr too)` : ""));
+    } catch (e) {
+        log("rescue run failed", e.message);
+    } finally { rescueStats.running = false; }
 }
 
 // ── Full copy of the game library ───────────────────────────────────────────
@@ -1818,6 +1883,7 @@ app.get("/api/status", async (req, res) => {
         online: live.online, onlineHere: [...presence.values()].filter(p => p.t > Date.now() - ONLINE_MS).length, onlineFirestore: fsSessions.filter(p => p.t > Date.now() - ONLINE_MS).length,
         gamesFlagged: gameHealth().flagged.length,
         mirror: mirrorSummary(),
+        rescue: rescueStats,
         offsite: offsiteSummary(),
         mcServer,
         mcSetup,
@@ -1860,6 +1926,7 @@ app.listen(8080, "127.0.0.1", () => {
     backup(); setInterval(backup, 60 * 60 * 1000);
     setTimeout(offsiteBackup, 60000); setInterval(offsiteBackup, 10 * 60000);   // also picks up new R2 keys within 10 minutes
     setTimeout(mirrorAll, 3 * 60000);
+    setTimeout(rescueRun, 5 * 60000); setInterval(rescueRun, 24 * 3600000);
     // On restart (updates), write out error reports and source counts that are waiting
     for (const sig of ["SIGINT", "SIGTERM"]) process.once(sig, async () => {
         try { await Promise.race([Promise.all([flushErrors(), saveReach()]), new Promise(r => setTimeout(r, 4000))]); } catch {}
