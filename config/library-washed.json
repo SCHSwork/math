@@ -1,5 +1,5 @@
 {
- "washedFrom": "63c1608",
+ "washedFrom": "d7f38ff",
  "checked": "2026-10-25",
  "games": {
   "615": {
@@ -720,7 +720,9 @@
    },
    "from": "strongdog",
    "path": "washed/sd-drift-city.html",
-   "removed": ["loading-bar pictures from unblockedgamesroblox.weebly.com"],
+   "removed": [
+    "loading-bar pictures from unblockedgamesroblox.weebly.com"
+   ],
    "sha256": "e92d70dd054f12b58f77e57b13949dafc7bffa78056cb3258c5a30872cf57ce1",
    "cover": "washed/covers/sd-crowd-drift-city.jpg",
    "featured": true,
@@ -1516,6 +1518,71 @@
     "thirstygithub/mcsmw": "e010befdc58c337a4b5692dd32fae0d23327e993"
    },
    "sha256": "fcc0348dc075b6f06182a7248b66cd37bc19ff19ca17996bdad82a37642b2b25"
+  },
+  "883": {
+   "name": "10 Bullets",
+   "file": "883.html",
+   "path": "washed/883.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "be8d5c7bd422abcd05d818692c476e538ad0a539"
+   },
+   "sha256": "5cf0524615ba063c8c8ca620edcc23362f4d7d357f757b0274a1db89859a9e09"
+  },
+  "884": {
+   "name": "Pokemon Black",
+   "file": "884.html",
+   "path": "washed/884.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "be8d5c7bd422abcd05d818692c476e538ad0a539",
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9"
+   },
+   "sha256": "583eed0534a7cb8bee2d5b9f00199b41d821b287889f65f2a897beb6f7b5fffb"
+  },
+  "885": {
+   "name": "Pokemon White",
+   "file": "885.html",
+   "path": "washed/885.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "be8d5c7bd422abcd05d818692c476e538ad0a539",
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9"
+   },
+   "sha256": "7711fcb9987f91e24f41421cf1fc30798f6d515c9947c45de6f6c57a3052c9f4"
+  },
+  "889": {
+   "name": "Pokemon Black 2",
+   "file": "889.html",
+   "path": "washed/889.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "be8d5c7bd422abcd05d818692c476e538ad0a539",
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9"
+   },
+   "sha256": "95861fe9712d5afabe2ae84074e0041ad798e0919c22e95dacb9d92b80e14d87"
+  },
+  "890": {
+   "name": "Pokemon White 2",
+   "file": "890.html",
+   "path": "washed/890.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "be8d5c7bd422abcd05d818692c476e538ad0a539",
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9"
+   },
+   "sha256": "1575e6a355d3976d329ca820a751e2e6a19dfeb688da624f366ff9379a98aa46"
+  },
+  "891": {
+   "name": "Pokemon Platinum",
+   "file": "891.html",
+   "path": "washed/891.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "be8d5c7bd422abcd05d818692c476e538ad0a539",
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9"
+   },
+   "sha256": "024af7464a0c638a85c407f0f27e369377a020ab28404bc95170920390720961"
   }
  }
 }
