@@ -144,6 +144,20 @@ function fixMirrorRuffle(html) {
         });
 }
 
+// Small bugs in the catalogs' own pages that make GN 2.0 think a working game
+// crashed (an error while the page loads counts as a failed start)
+function fixMirrorPageBugs(html) {
+    if (typeof html !== "string") return html;
+    // Undertale (Ubzone): reads a #tick-worker script the page doesn't have
+    html = html.replace('document.querySelector("#tick-worker").textContent',
+        '(document.querySelector("#tick-worker") || { textContent: "" }).textContent');
+    // Brotato Paws (Ubzone): its loader adds the Godot engine (BASE + "index.js")
+    // and a leftover tag at the end adds it again ("Preloader has already been declared")
+    if (/\.src\s*=\s*BASE\s*\+\s*"index\.js"/.test(html))
+        html = html.replace(/<script src="[^"]*\/gh\/shayderrr\/newports@[0-9a-f]{40}\/index\.js"><\/script>(?=<\/body>)/, "");
+    return html;
+}
+
 // Flash games listed as a .swf file (BCHS): the page that plays them is made
 // here, with the site's own copy of Ruffle. Links the game tries to open
 // ("more games", ad clicks) are blocked.

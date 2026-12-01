@@ -2,6 +2,17 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 1, 2026 — Game check fixes
+
+### Fixed
+- **That's Not My Neighbor (216) didn't load.** The library's page points at a commit of its source repo that no longer exists (the repo's history was rewritten). It now uses `washed/216.html`, pointed at the current commit, with Google Analytics removed. That commit's engine file has an obfuscated block, which I deobfuscated: it only blanks the game on a site whose home page heading is "Marz Library", so it does nothing here. Undertale Yellow (456) has the same kind of block, with the same target.
+- **Undertale (300088) was reported as not starting** by 3 players (Game health on the GN 2.0 Server). The game runs, but its page reads a `#tick-worker` element it doesn't have, and that error counted as a failed start. Fixed in `fixMirrorPageBugs` (`js/ubzone.js`).
+- **Brotato Paws (300048) was marked broken** by the game check ("Preloader has already been declared"). Its page loads the Godot engine twice; the leftover second tag is now removed.
+
+### Removed
+- **sandstone (469)** is hidden: it's a web proxy, not a game, and it no longer starts.
+- **Six Ubzone games are hidden** because their files are gone everywhere: Nebula Client, Odd Future Client, Pi Client, Pneumonoultramicroscopicsilicovolcanoconiosis, PreCCM Client and Where's Baldi. Their source repos, `s0n-1m-cr1n3/sc13nc3` and `matheveryday25/math`, were deleted from GitHub, and these files weren't cached anywhere. The list is `HIDDEN_GAMES` in `js/app.js`.
+
 ## December 1, 2026 — New games wait for a staff test
 
 ### Changed

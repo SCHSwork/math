@@ -78,6 +78,9 @@ const REPLACED_LIBRARY_GAMES = {
     // Poly Track: the library has 0.5.2, whose leaderboard server Kodub is
     // shutting down; GN Originals has Kodub's own 0.6.3
     "123": "gh:SCHSwork/GN-originals@main/games/polytrack/index.html",
+    // That's Not My Neighbor: the library's page points at a commit that no longer
+    // exists (its repo's history was rewritten); this one points at the current one
+    "216": "washed:washed/216.html",
     // n-gon: the library's copy was from October 8; its maker updates it every few days
     "180": "washed:washed/180.html",
     // Sandboxels: the library has 1.11.2; this is 1.13.2 from R74n's own repo. R74n's
@@ -2334,6 +2337,7 @@ async function fetchWithFallback(rawUrl, onTry) {
         if (typeof isUbzoneGhUrl === "function" && isUbzoneGhUrl(rawUrl)) {
             html = pinUbzoneRefs(html, rawUrl);
             if (typeof fixMirrorRuffle === "function") html = fixMirrorRuffle(html);
+            if (typeof fixMirrorPageBugs === "function") html = fixMirrorPageBugs(html);
             if (typeof mirrorNeedsClean === "function" && mirrorNeedsClean(rawUrl)) html = cleanGameHtml(html);
         }
         return adaptGameToMirrors(html);
@@ -2831,7 +2835,22 @@ function setDisabledZoneIds(disabledIds) {
 // Games removed after a copyright takedown (takedown.js keeps this up to date)
 let takedownRemovedIds = (() => { try { return new Set((JSON.parse(localStorage.getItem("gnmath-takedown-removed") || "{}").ids || []).map(String)); } catch { return new Set(); } })();
 
+// Games hidden in the code itself, with why (separate from the Owner Panel's
+// list, which is synced from Firebase). Remove a line to bring a game back.
+const HIDDEN_GAMES = {
+    "469": "sandstone is a web proxy, not a game, and no longer starts",
+    // Ubzone games whose source repos (s0n-1m-cr1n3/sc13nc3, matheveryday25/math)
+    // were deleted from GitHub, and whose files aren't on any mirror any more
+    "300031": "Nebula Client 1.5.2: page gone everywhere",
+    "300033": "Odd Future Client 1.5.2: page gone everywhere",
+    "300034": "Pi Client 1.8.8: page gone everywhere",
+    "300035": "Pneumonoultramicroscopicsilicovolcanoconiosis: page gone everywhere",
+    "300036": "PreCCM Client 1.5.2: page gone everywhere",
+    "300041": "Where's Baldi: game files gone everywhere"
+};
+
 function isZoneDisabled(zoneId) {
+    if (HIDDEN_GAMES[String(zoneId)]) return true;
     return takedownRemovedIds.has(String(zoneId)) || cardCached("disabled", getDisabledZoneIds).has(String(zoneId));
 }
 
