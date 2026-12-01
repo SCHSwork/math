@@ -79,7 +79,10 @@ const REPLACED_LIBRARY_GAMES = {
     // shutting down; GN Originals has Kodub's own 0.6.3
     "123": "gh:SCHSwork/GN-originals@main/games/polytrack/index.html",
     // n-gon: the library's copy was from October 8; its maker updates it every few days
-    "180": "washed:washed/180.html"
+    "180": "washed:washed/180.html",
+    // Sandboxels: the library has 1.11.2; this is 1.13.2 from R74n's own repo. R74n's
+    // own "you may be on a website that has embedded our simulator" notice is left in.
+    "309": "washed:washed/309.html"
 };
 // Games the library added after the clean version. They're hidden, and admins
 // and the owner are told about them so each one can be checked (admin.js).

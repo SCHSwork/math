@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 1, 2026 — Sandboxels 1.13.2
+
+### Changed
+- **Sandboxels is now 1.13.2** (it was 1.11.2). It's R74n's own page from their R74nCom/sandboxels repo, locked to that commit (`washed/309.html`), with only Google Analytics removed. 1.13.3 only exists on neal.fun, where Sandboxels moved. R74n's own notice asking players to use their main website still shows (players can close it); it was left in on purpose.
+
 ## November 30, 2026 — n-gon update, Unity StreamingAssets fix
 
 ### Changed
