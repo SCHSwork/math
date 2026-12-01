@@ -22,9 +22,9 @@
     "422"
   ],
   "announcement": {
-    "text": "HUGE UPDATE! account system to save progress and various things!",
+    "text": "Poly Track has been updated to the latest version!",
     "enabled": false,
-    "type": "info"
+    "type": "success"
   },
   "siteMessage": "",
   "siteBackAt": "2026-12-02T15:00:00.000Z",
@@ -86,5 +86,5 @@
     "pass": null
   },
   "ownerUid": "AKOZ92Fya7dXqNDcSFl8T6nLHwn2",
-  "updatedAt": "2026-12-01T15:31:46.340Z"
+  "updatedAt": "2026-12-01T15:32:59.520Z"
 }
