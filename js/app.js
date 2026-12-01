@@ -72,6 +72,13 @@ const FIXED_LIBRARY_PAGES = {
     // script copies was missing and it never started
     "473-fix.html": "washed/473.html"
 };
+// Library games swapped for a newer copy kept in GN Originals. Same id, so
+// favorites, play counts and ratings carry over.
+const REPLACED_LIBRARY_GAMES = {
+    // Poly Track: the library has 0.5.2, whose leaderboard server Kodub is
+    // shutting down; GN Originals has Kodub's own 0.6.3
+    "123": "gh:SCHSwork/GN-originals@main/games/polytrack/index.html"
+};
 // Games the library added after the clean version. They're hidden, and admins
 // and the owner are told about them so each one can be checked (admin.js).
 let newLibraryGames = [];
@@ -671,6 +678,7 @@ async function listZones() {
             // list renamed a game's file (e.g. 320-fix2.html → 320-fix3.html), use that
             // game's file from the clean version; games added after it are hidden.
             const file = String(z.url || "").match(/^\{HTML_URL\}\/?(.+)$/);
+            if (REPLACED_LIBRARY_GAMES[String(z.id)]) { z.url = REPLACED_LIBRARY_GAMES[String(z.id)]; return true; }
             if (file && FIXED_LIBRARY_PAGES[file[1]]) { z.url = "washed:" + FIXED_LIBRARY_PAGES[file[1]]; return true; }
             if (!pinnedFiles || !file || pinnedFiles.has(file[1])) return true;
             // Washed copy of this exact file: use it

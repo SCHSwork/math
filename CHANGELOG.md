@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## November 30, 2026 — Poly Track 0.6.3
+
+### Changed
+- **Poly Track is now version 0.6.3** (it was 0.5.2): multiplayer, car customization, new community tracks and Kodub's latest fixes. Kodub is shutting down 0.5.2's leaderboard server, so the old copy's leaderboards would have stopped working. It's Kodub's own web release, kept in GN Originals (`games/polytrack/`) and copied to the GN 2.0 Server like the other originals. It's still game 123, so favorites, play counts and ratings stay. Records from 0.5.2 don't carry over (Kodub resets them with every big update).
+
 ## November 29, 2026 — Bug fixes
 
 ### Fixed
