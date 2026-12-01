@@ -1,5 +1,5 @@
 {
- "washedFrom": "63c1608",
+ "washedFrom": "568ef84",
  "checked": "2026-10-25",
  "games": {
   "615": {
@@ -720,7 +720,9 @@
    },
    "from": "strongdog",
    "path": "washed/sd-drift-city.html",
-   "removed": ["loading-bar pictures from unblockedgamesroblox.weebly.com"],
+   "removed": [
+    "loading-bar pictures from unblockedgamesroblox.weebly.com"
+   ],
    "sha256": "e92d70dd054f12b58f77e57b13949dafc7bffa78056cb3258c5a30872cf57ce1",
    "cover": "washed/covers/sd-crowd-drift-city.jpg",
    "featured": true,
@@ -1516,6 +1518,276 @@
     "thirstygithub/mcsmw": "e010befdc58c337a4b5692dd32fae0d23327e993"
    },
    "sha256": "fcc0348dc075b6f06182a7248b66cd37bc19ff19ca17996bdad82a37642b2b25"
+  },
+  "883": {
+   "name": "10 Bullets",
+   "file": "883.html",
+   "path": "washed/883.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513"
+   },
+   "sha256": "3a4d883e431da84fe0e425dfa82aa05aa031485e9ed85fd1bc37f782fbe306e8"
+  },
+  "884": {
+   "name": "Pokemon Black",
+   "file": "884.html",
+   "path": "washed/884.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513",
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9"
+   },
+   "sha256": "55299cd105d35be902c4fdc93400c35f1c697b2b1bb1f5d3f6a895c4e0855677"
+  },
+  "885": {
+   "name": "Pokemon White",
+   "file": "885.html",
+   "path": "washed/885.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513",
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9"
+   },
+   "sha256": "42bb9717b5ebae5f37542fd2d65e9f615393fd7d2c5312c42748a44bb55f0e1e"
+  },
+  "886": {
+   "name": "Mario B3313",
+   "file": "886.html",
+   "path": "washed/886.html",
+   "removed": [
+    "tab-cloak script"
+   ],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513",
+    "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7"
+   },
+   "sha256": "98f1939882847e24d29d3bbf2340386171a55a7cb1ea280ca497746fa5e77b5b"
+  },
+  "887": {
+   "name": "Pokemon Crystal",
+   "file": "887.html",
+   "path": "washed/887.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "bubbls/UGS-file-encryption": "13a9d8a407ade461b08ed56b0a683f22ae1aef96"
+   },
+   "sha256": "57af0087c30d34506aedc74cecd7e86468f8249e0231967fcba58b2268baf9a5"
+  },
+  "888": {
+   "name": "Super Smash Bros Remix",
+   "file": "888.html",
+   "path": "washed/888.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513",
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d"
+   },
+   "sha256": "b0b5fb843e806a4240edc47d20de72cb18d9408daf6a53841636830f06b6c8ed"
+  },
+  "889": {
+   "name": "Pokemon Black 2",
+   "file": "889.html",
+   "path": "washed/889.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513",
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9"
+   },
+   "sha256": "2c320d112a7aa94ab1681e50d589201b47021fbcaf80d0ad218c9076fa235119"
+  },
+  "890": {
+   "name": "Pokemon White 2",
+   "file": "890.html",
+   "path": "washed/890.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513",
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9"
+   },
+   "sha256": "a24ee14e9a3b2e48937510b26dcc4f1ae9c80d4425f5ba441e39caf7b5ec34ce"
+  },
+  "891": {
+   "name": "Pokemon Platinum",
+   "file": "891.html",
+   "path": "washed/891.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513",
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9"
+   },
+   "sha256": "e45f7bdb41a1e77245ad764b022f7902c1fcb5c77d1c59366dfd7b02fab7b1e5"
+  },
+  "892": {
+   "name": "F-Zero X",
+   "file": "892.html",
+   "path": "washed/892.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513",
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d"
+   },
+   "sha256": "f06ddab57c55a5b8b0b8b0ece40952188b24e06fca3b6fd6c7a7c493df29ca31"
+  },
+  "893": {
+   "name": "115 in 1",
+   "file": "893.html",
+   "path": "washed/893.html",
+   "removed": [
+    "tab-cloak script"
+   ],
+   "lockedTo": {
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9",
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513",
+    "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7"
+   },
+   "sha256": "626845c4f6c2bff3fdf5b132311480d7066a3aa2d89daffc3d1c231338e13bb0"
+  },
+  "894": {
+   "name": "Mario Kart DS CTGP Nitro",
+   "file": "894.html",
+   "path": "washed/894.html",
+   "removed": [],
+   "lockedTo": {
+    "bubbls/ugss": "b4ad0afb174a2c482c3d6c13b748095704e17b4d",
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9"
+   },
+   "sha256": "4ac19c817fd2621d7d870650adc974acadc682d600481b46dcfb1f94836048f0"
+  },
+  "895": {
+   "name": "Pokemon Crystal Clear",
+   "file": "895.html",
+   "path": "washed/895.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9",
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513"
+   },
+   "sha256": "2ecf35210ef3a0f35dab4fd9715c24a8d4c62dd132c5ba9986c9531599edea9d"
+  },
+  "896": {
+   "name": "Pokemon Prism",
+   "file": "896.html",
+   "path": "washed/896.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9",
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513"
+   },
+   "sha256": "74b1044c1c445ecba06d044251ba1b942eae2a3a3a9d868b8c411a664e75634c"
+  },
+  "897": {
+   "name": "Pokemon Unbound",
+   "file": "897.html",
+   "path": "washed/897.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "RusoCDS/seraph": "187f5fb3871d3b83d463a28923cafbe5f428ab9b"
+   },
+   "sha256": "3be75328ec37ed0742c06169eb7193adc50f98136ee668949b5ec619deac7daa"
+  },
+  "898": {
+   "name": "Earthbound",
+   "file": "898.html",
+   "path": "washed/898.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "bubbls/pokemonhacker": "089de9f10d9c9f69d82ff286246138bd0015f31c"
+   },
+   "sha256": "0f6210da6d97f446f1b28d286c7e843a1a7493ca426aacb40bd72b9450ebaf4c"
+  },
+  "899": {
+   "name": "Ape Escape",
+   "file": "899.html",
+   "path": "washed/899.html",
+   "removed": [
+    "warning pop-up (alert)"
+   ],
+   "lockedTo": {
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513",
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d"
+   },
+   "sha256": "ba68000c5f0c09ddc9d6d9cafafc0f11f4c3546a2d94c225325e5e31ad491ea9"
+  },
+  "900": {
+   "name": "NBA Jam Tournament Edition",
+   "file": "900.html",
+   "path": "washed/900.html",
+   "removed": [
+    "tab-cloak script"
+   ],
+   "lockedTo": {
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513",
+    "aurpon70-gif/Gunny": "d9f50d92d2494007aaf4bc61f250bffccd0c6158",
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9",
+    "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7"
+   },
+   "sha256": "119fe4c8925e86b7e9a7e332d2b215a0e726c55b14b569ab1d7687628079fad6"
+  },
+  "901": {
+   "name": "Ultimate Mortal Kombat 3",
+   "file": "901.html",
+   "path": "washed/901.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513",
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9"
+   },
+   "sha256": "e40d17c52cf0533997c17737590880a458222bf83a1841440d927fb9c6772b00"
+  },
+  "902": {
+   "name": "Marvel vs Capcom Clash of Super Heroes",
+   "file": "902.html",
+   "path": "washed/902.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513",
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d"
+   },
+   "sha256": "cc0f86d51a03abbb69c97a901f8d1cc8d6b069293c7c66438db79f98d626b195"
+  },
+  "903": {
+   "name": "Pokemon Radical Red",
+   "file": "903.html",
+   "path": "washed/903.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513"
+   },
+   "sha256": "e37c15038c68a2ba6d410d59cb665ded0720c92df91d584bc8cb164522b3b9d0"
+  },
+  "904": {
+   "name": "Sonic Classics",
+   "file": "904.html",
+   "path": "washed/904.html",
+   "removed": [
+    "tab-cloak script"
+   ],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "72c43d64a8b3106e70dfdd71e11af1ea828ee513",
+    "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7"
+   },
+   "sha256": "a06edc9898645f970988b12d3f439abacb825e141a61b234d555440076a71c49"
+  },
+  "905": {
+   "name": "Sonic Megamix",
+   "file": "905.html",
+   "path": "washed/905.html",
+   "removed": [
+    "tab-cloak script"
+   ],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "bubbls/UGS-file-encryption": "106d0dde1810516eb4cc4327bb896f9728bcbbca",
+    "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7"
+   },
+   "sha256": "f225f6bb2ef6ecf7715c9a00c0a9af44ae1a1172439d3fdf079d8fc13020caeb"
   }
  }
 }

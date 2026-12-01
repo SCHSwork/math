@@ -109,13 +109,19 @@ def wash(game, lib_ref, tmp):
         sha = ref[1:] if ref and re.fullmatch(r"[0-9a-f]{40}", ref[1:]) else None
         if not sha:
             out = run("git", "ls-remote", f"https://github.com/{repo}", f"refs/heads/{ref[1:]}" if ref and ref[1:] not in ("latest",) else "HEAD").stdout.decode().split()
+            if not out and ref and ref[1:] in ("master", "main"):
+                # The repo renamed its branch (bubblfan/emu went master -> main), which
+                # jsDelivr no longer serves: use the repo's default branch instead
+                out = run("git", "ls-remote", f"https://github.com/{repo}", "HEAD").stdout.decode().split()
             if not out:
                 problems.append(f"can't find {repo}{ref or ''}"); return m.group(0)
             sha = out[0]
         locked[repo] = sha
         return f"https://cdn.jsdelivr.net/gh/{repo}@{sha}{rest}"
 
-    page = re.sub(r"https://cdn\.jsdelivr\.net/gh/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)(@[A-Za-z0-9_.-]+)?(/)", lock, page)
+    # (/|["']) also catches links that end at the branch name, like
+    # EJS_pathtodata = ".../ap-math-class/emu@main"
+    page = re.sub(r"https://cdn\.jsdelivr\.net/gh/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)(@[A-Za-z0-9_.-]+)?(/|(?=[\"']))", lock, page)
 
     # Scan the folder the page uses from each repo (the deepest folder all its
     # links share), so a huge repo of many games isn't downloaded whole
@@ -132,7 +138,7 @@ def wash(game, lib_ref, tmp):
         problems.append("the bad script is still in the page")
     if any(obfuscated(c) for c in re.findall(r"<script\b[^>]*>([\s\S]*?)</script", page, re.I)):
         problems.append("obfuscated code left in the page")
-    if re.search(r"cdn\.jsdelivr\.net/gh/[^\"'\s]+?@(?:main|master|latest)/", page):
+    if re.search(r"cdn\.jsdelivr\.net/gh/[^\"'\s]+?@(?:main|master|latest)(?:/|[\"'])", page):
         problems.append("a game source isn't locked to a commit")
     for host in sorted(set(re.findall(r"<script[^>]+src=[\"']https?://([^/\"']+)", page))):
         if host not in ("cdn.jsdelivr.net",):

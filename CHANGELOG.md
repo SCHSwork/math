@@ -2,6 +2,14 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 1, 2026 — 23 new library games
+
+### Added
+- **23 new games from the library** (883–905): 10 Bullets, Pokémon Black, White, Black 2, White 2, Platinum, Crystal, Crystal Clear, Prism, Unbound and Radical Red, Mario B3313, Super Smash Bros Remix, F-Zero X, 115 in 1, Mario Kart DS CTGP Nitro, Earthbound, Ape Escape, NBA Jam Tournament Edition, Ultimate Mortal Kombat 3, Marvel vs Capcom Clash of Super Heroes, Sonic Classics and Sonic Megamix. All cleaned and checked: no ad script, no trackers, game files locked to the commits checked. Removed from some pages: a tab-cloak script (886, 893, 900, 904, 905) and Ape Escape's warning pop-up, which the site read as a crash.
+
+### Fixed
+- **The library bot skipped games whose emulator link names a renamed branch** (`bubblfan/emu@master`, now `main`); it now falls back to the repo's current branch. It also now locks links that end right at the branch name (`.../emu@main"`), which it used to leave unlocked.
+
 ## December 1, 2026 — Sandboxels 1.13.2
 
 ### Changed
