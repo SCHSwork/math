@@ -77,7 +77,9 @@ const FIXED_LIBRARY_PAGES = {
 const REPLACED_LIBRARY_GAMES = {
     // Poly Track: the library has 0.5.2, whose leaderboard server Kodub is
     // shutting down; GN Originals has Kodub's own 0.6.3
-    "123": "gh:SCHSwork/GN-originals@main/games/polytrack/index.html"
+    "123": "gh:SCHSwork/GN-originals@main/games/polytrack/index.html",
+    // n-gon: the library's copy was from October 8; its maker updates it every few days
+    "180": "washed:washed/180.html"
 };
 // Games the library added after the clean version. They're hidden, and admins
 // and the owner are told about them so each one can be checked (admin.js).
@@ -2172,6 +2174,14 @@ function softwareDrawHook() {
     window.addEventListener("resize", fix);
     [1000, 3000, 8000, 20000].forEach(function (t) { setTimeout(fix, t); });
 }
+function unityStreamingAssetsFix(html) {
+    if (typeof html !== "string" || !/streamingAssetsUrl/.test(html)) return html;
+    const base = (/<base\b[^>]*\bhref\s*=\s*["']([^"']+)["']/i.exec(html) || [])[1];
+    if (!base || !/^https?:/i.test(base)) return html;
+    return html.replace(/(streamingAssetsUrl\s*:\s*)(["'])([^"':?#]+)\2/g, (m, pre, q, path) => {
+        try { return pre + q + new URL(path, base).href + q; } catch (e) { return m; }
+    });
+}
 function cleanGameHtml(html) {
     if (typeof html !== "string") return html;
     if (isKnownBadGame(html)) { const e = new Error("This game file contains a known malicious script"); e.blocked = true; throw e; }
@@ -2201,6 +2211,10 @@ function cleanGameHtml(html) {
     html = pinLibraryLinks(html, pagePins);
     html = fixMergedUnityParts(html);
     html = useLocalRuffle(html);
+    // Unity looks for StreamingAssets from the page's own address and ignores its
+    // <base>, so games that load level files from there (Fork n Sausage) asked GN 2.0
+    // for them and got "Unable to load asset bundle". Give it the full address.
+    html = unityStreamingAssetsFix(html);
     html = useLocalLibs(html);
     // A typo in one library copy (Ace Attorney Investigations): the "a" of
     // response.arrayBuffer() ended up after EJS_color = "…";

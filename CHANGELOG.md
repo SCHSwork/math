@@ -2,6 +2,14 @@
 
 All the changes to GN 2.0, newest first.
 
+## November 30, 2026 — n-gon update, Unity StreamingAssets fix
+
+### Changed
+- **n-gon is up to date** (November 29 instead of October 8): seeds rework, autopilot, new levels and more. It's landgreen's own page from landgreen/n-gon, locked to that commit (`washed/180.html`).
+
+### Fixed
+- **Fork n Sausage got stuck before its first level** ("Unable to load asset bundle"). Unity looks for StreamingAssets from the page's own address and ignores its `<base>`, so it asked GN 2.0 for the game's level files. Game pages now get the full address (`unityStreamingAssetsFix` in `js/app.js`); this helps any Unity game that keeps files in StreamingAssets.
+
 ## November 30, 2026 — Deal or No Deal
 
 ### Fixed
