@@ -26,8 +26,8 @@
     "enabled": false,
     "type": "info"
   },
-  "siteMessage": "GN 2.0 Server offline :( PASSWORD 123456",
-  "siteBackAt": "2026-11-20T18:03:00.000Z",
+  "siteMessage": "",
+  "siteBackAt": "2026-12-02T15:00:00.000Z",
   "statusOverride": {
     "level": "auto",
     "text": ""
@@ -90,5 +90,5 @@
     }
   },
   "ownerUid": "AKOZ92Fya7dXqNDcSFl8T6nLHwn2",
-  "updatedAt": "2026-11-20T18:00:42.712Z"
+  "updatedAt": "2026-12-01T15:31:38.077Z"
 }
