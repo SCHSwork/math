@@ -265,8 +265,11 @@ function gameErrorHook() {
     }, true);
     window.__gnFatal = fatal;
     var up = function (kind, message, stack) {
-        lastErr = { at: Date.now(), message: String(message || "") };
-        checkAfterError();
+        // A game's service worker can never register here (its script is on
+        // another site), and games run fine without it: not a reason to call a
+        // game broken (Emulator.JS, coi-serviceworker in Godot games)
+        var harmless = /ServiceWorker/i.test(String(message || ""));
+        if (!harmless) { lastErr = { at: Date.now(), message: String(message || "") }; checkAfterError(); }
         if (sent >= 5) return;
         sent++;
         try { if (window.parent && window.parent !== window && window.parent.__gnmathGameError) window.parent.__gnmathGameError({ kind: kind, message: String(message || "").slice(0, 500), stack: String(stack || "").slice(0, 1500) }); } catch (e) {}

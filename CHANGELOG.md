@@ -2,6 +2,17 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 1, 2026 — Games looking for files on GN 2.0's own address
+
+### Fixed
+- **Checked every library page for the "wrong address" problem** behind the Deal or No Deal and Fork n Sausage fixes (a game asking GN 2.0 for its files instead of the game's own folder). Those two fixes already cover every Selenite Flash game and every Unity game.
+  - Only 10 of 877 library pages use short file paths without a `<base>`; every other catalog page gets one from the site. Of those 10, only Vena was really broken; the others are just missing an icon, a stylesheet or a loading picture.
+  - Pages that build file paths from the page's own address all worked when tested.
+- **Emulator.JS showed "couldn't start"** because its page tries to register a service worker from jsDelivr, which a browser never allows inside GN 2.0. Service-worker errors no longer count toward the "game broken" box (`js/errors.js`). Godot games that use coi-serviceworker benefit too.
+
+### Removed
+- **Vena (838)** is hidden: the library has only its page, not the game's files (the game is only on itch.io), so it has never loaded.
+
 ## December 1, 2026 — Rescuing games from deleted repos
 
 ### Added

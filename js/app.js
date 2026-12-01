@@ -2839,6 +2839,7 @@ let takedownRemovedIds = (() => { try { return new Set((JSON.parse(localStorage.
 // list, which is synced from Firebase). Remove a line to bring a game back.
 const HIDDEN_GAMES = {
     "469": "sandstone is a web proxy, not a game, and no longer starts",
+    "838": "Vena: the library has only its page, not its game files (it's on itch.io only)",
     // Ubzone games whose source repos (s0n-1m-cr1n3/sc13nc3, matheveryday25/math)
     // were deleted from GitHub, and whose files aren't on any mirror any more
     "300031": "Nebula Client 1.5.2: page gone everywhere",
