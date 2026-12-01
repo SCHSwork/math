@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## November 30, 2026 — Deal or No Deal
+
+### Fixed
+- **Deal or No Deal never started** ("Could not fetch movie"). Its page brings an old copy of Ruffle that looked for `dealornodeal.swf` on GN 2.0's own address instead of the game's folder. Selenite Flash pages now use the site's own Ruffle and get the full address of their game file (`fixMirrorRuffle` in `js/ubzone.js`).
+
 ## November 30, 2026 — Poly Track 0.6.3
 
 ### Changed

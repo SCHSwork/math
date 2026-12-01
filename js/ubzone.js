@@ -127,6 +127,23 @@ function pinUbzoneRefs(html, rawUrl) {
     return /<head\b[^>]*>/i.test(cleaned) ? cleaned.replace(/<head\b[^>]*>/i, m => m + UBZONE_TRACKER_STUB) : UBZONE_TRACKER_STUB + cleaned;
 }
 
+// Selenite's Flash pages load their game by a relative name (player.load("game.swf")),
+// and Deal or No Deal brings an old Ruffle of its own. That old Ruffle looked the name
+// up on GN 2.0's own address instead of the game's folder (the page's <base>), so the
+// game asked the site for a file that isn't there. Use the site's Ruffle and give it
+// the file's full address.
+function fixMirrorRuffle(html) {
+    if (typeof html !== "string" || !/RufflePlayer/.test(html)) return html;
+    const base = (/<base\b[^>]*\bhref\s*=\s*["']([^"']+)["']/i.exec(html) || [])[1];
+    if (!base) return html;
+    const ruffle = new URL("vendor/ruffle/ruffle.js", location.href).href;
+    return html
+        .replace(/(<script\b[^>]*\bsrc\s*=\s*["'])(?:\.\/)?ruffle(?:\.min)?\.js(["'])/gi, `$1${ruffle}$2`)
+        .replace(/(\.load\(\s*)(["'])([^"':\/?#][^"':?#]*\.swf)\2/gi, (m, pre, q, file) => {
+            try { return pre + q + new URL(file, base).href + q; } catch (e) { return m; }
+        });
+}
+
 // Flash games listed as a .swf file (BCHS): the page that plays them is made
 // here, with the site's own copy of Ruffle. Links the game tries to open
 // ("more games", ad clicks) are blocked.

@@ -2307,6 +2307,7 @@ async function fetchWithFallback(rawUrl, onTry) {
         // checked version (ubzone.js); Selenite and 55GMS pages also get the ad cleaner
         if (typeof isUbzoneGhUrl === "function" && isUbzoneGhUrl(rawUrl)) {
             html = pinUbzoneRefs(html, rawUrl);
+            if (typeof fixMirrorRuffle === "function") html = fixMirrorRuffle(html);
             if (typeof mirrorNeedsClean === "function" && mirrorNeedsClean(rawUrl)) html = cleanGameHtml(html);
         }
         return adaptGameToMirrors(html);
