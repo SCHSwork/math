@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>King Dies Rich</title>
+<!--
+  King Dies Rich (pixel-art siege roguelite, by Outlane, https://kingdiesrich.com).
+  The game is NOT copied into this site: it's a commercial game (also on Steam)
+  whose developer offers it free in the browser at kingdiesrich.com/play. This page
+  only shows that official page in a frame, so the developer keeps control of it.
+  Their page allows being framed (no X-Frame-Options or frame-ancestors).
+  Progress is saved by the game itself, in the player's browser (kingdiesrich.com's
+  storage), so GN 2.0 cloud saves can't include it.
+  Their page uses Google Analytics; it runs on their site, not GN 2.0's.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #0e0b0d; color: #f3e9d2; font-family: Arial, sans-serif; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  #msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px; pointer-events: none; }
+  #msg.hide { display: none; }
+  #msg small { color: #b9a98a; max-width: 420px; }
+  #msg a { color: #f5c542; pointer-events: auto; }
+</style>
+</head>
+<body>
+<div id="msg">
+  <b style="font-size:22px;">King Dies Rich</b>
+  <div id="text">Loading the game…</div>
+  <small id="sub"></small>
+</div>
+<iframe id="game" src="https://kingdiesrich.com/play" allow="fullscreen; autoplay; gamepad" allowfullscreen referrerpolicy="no-referrer"></iframe>
+<script>
+(function () {
+  var frame = document.getElementById("game"), msg = document.getElementById("msg");
+  var loaded = false;
+  frame.addEventListener("load", function () {
+    loaded = true;
+    msg.className = "hide";
+    frame.focus();
+  });
+  // The game is inside its own frame: send focus there so the keys and mouse reach it
+  function focusGame() { try { frame.focus(); } catch (e) {} }
+  window.addEventListener("focus", focusGame);
+  document.addEventListener("pointerdown", focusGame);
+  document.addEventListener("keydown", focusGame);
+  setTimeout(function () {
+    if (loaded) return;
+    document.getElementById("text").textContent = "Still loading…";
+    document.getElementById("sub").innerHTML = 'The game plays from kingdiesrich.com. If it never loads, that site may be blocked on this network.';
+  }, 15000);
+})();
+</script>
+</body>
+</html>
