@@ -1,0 +1,1108 @@
+{
+ "idols": [
+  "Neutral",
+  "Greed",
+  "Pride",
+  "Wrath",
+  "Envy",
+  "Gluttony",
+  "Lust",
+  "Sloth",
+  "Treachery"
+ ],
+ "layers": [
+  "body",
+  "chunk1",
+  "chunk2",
+  "chunk3",
+  "eyes"
+ ],
+ "sizes": {
+  "large": 64,
+  "small": 24
+ },
+ "cells": {
+  "Neutral/large/body": [
+   0,
+   0,
+   64,
+   64
+  ],
+  "Neutral/large/chunk1": [
+   64,
+   0,
+   64,
+   64
+  ],
+  "Neutral/large/chunk2": [
+   128,
+   0,
+   64,
+   64
+  ],
+  "Neutral/large/chunk3": [
+   192,
+   0,
+   64,
+   64
+  ],
+  "Neutral/large/eyes": [
+   256,
+   0,
+   64,
+   64
+  ],
+  "Neutral/small/body": [
+   320,
+   0,
+   24,
+   24
+  ],
+  "Neutral/small/chunk1": [
+   344,
+   0,
+   24,
+   24
+  ],
+  "Neutral/small/chunk2": [
+   368,
+   0,
+   24,
+   24
+  ],
+  "Neutral/small/chunk3": [
+   392,
+   0,
+   24,
+   24
+  ],
+  "Neutral/small/eyes": [
+   416,
+   0,
+   24,
+   24
+  ],
+  "Greed/large/body": [
+   0,
+   64,
+   64,
+   64
+  ],
+  "Greed/large/chunk1": [
+   64,
+   64,
+   64,
+   64
+  ],
+  "Greed/large/chunk2": [
+   128,
+   64,
+   64,
+   64
+  ],
+  "Greed/large/chunk3": [
+   192,
+   64,
+   64,
+   64
+  ],
+  "Greed/large/eyes": [
+   256,
+   64,
+   64,
+   64
+  ],
+  "Greed/small/body": [
+   320,
+   64,
+   24,
+   24
+  ],
+  "Greed/small/chunk1": [
+   344,
+   64,
+   24,
+   24
+  ],
+  "Greed/small/chunk2": [
+   368,
+   64,
+   24,
+   24
+  ],
+  "Greed/small/chunk3": [
+   392,
+   64,
+   24,
+   24
+  ],
+  "Greed/small/eyes": [
+   416,
+   64,
+   24,
+   24
+  ],
+  "Pride/large/body": [
+   0,
+   128,
+   64,
+   64
+  ],
+  "Pride/large/chunk1": [
+   64,
+   128,
+   64,
+   64
+  ],
+  "Pride/large/chunk2": [
+   128,
+   128,
+   64,
+   64
+  ],
+  "Pride/large/chunk3": [
+   192,
+   128,
+   64,
+   64
+  ],
+  "Pride/large/eyes": [
+   256,
+   128,
+   64,
+   64
+  ],
+  "Pride/small/body": [
+   320,
+   128,
+   24,
+   24
+  ],
+  "Pride/small/chunk1": [
+   344,
+   128,
+   24,
+   24
+  ],
+  "Pride/small/chunk2": [
+   368,
+   128,
+   24,
+   24
+  ],
+  "Pride/small/chunk3": [
+   392,
+   128,
+   24,
+   24
+  ],
+  "Pride/small/eyes": [
+   416,
+   128,
+   24,
+   24
+  ],
+  "Wrath/large/body": [
+   0,
+   192,
+   64,
+   64
+  ],
+  "Wrath/large/chunk1": [
+   64,
+   192,
+   64,
+   64
+  ],
+  "Wrath/large/chunk2": [
+   128,
+   192,
+   64,
+   64
+  ],
+  "Wrath/large/chunk3": [
+   192,
+   192,
+   64,
+   64
+  ],
+  "Wrath/large/eyes": [
+   256,
+   192,
+   64,
+   64
+  ],
+  "Wrath/small/body": [
+   320,
+   192,
+   24,
+   24
+  ],
+  "Wrath/small/chunk1": [
+   344,
+   192,
+   24,
+   24
+  ],
+  "Wrath/small/chunk2": [
+   368,
+   192,
+   24,
+   24
+  ],
+  "Wrath/small/chunk3": [
+   392,
+   192,
+   24,
+   24
+  ],
+  "Wrath/small/eyes": [
+   416,
+   192,
+   24,
+   24
+  ],
+  "Envy/large/body": [
+   0,
+   256,
+   64,
+   64
+  ],
+  "Envy/large/chunk1": [
+   64,
+   256,
+   64,
+   64
+  ],
+  "Envy/large/chunk2": [
+   128,
+   256,
+   64,
+   64
+  ],
+  "Envy/large/chunk3": [
+   192,
+   256,
+   64,
+   64
+  ],
+  "Envy/large/eyes": [
+   256,
+   256,
+   64,
+   64
+  ],
+  "Envy/small/body": [
+   320,
+   256,
+   24,
+   24
+  ],
+  "Envy/small/chunk1": [
+   344,
+   256,
+   24,
+   24
+  ],
+  "Envy/small/chunk2": [
+   368,
+   256,
+   24,
+   24
+  ],
+  "Envy/small/chunk3": [
+   392,
+   256,
+   24,
+   24
+  ],
+  "Envy/small/eyes": [
+   416,
+   256,
+   24,
+   24
+  ],
+  "Gluttony/large/body": [
+   0,
+   320,
+   64,
+   64
+  ],
+  "Gluttony/large/chunk1": [
+   64,
+   320,
+   64,
+   64
+  ],
+  "Gluttony/large/chunk2": [
+   128,
+   320,
+   64,
+   64
+  ],
+  "Gluttony/large/chunk3": [
+   192,
+   320,
+   64,
+   64
+  ],
+  "Gluttony/large/eyes": [
+   256,
+   320,
+   64,
+   64
+  ],
+  "Gluttony/small/body": [
+   320,
+   320,
+   24,
+   24
+  ],
+  "Gluttony/small/chunk1": [
+   344,
+   320,
+   24,
+   24
+  ],
+  "Gluttony/small/chunk2": [
+   368,
+   320,
+   24,
+   24
+  ],
+  "Gluttony/small/chunk3": [
+   392,
+   320,
+   24,
+   24
+  ],
+  "Gluttony/small/eyes": [
+   416,
+   320,
+   24,
+   24
+  ],
+  "Lust/large/body": [
+   0,
+   384,
+   64,
+   64
+  ],
+  "Lust/large/chunk1": [
+   64,
+   384,
+   64,
+   64
+  ],
+  "Lust/large/chunk2": [
+   128,
+   384,
+   64,
+   64
+  ],
+  "Lust/large/chunk3": [
+   192,
+   384,
+   64,
+   64
+  ],
+  "Lust/large/eyes": [
+   256,
+   384,
+   64,
+   64
+  ],
+  "Lust/small/body": [
+   320,
+   384,
+   24,
+   24
+  ],
+  "Lust/small/chunk1": [
+   344,
+   384,
+   24,
+   24
+  ],
+  "Lust/small/chunk2": [
+   368,
+   384,
+   24,
+   24
+  ],
+  "Lust/small/chunk3": [
+   392,
+   384,
+   24,
+   24
+  ],
+  "Lust/small/eyes": [
+   416,
+   384,
+   24,
+   24
+  ],
+  "Sloth/large/body": [
+   0,
+   448,
+   64,
+   64
+  ],
+  "Sloth/large/chunk1": [
+   64,
+   448,
+   64,
+   64
+  ],
+  "Sloth/large/chunk2": [
+   128,
+   448,
+   64,
+   64
+  ],
+  "Sloth/large/chunk3": [
+   192,
+   448,
+   64,
+   64
+  ],
+  "Sloth/large/eyes": [
+   256,
+   448,
+   64,
+   64
+  ],
+  "Sloth/small/body": [
+   320,
+   448,
+   24,
+   24
+  ],
+  "Sloth/small/chunk1": [
+   344,
+   448,
+   24,
+   24
+  ],
+  "Sloth/small/chunk2": [
+   368,
+   448,
+   24,
+   24
+  ],
+  "Sloth/small/chunk3": [
+   392,
+   448,
+   24,
+   24
+  ],
+  "Sloth/small/eyes": [
+   416,
+   448,
+   24,
+   24
+  ],
+  "Treachery/large/body": [
+   0,
+   512,
+   64,
+   64
+  ],
+  "Treachery/large/chunk1": [
+   64,
+   512,
+   64,
+   64
+  ],
+  "Treachery/large/chunk2": [
+   128,
+   512,
+   64,
+   64
+  ],
+  "Treachery/large/chunk3": [
+   192,
+   512,
+   64,
+   64
+  ],
+  "Treachery/large/eyes": [
+   256,
+   512,
+   64,
+   64
+  ],
+  "Treachery/small/body": [
+   320,
+   512,
+   24,
+   24
+  ],
+  "Treachery/small/chunk1": [
+   344,
+   512,
+   24,
+   24
+  ],
+  "Treachery/small/chunk2": [
+   368,
+   512,
+   24,
+   24
+  ],
+  "Treachery/small/chunk3": [
+   392,
+   512,
+   24,
+   24
+  ],
+  "Treachery/small/eyes": [
+   416,
+   512,
+   24,
+   24
+  ]
+ },
+ "boxes": {
+  "Neutral/large/body": [
+   6,
+   5,
+   52,
+   53
+  ],
+  "Neutral/large/chunk1": [
+   15,
+   5,
+   25,
+   23
+  ],
+  "Neutral/large/chunk2": [
+   45,
+   21,
+   58,
+   41
+  ],
+  "Neutral/large/chunk3": [
+   16,
+   45,
+   47,
+   59
+  ],
+  "Neutral/large/eyes": [
+   23,
+   29,
+   41,
+   32
+  ],
+  "Neutral/small/body": [
+   2,
+   1,
+   19,
+   20
+  ],
+  "Neutral/small/chunk1": [
+   5,
+   1,
+   10,
+   10
+  ],
+  "Neutral/small/chunk2": [
+   15,
+   7,
+   23,
+   16
+  ],
+  "Neutral/small/chunk3": [
+   6,
+   16,
+   19,
+   23
+  ],
+  "Neutral/small/eyes": [
+   9,
+   11,
+   16,
+   12
+  ],
+  "Greed/large/body": [
+   11,
+   3,
+   59,
+   50
+  ],
+  "Greed/large/chunk1": [
+   5,
+   12,
+   18,
+   34
+  ],
+  "Greed/large/chunk2": [
+   41,
+   30,
+   56,
+   47
+  ],
+  "Greed/large/chunk3": [
+   16,
+   40,
+   43,
+   60
+  ],
+  "Greed/large/eyes": [
+   22,
+   26,
+   42,
+   29
+  ],
+  "Greed/small/body": [
+   5,
+   1,
+   24,
+   19
+  ],
+  "Greed/small/chunk1": [
+   1,
+   4,
+   8,
+   15
+  ],
+  "Greed/small/chunk2": [
+   14,
+   10,
+   20,
+   18
+  ],
+  "Greed/small/chunk3": [
+   7,
+   16,
+   16,
+   22
+  ],
+  "Greed/small/eyes": [
+   8,
+   10,
+   16,
+   11
+  ],
+  "Pride/large/body": [
+   10,
+   10,
+   61,
+   52
+  ],
+  "Pride/large/chunk1": [
+   24,
+   2,
+   42,
+   17
+  ],
+  "Pride/large/chunk2": [
+   3,
+   20,
+   22,
+   39
+  ],
+  "Pride/large/chunk3": [
+   24,
+   44,
+   42,
+   62
+  ],
+  "Pride/large/eyes": [
+   23,
+   26,
+   43,
+   35
+  ],
+  "Pride/small/body": [
+   4,
+   2,
+   23,
+   20
+  ],
+  "Pride/small/chunk1": [
+   7,
+   1,
+   18,
+   8
+  ],
+  "Pride/small/chunk2": [
+   1,
+   2,
+   10,
+   14
+  ],
+  "Pride/small/chunk3": [
+   8,
+   15,
+   15,
+   23
+  ],
+  "Pride/small/eyes": [
+   8,
+   8,
+   16,
+   12
+  ],
+  "Wrath/large/body": [
+   2,
+   7,
+   63,
+   51
+  ],
+  "Wrath/large/chunk1": [
+   1,
+   20,
+   19,
+   43
+  ],
+  "Wrath/large/chunk2": [
+   38,
+   35,
+   49,
+   56
+  ],
+  "Wrath/large/chunk3": [
+   16,
+   43,
+   43,
+   57
+  ],
+  "Wrath/large/eyes": [
+   24,
+   29,
+   41,
+   32
+  ],
+  "Wrath/small/body": [
+   1,
+   2,
+   24,
+   20
+  ],
+  "Wrath/small/chunk1": [
+   0,
+   7,
+   8,
+   16
+  ],
+  "Wrath/small/chunk2": [
+   14,
+   13,
+   18,
+   19
+  ],
+  "Wrath/small/chunk3": [
+   7,
+   16,
+   17,
+   22
+  ],
+  "Wrath/small/eyes": [
+   9,
+   11,
+   15,
+   12
+  ],
+  "Envy/large/body": [
+   3,
+   4,
+   61,
+   47
+  ],
+  "Envy/large/chunk1": [
+   46,
+   7,
+   61,
+   30
+  ],
+  "Envy/large/chunk2": [
+   3,
+   19,
+   25,
+   47
+  ],
+  "Envy/large/chunk3": [
+   21,
+   40,
+   45,
+   60
+  ],
+  "Envy/large/eyes": [
+   23,
+   24,
+   41,
+   28
+  ],
+  "Envy/small/body": [
+   2,
+   1,
+   21,
+   20
+  ],
+  "Envy/small/chunk1": [
+   14,
+   2,
+   23,
+   14
+  ],
+  "Envy/small/chunk2": [
+   1,
+   5,
+   10,
+   17
+  ],
+  "Envy/small/chunk3": [
+   8,
+   15,
+   15,
+   23
+  ],
+  "Envy/small/eyes": [
+   8,
+   8,
+   16,
+   9
+  ],
+  "Gluttony/large/body": [
+   5,
+   6,
+   60,
+   52
+  ],
+  "Gluttony/large/chunk1": [
+   42,
+   8,
+   56,
+   22
+  ],
+  "Gluttony/large/chunk2": [
+   4,
+   22,
+   21,
+   47
+  ],
+  "Gluttony/large/chunk3": [
+   11,
+   39,
+   55,
+   58
+  ],
+  "Gluttony/large/eyes": [
+   23,
+   19,
+   44,
+   22
+  ],
+  "Gluttony/small/body": [
+   2,
+   2,
+   23,
+   21
+  ],
+  "Gluttony/small/chunk1": [
+   15,
+   2,
+   22,
+   10
+  ],
+  "Gluttony/small/chunk2": [
+   1,
+   9,
+   9,
+   20
+  ],
+  "Gluttony/small/chunk3": [
+   5,
+   16,
+   20,
+   22
+  ],
+  "Gluttony/small/eyes": [
+   8,
+   8,
+   16,
+   9
+  ],
+  "Lust/large/body": [
+   2,
+   4,
+   62,
+   52
+  ],
+  "Lust/large/chunk1": [
+   2,
+   20,
+   16,
+   35
+  ],
+  "Lust/large/chunk2": [
+   39,
+   33,
+   56,
+   55
+  ],
+  "Lust/large/chunk3": [
+   21,
+   42,
+   41,
+   60
+  ],
+  "Lust/large/eyes": [
+   23,
+   31,
+   42,
+   34
+  ],
+  "Lust/small/body": [
+   2,
+   0,
+   23,
+   20
+  ],
+  "Lust/small/chunk1": [
+   1,
+   1,
+   8,
+   13
+  ],
+  "Lust/small/chunk2": [
+   15,
+   10,
+   22,
+   21
+  ],
+  "Lust/small/chunk3": [
+   8,
+   17,
+   15,
+   23
+  ],
+  "Lust/small/eyes": [
+   9,
+   11,
+   16,
+   12
+  ],
+  "Sloth/large/body": [
+   11,
+   3,
+   48,
+   46
+  ],
+  "Sloth/large/chunk1": [
+   20,
+   3,
+   30,
+   22
+  ],
+  "Sloth/large/chunk2": [
+   37,
+   26,
+   53,
+   48
+  ],
+  "Sloth/large/chunk3": [
+   22,
+   40,
+   39,
+   61
+  ],
+  "Sloth/large/eyes": [
+   24,
+   27,
+   41,
+   30
+  ],
+  "Sloth/small/body": [
+   1,
+   0,
+   20,
+   21
+  ],
+  "Sloth/small/chunk1": [
+   5,
+   0,
+   11,
+   8
+  ],
+  "Sloth/small/chunk2": [
+   15,
+   7,
+   23,
+   17
+  ],
+  "Sloth/small/chunk3": [
+   9,
+   18,
+   16,
+   24
+  ],
+  "Sloth/small/eyes": [
+   7,
+   10,
+   18,
+   11
+  ],
+  "Treachery/large/body": [
+   4,
+   3,
+   60,
+   51
+  ],
+  "Treachery/large/chunk1": [
+   4,
+   5,
+   18,
+   25
+  ],
+  "Treachery/large/chunk2": [
+   43,
+   29,
+   60,
+   49
+  ],
+  "Treachery/large/chunk3": [
+   14,
+   45,
+   43,
+   61
+  ],
+  "Treachery/large/eyes": [
+   17,
+   26,
+   54,
+   33
+  ],
+  "Treachery/small/body": [
+   0,
+   1,
+   22,
+   20
+  ],
+  "Treachery/small/chunk1": [
+   0,
+   1,
+   11,
+   9
+  ],
+  "Treachery/small/chunk2": [
+   16,
+   8,
+   24,
+   20
+  ],
+  "Treachery/small/chunk3": [
+   5,
+   16,
+   15,
+   23
+  ],
+  "Treachery/small/eyes": [
+   6,
+   10,
+   21,
+   13
+  ]
+ }
+}

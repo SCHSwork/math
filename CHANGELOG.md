@@ -2,6 +2,14 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 3, 2026 — King Dies Rich now runs from GN 2.0's own files
+
+### Changed
+- **King Dies Rich** no longer loads from kingdiesrich.com: the whole game (code, sprites, sounds, fonts, about 23 MB) is copied into `play/kingdiesrich/`, so it keeps working if their site is blocked or goes down. Tested with kingdiesrich.com blocked: menus, a full run and the after-run screens all load with no missing files.
+  - Paths were made relative so it works under any folder (the site, the learnresearch.org mirror, the GN 2.0 Server). Their `_next` folder is now `x_next`, because GitHub Pages (Jekyll) leaves out folders starting with `_`.
+  - Google Analytics and the X (Twitter) pixel are taken out. Their online parts (cloud saves on their server, leagues, the paid store, stats) can't work away from their site, so they're answered as offline straight away. The game saves in the browser, so GN 2.0 saves now include it (`noSaves` removed).
+  - Missing files, if a later version adds some: the original site keeps its files under `/assets/` and `/_next/`.
+
 ## December 3, 2026 — King Dies Rich and Agar Arena
 
 ### Added
