@@ -9,8 +9,8 @@
 // ═════════════════════════════════════════════════════════════════════════════
 (function () {
     const GAME_ID = 300093;
-    // New key: the old one was the × (hid it for 30 days), which no longer counts
-    const HIDE_KEY = "gnmath-gncraft-spotlight-never";
+    // Change the date on the end to show it to everyone again (resets "Don't show this again")
+    const HIDE_KEY = "gnmath-gncraft-spotlight-never-2026-12-03";
     const JAVA = "mc.learnresearch.org";
     const BEDROCK = "dedication-confined.tun.ply.gg", BEDROCK_PORT = "19132";
     const home = document.getElementById("homeTabs");
@@ -80,7 +80,7 @@
         catch { if (typeof notify === "function") notify(b.dataset.copy); }
     });
     $(".gcs-never").onclick = () => {
-        try { localStorage.setItem(HIDE_KEY, "1"); localStorage.removeItem("gnmath-gncraft-spotlight-hidden"); } catch {}
+        try { localStorage.setItem(HIDE_KEY, "1"); ["gnmath-gncraft-spotlight-hidden", "gnmath-gncraft-spotlight-never"].forEach(k => localStorage.removeItem(k)); } catch {}
         box.remove();
     };
 
