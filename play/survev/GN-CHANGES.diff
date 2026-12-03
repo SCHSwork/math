@@ -1,0 +1,14 @@
+diff --git a/client/src/api.ts b/client/src/api.ts
+index dc3c241..b835b61 100644
+--- a/client/src/api.ts
++++ b/client/src/api.ts
+@@ -11,7 +11,8 @@ export const api = {
+     resolveRoomHost() {
+         const proxyDef = proxy.getProxyDef();
+         if (proxyDef && proxyDef.def.apiUrl) {
+-            return new URL(proxyDef.def.apiUrl).host;
++            // GN 2.0: the API lives under a path (data.learnresearch.org/survev), keep it
++            return proxyDef.def.apiUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
+         }
+         return window.location.host;
+     },
