@@ -120,6 +120,19 @@ if [ -s minecraft.new.sh ] && bash -n minecraft.new.sh; then
 fi
 rm -f minecraft.new.sh
 
+# Agar Online's game server (MultiOgarII, see agar.sh): runs once, and again whenever
+# agar.sh changes. In the background, so the updater isn't held up.
+fetch agar.sh agar.new.sh
+if [ -s agar.new.sh ] && bash -n agar.new.sh; then
+    NEW=$(sha1sum agar.new.sh | cut -c1-12)
+    if [ "$NEW" != "$(cat state/agar-ran 2>/dev/null)" ] && ! pgrep -f "gn-data/agar.sh" >/dev/null; then
+        mv agar.new.sh agar.sh; chmod +x agar.sh; echo "$NEW" > state/agar-ran
+        echo "$(stamp) running agar.sh"
+        setsid nohup timeout 900 bash "$HOME/gn-data/agar.sh" >/dev/null 2>&1 < /dev/null &
+    fi
+fi
+rm -f agar.new.sh
+
 fetch deps.txt deps.new.txt
 if [ -s deps.new.txt ] && ! cmp -s deps.new.txt deps.txt; then
     echo "$(stamp) installing $(tr '\n' ' ' < deps.new.txt)"

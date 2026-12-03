@@ -12,6 +12,8 @@
 //   POST /api/errors                     error reports from browsers (added up, written to Firestore every 10 min)
 //   GET  /api/errors                     errors per day and per game, last 7 days
 //   GET  /api/minecraft                  GN Craft (the Minecraft server): online, players, version (503 when down)
+//   GET  /api/agar                       Agar Online game server: online, players (503 when down)
+//   WS   /agar/ws                        Agar Online: passed through to the game server (agar.sh)
 //   GET  /api/mirror                     the full library copy: how far along, and repos that couldn't be copied
 //   GET  /api/net                        bot check: is this visitor on a cloud network (and is that network trusted)
 //   POST /api/trap                       bot check: something opened the hidden trap link
@@ -2099,6 +2101,54 @@ app.get("/api/history", (req, res) => {
     res.json({ interval: 60000, points: history });
 });
 
+// ── Agar Online (play/agar-online on the site) ─────────────────────────────
+// agar.sh (run by update.sh) installs the MultiOgarII game server, kept running by
+// pm2 as "gn-agar" on 127.0.0.1:4500 (stats on 4501). Browsers reach it as
+// wss://data.learnresearch.org/agar/ws: the WebSocket upgrade is passed straight
+// through to the game server below. Every player arrives from 127.0.0.1 this way, so
+// agar.sh turns off the game server's per-IP limits and its built-in logins.
+const AGAR_PORT = 4500, AGAR_STATS_PORT = 4501, AGAR_MAX_CONN = 200;
+let agarConns = 0;
+function agarUpgrade(req, socket, head) {
+    if (!/^\/agar\/ws\/?(\?.*)?$/.test(req.url || "")) return false;
+    if (agarConns >= AGAR_MAX_CONN) { socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n"); return true; }
+    agarConns++;
+    let connected = false, closed = false;
+    const up = net.connect(AGAR_PORT, "127.0.0.1");
+    const close = () => { if (closed) return; closed = true; agarConns--; up.destroy(); socket.destroy(); };
+    up.setNoDelay(true); socket.setNoDelay(true);
+    up.on("connect", () => {
+        connected = true;
+        let h = "GET / HTTP/1.1\r\n";
+        for (let i = 0; i < req.rawHeaders.length; i += 2) h += `${req.rawHeaders[i]}: ${req.rawHeaders[i + 1]}\r\n`;
+        up.write(h + "\r\n");
+        if (head && head.length) up.write(head);
+        up.pipe(socket); socket.pipe(up);
+    });
+    up.on("error", () => {
+        if (!connected && !socket.destroyed) { try { socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n"); } catch {} }
+        close();
+    });
+    socket.on("error", close); up.on("close", close); socket.on("close", close);
+    return true;
+}
+// Is the game server up, and how many are playing (for status pages)
+app.get("/api/agar", (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const r = require("http").get({ host: "127.0.0.1", port: AGAR_STATS_PORT, path: "/", timeout: 2500 }, resp => {
+        let body = ""; resp.setEncoding("utf8");
+        resp.on("data", d => { if (body.length < 10000) body += d; });
+        resp.on("end", () => {
+            try {
+                const s = JSON.parse(body);
+                res.json({ online: true, players: Number(s.current_players) || 0, playing: Number(s.alive) || 0, bots: Number(s.bots) || 0, connections: agarConns });
+            } catch { res.status(503).json({ online: false }); }
+        });
+    });
+    r.on("timeout", () => r.destroy());
+    r.on("error", () => { if (!res.headersSent) res.status(503).json({ online: false }); });
+});
+
 // The site itself is NOT served from here (home upload is only ~20 Mbps):
 // learnresearch.org is hosted by Cloudflare Pages. Clear out the copy an
 // earlier version kept.
@@ -2107,7 +2157,7 @@ app.use(express.static(DATA("public"), { maxAge: "1h" }));
 
 app.use((req, res) => res.status(404).json({ error: "not found" }));
 
-app.listen(8080, "127.0.0.1", () => {
+const httpServer = app.listen(8080, "127.0.0.1", () => {
     log(`GN 2.0 Server listening on 8080 (Firebase sync ${db ? "on" : "off: no firebase-key.json"})`);
     event("start", `Server started (version ${VERSION})`);
     trimCache(); setInterval(trimCache, 60 * 60 * 1000);
@@ -2129,3 +2179,5 @@ app.listen(8080, "127.0.0.1", () => {
     setInterval(trimCompressed, 24 * 3600000); setInterval(mirrorAll, 6 * 3600000);
     if (db) { setTimeout(runSync, 20000); setInterval(runSync, SYNC_EVERY_MS); }
 });
+// WebSocket upgrades: only Agar Online uses them (see agarUpgrade)
+httpServer.on("upgrade", (req, socket, head) => { if (!agarUpgrade(req, socket, head)) socket.destroy(); });

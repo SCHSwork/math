@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agar Online</title>
+<!--
+  Agar Online: real multiplayer Agar.io-style games on the GN 2.0 Server, with bots
+  filling the map. Game screen: the Cigar client (Luka967/Cigar, Apache 2.0, main_out.js).
+  Game server: MultiOgarII (Apache 2.0), set up on the GN 2.0 Server by server/agar.sh and
+  reached through the server's tunnel at wss://data.learnresearch.org/agar/ws.
+  Not affiliated with Agar.io or Miniclip.
+-->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #f2fbff; font-family: Ubuntu, "Trebuchet MS", Arial, sans-serif; }
+  #canvas { position: absolute; inset: 0; display: block; }
+  #overlays { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 10; }
+  #helloDialog { background: #fff; border-radius: 10px; width: 320px; margin: 10vh auto 0; padding: 20px 24px; box-shadow: 0 10px 40px rgba(0,0,0,.3); text-align: center; }
+  #helloDialog h1 { margin: 0; font-size: 32px; color: #222; }
+  #helloDialog h1 span { color: #2db84c; }
+  #helloDialog p { margin: 4px 0; color: #555; font-size: 13px; }
+  #nick { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 9px 10px; border: 1px solid #ccc; border-radius: 5px; margin: 12px 0 10px; outline: none; }
+  #nick:focus { border-color: #2db84c; }
+  .row { display: flex; gap: 8px; }
+  button { font: inherit; border: 0; border-radius: 5px; cursor: pointer; }
+  #play-btn { flex: 1; font-size: 18px; font-weight: bold; padding: 10px; background: #2db84c; color: #fff; }
+  #play-btn:hover { background: #26a142; }
+  #spectate-btn { padding: 10px 12px; background: #f0ad4e; color: #fff; font-weight: bold; }
+  #settings-btn { padding: 10px 12px; background: #5bc0de; color: #fff; }
+  #settings { display: none; text-align: left; margin-top: 10px; font-size: 13px; color: #333; columns: 2; }
+  #settings label { display: block; margin: 3px 0; cursor: pointer; }
+  .keys { margin-top: 12px; font-size: 12px; color: #777; line-height: 1.7; }
+  .keys b { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid #ccc; border-bottom-width: 2px; border-radius: 4px; color: #333; font-size: 11px; }
+  .credit { margin-top: 10px; font-size: 11px; color: #999; }
+  #connecting { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.45); }
+  #connecting div { width: 320px; background: #fff; margin: 14vh auto 0; border-radius: 10px; padding: 16px 22px; text-align: center; }
+  #connecting h2 { margin: 0 0 6px; color: #222; }
+  #connecting p { margin: 4px 0; color: #555; font-size: 14px; }
+  #chat_textbox { position: absolute; z-index: 1; bottom: 10px; left: 10px; width: 300px; height: 30px; box-sizing: border-box; padding: 0 8px; border: 0; border-radius: 4px; background: rgba(0,0,0,.25); color: #fff; font: inherit; font-size: 14px; outline: none; display: none; }
+</style>
+</head>
+<body>
+<div id="overlays">
+  <div id="helloDialog">
+    <h1>Agar <span>Online</span></h1>
+    <p>Real players on the GN 2.0 Server, with bots filling the map.</p>
+    <input id="nick" class="save" data-box-id="0" placeholder="Nickname" maxlength="15" autocomplete="off" spellcheck="false">
+    <div class="row">
+      <button type="button" id="play-btn">Play</button>
+      <button type="button" id="spectate-btn" title="Watch">Watch</button>
+      <button type="button" id="settings-btn" title="Settings">⚙</button>
+    </div>
+    <div id="settings">
+      <label><input type="checkbox" class="save" data-box-id="2" onchange="setNames(!this.checked)"> No names</label>
+      <label><input type="checkbox" class="save" data-box-id="3" onchange="setDarkTheme(this.checked)"> Dark theme</label>
+      <label><input type="checkbox" class="save" data-box-id="4" onchange="setColors(this.checked)"> No colors</label>
+      <label><input type="checkbox" class="save" data-box-id="5" onchange="setShowMass(this.checked)"> Show mass</label>
+      <label><input type="checkbox" class="save" data-box-id="7" onchange="setChatHide(this.checked)"> Hide chat</label>
+      <label><input type="checkbox" class="save" data-box-id="8" onchange="setMinimap(this.checked)"> Hide minimap</label>
+    </div>
+    <div class="keys"><b>Mouse</b> move &nbsp; <b>Space</b> split &nbsp; <b>W</b> eject &nbsp; <b>Enter</b> chat &nbsp; <b>Esc</b> menu</div>
+    <div class="credit">Agar.io-style game: Cigar client and MultiOgarII server (open source).</div>
+  </div>
+</div>
+
+<div id="connecting">
+  <div>
+    <h2>Connecting…</h2>
+    <p id="connMsg">Joining the GN 2.0 Server.</p>
+  </div>
+</div>
+
+<canvas id="canvas" width="800" height="600"></canvas>
+<input type="text" id="chat_textbox" placeholder="Press Enter to chat" maxlength="200">
+
+<script src="jquery.min.js"></script>
+<script src="main_out.js"></script>
+<script>
+(function () {
+  // The game server, through the GN 2.0 Server's tunnel. On this computer (testing) it's local.
+  var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var SERVER = local ? "127.0.0.1:4500" : "data.learnresearch.org/agar/ws";
+
+  document.getElementById("play-btn").onclick = function () { play(document.getElementById("nick").value); };
+  document.getElementById("spectate-btn").onclick = function () { spectate(); };
+  document.getElementById("settings-btn").onclick = function () { var s = document.getElementById("settings"); s.style.display = s.style.display === "block" ? "none" : "block"; };
+  document.getElementById("nick").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); play(this.value); } });
+
+  window.addEventListener("load", function () {
+    // the client's init() runs on load too; connect right after it
+    setTimeout(function () { setserver(SERVER); }, 0);
+    // If the server doesn't answer, say so instead of spinning forever
+    var conn = document.getElementById("connecting"), msg = document.getElementById("connMsg"), since = 0;
+    setInterval(function () {
+      if (conn.style.display === "none" || getComputedStyle(conn).display === "none") { since = 0; msg.textContent = "Joining the GN 2.0 Server."; return; }
+      since++;
+      if (since === 8) msg.textContent = "The GN 2.0 Server isn't answering right now, so online games are down. Agar Arena plays offline against bots in the meantime. Still trying…";
+    }, 1000);
+  });
+})();
+</script>
+</body>
+</html>
