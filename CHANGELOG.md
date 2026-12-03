@@ -2,6 +2,16 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 3, 2026 — Agar Online (multiplayer on the GN 2.0 Server)
+
+### Added
+- **Agar Online** (`play/agar-online/`): real multiplayer Agar.io-style games, with 20 bots so the map is never empty. Agar Arena stays as the offline version.
+  - Game server: MultiOgarII (open source, Apache 2.0), pinned to commit 2fa3f12, installed and kept running by `server/agar.sh` on the GN 2.0 Server (pm2 "gn-agar", 127.0.0.1:4500, stats on 4501). `update.sh` runs agar.sh by itself, and again whenever it changes; it's signed like the other server files.
+  - Players connect to `wss://data.learnresearch.org/agar/ws`: `server.js` passes that WebSocket straight through to the game server, so nothing new is opened to the internet. `GET /api/agar` says if it's up and how many are playing.
+  - Every player arrives from 127.0.0.1 through the tunnel, so the game server's built-in logins (admin/moder/user for 127.0.0.1, which would have let anyone type `/login admin`) are removed and its per-IP limits are off. Chat has its bad-word filter on.
+  - Game screen: the Cigar client (open source, Apache 2.0) with jQuery 1.11.3 kept in the folder, a GN 2.0 menu, no skins gallery (needed PHP), and a message when the server is down.
+  - Real Agar.io can't be copied: its game code only runs on agar.io's own addresses and plays on Miniclip's servers.
+
 ## December 3, 2026 — King Dies Rich now runs from GN 2.0's own files
 
 ### Changed

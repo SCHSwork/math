@@ -946,6 +946,20 @@
    ],
    "inPlayer": true,
    "by": "GN 2.0"
+  },
+  {
+   "id": 300097,
+   "name": "Agar Online",
+   "play": "play/agar-online/",
+   "cover": "SCHSwork/math@69dc8eada3269f3e61756a1ee43635cc9852a0bf/play/agar-online/cover.jpg",
+   "sources": [
+    "SCHSwork/math@69dc8eada3269f3e61756a1ee43635cc9852a0bf/play/agar-online",
+    "m-byte918/MultiOgarII@2fa3f1277b033fe9789d0daaa8aebbba01006122",
+    "Luka967/Cigar@b31a9993536a3e5e72ab303ec6493d372ecaa2bc"
+   ],
+   "inPlayer": true,
+   "noSaves": true,
+   "by": "GN 2.0"
   }
  ],
  "pins": {
