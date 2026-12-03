@@ -909,7 +909,7 @@ async function downloadCloudSave({ previous = "", whenIdle = false } = {}) {
         // wait for a moment nobody would notice a reload: the tab is hidden, or nothing has
         // been touched for a while. If they open a game meanwhile, give up: closing it saves
         // again, finds the newer cloud save again and starts over.
-        if (whenIdle && !(await waitForQuietMoment())) { cloudConflictWarned = ""; setCloudStatus("Another device saved newer progress. It loads the next time the site is quiet."); return true; }
+        if (whenIdle && !(await waitForQuietMoment())) { cloudConflictWarned = ""; noteSaveState("conflict"); setCloudStatus("Another device saved newer progress. It loads the next time the site is quiet."); return true; }
         if (typeof zoneViewer !== "undefined" && zoneViewer.style.display === "flex") closeZone();
         await applyCloudBundle(bundle);
         if (previous || usedBackup) {

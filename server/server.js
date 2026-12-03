@@ -1176,7 +1176,7 @@ app.all(/^\/api\/saves\/([A-Za-z0-9]{1,128})\/live$/, express.text({ type: "*/*"
         if (!b || typeof b.main !== "string" || !b.main || !Array.isArray(b.blobs) || typeof b.hash !== "string") return res.sendStatus(400);
         const live = { main: b.main, blobs: b.blobs.filter(x => x && /^[A-Za-z0-9_-]{1,64}$/.test(String(x.id))).map(x => ({ id: String(x.id), n: Math.max(1, x.n | 0) })),
             hash: b.hash.slice(0, 64), sum: b.sum && typeof b.sum === "object" ? b.sum : null, size: Number(b.size) || b.main.length,
-            sid: ID20.test(String(b.sid || "")) ? String(b.sid) : "", at: Date.now() };
+            sid: ID20.test(String(b.sid || "")) ? String(b.sid) : "", base: /^[A-Za-z0-9]{1,40}$/.test(String(b.base || "")) ? String(b.base) : "", at: Date.now() };
         const old = await exists(file);
         const body = JSON.stringify(live);
         const now = await uidBytes(uid) - (old ? old.size : 0) + Buffer.byteLength(body);
@@ -1691,12 +1691,26 @@ app.get("/api/sync-status", (req, res) => { res.set("Cache-Control", "no-store")
 // (with liveSid, so that browser knows it's its own progress: liveAdopt()).
 const PROMOTED_FILE = path.join(STATE_DIR, "promoted.json");
 const promoted = readJson(PROMOTED_FILE, {});     // uid -> { mtime, wall }
+// Same rule as progressIsLess in js/accounts.js
+function lessProgress(a, b) {
+    if (!a || !b) return false;
+    return (a.level || 0) < (b.level || 0) || (a.playSec || 0) + 600 < (b.playSec || 0) * 0.8;
+}
 async function promoteOne(uid, live) {
     const ref = db.collection("saves").doc(uid), FV = admin.firestore.FieldValue;
     const snap = await ref.get();
     const meta = snap.exists ? snap.data() : null;
     const metaAt = meta && meta.updatedAt && meta.updatedAt.toMillis ? meta.updatedAt.toMillis() : 0;
     if (meta && (metaAt > live.at || meta.hash === live.hash)) return "already newer";
+    // A browser that hadn't caught up with the cloud save yet (opened with older
+    // progress and played before the newer save loaded) must never replace it.
+    // Only a Live Save built on the current cloud save (base), or on this same
+    // browser's earlier Live Save, becomes the cloud save. Older pages that don't
+    // send base: not if it has clearly less progress than the cloud save.
+    const sameBrowser = !!(meta && meta.liveSid && live.sid && meta.liveSid === live.sid);
+    if (meta && meta.gen && !sameBrowser) {
+        if (live.base ? live.base !== meta.gen : lessProgress(live.sum, meta.sum)) return "skipped: built on an older save";
+    }
     const gen = "L" + Date.now().toString(36) + crypto.randomBytes(2).toString("hex");
     const CH = 500000, chunkCount = Math.max(1, Math.ceil(live.main.length / CH));
     // The game data first: Firebase must have every piece before the record points at it

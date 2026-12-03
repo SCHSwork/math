@@ -129,6 +129,9 @@ async function liveCollect(dirty) {
 async function liveSaveNow(reason) {
     if (typeof cloudUser === "undefined" || !cloudUser || liveState.busy || cloudBusy || liveSlowDevice()) return false;
     if (typeof HOME_SERVER === "undefined" || Date.now() < homeSavesDownUntil) return false;
+    // This device's progress isn't the account's yet (another device saved newer
+    // progress and it hasn't loaded here): don't send it, it would replace the newer one
+    if (typeof cloudSaveState !== "undefined" && cloudSaveState.phase === "conflict") { liveState.why = "Waiting: your newer cloud save hasn't loaded on this device yet"; return false; }
     if (typeof gameLoad !== "undefined" && gameLoad.phase !== "idle" && reason !== "hidden") return false;   // a game is loading
     // Every third time, ask the open game to write what it keeps in memory (Unity)
     if (reason !== "hidden" && ++liveState.ticks % 3 === 0 && typeof syncOpenGameFiles === "function") {
@@ -175,7 +178,8 @@ async function liveSaveNow(reason) {
             liveState.have.add(b.id);
         }
         const body = JSON.stringify({ main: packed, blobs: blobs.map(b => ({ id: b.id, n: b.n })), hash, sum: progressSummary(), size: total,
-            sid: typeof window.gnSessionId === "function" ? window.gnSessionId() : "", at: Date.now() });
+            sid: typeof window.gnSessionId === "function" ? window.gnSessionId() : "",
+            base: localStorage.getItem(CLOUD.keys.syncedGen) || "", at: Date.now() });
         const res = await homeSaveFetch("live", { method: "PUT", body, headers: { "Content-Type": "text/plain" } });
         if (!res.ok) throw new Error("server said " + res.status);
         liveState.hash = hash;
