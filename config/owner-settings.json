@@ -19,7 +19,8 @@
     "416",
     "419",
     "421",
-    "422"
+    "422",
+    "300075"
   ],
   "announcement": {
     "text": "Poly Track has been updated to the latest version!",
@@ -86,5 +87,5 @@
     "pass": null
   },
   "ownerUid": "AKOZ92Fya7dXqNDcSFl8T6nLHwn2",
-  "updatedAt": "2026-12-03T05:55:45.263Z"
+  "updatedAt": "2026-12-03T15:52:35.000Z"
 }

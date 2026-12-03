@@ -1880,7 +1880,84 @@ async function offsiteBackup(force) {
         log("offsite backup failed", e.message);
     } finally { offsiteRun.running = false; }
 }
-const offsiteSummary = () => ({ configured: offsiteRun.configured, lastOk: offsite.lastOk, bytes: offsite.bytes, kept: offsite.kept || 0, err: offsiteRun.err, running: offsiteRun.running });
+const offsiteSummary = () => ({ configured: offsiteRun.configured, lastOk: offsite.lastOk, bytes: offsite.bytes, kept: offsite.kept || 0, err: offsiteRun.err, running: offsiteRun.running, library: offLibSummary() });
+
+// ── Off-PC copy of the games GitHub no longer has (Cloudflare R2) ───────────
+// The library copy (mirror/) and rescue/ are the only copies left of game repos
+// that were deleted from GitHub, so one dead drive would lose those games for
+// good. Once a day every copied repo is checked against GitHub (git ls-remote,
+// a few KB each); a repo GitHub doesn't have anymore is uploaded to R2 file by
+// file, and so is everything in rescue/. Files already up there are skipped, so
+// an interrupted upload carries on where it stopped. Same R2 keys as the save
+// backup, kept apart under gn2-library/ (R2 is free up to 10 GB, then about
+// $0.015 per GB a month).
+//   gn2-library/mirror/<owner>/<repo>/<ref>/...   gn2-library/rescue/<owner>/<repo>/<commit>/...
+const LIB_OFFSITE_FILE = path.join(STATE_DIR, "offsite-library.json");
+const LIB_CHECK_EVERY = 24 * 3600000;
+let offLib = readJson(LIB_OFFSITE_FILE, { gone: {}, done: {}, checkedAt: 0 });
+offLib.gone ||= {}; offLib.done ||= {};
+let offLibRun = { running: false, current: null, uploadedNow: 0, err: null, pendingFiles: 0, pendingBytes: 0 };
+// Which copied repos GitHub doesn't have anymore
+async function checkGoneRepos() {
+    const repos = [...new Set(Object.entries(mirror.repos).filter(([, x]) => x.ok).map(([k]) => k.split("@")[0]))];
+    for (const or of repos) {
+        const [o, r] = or.split("/");
+        let gone = false;
+        try { await run("git", ["ls-remote", "--exit-code", `https://github.com/${o}/${r}.git`, "HEAD"], { timeout: 60000, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } }); }
+        catch (e) { gone = /not found|could not read Username|Repository not found|access denied/i.test(e.message); }
+        if (gone && !offLib.gone[or]) { offLib.gone[or] = Date.now(); event("warn", `${or} was deleted from GitHub: the GN 2.0 Server has the only copy, copying it off this PC`); }
+        else if (!gone && offLib.gone[or]) delete offLib.gone[or];   // it came back
+    }
+    offLib.checkedAt = Date.now();
+    await writeJson(LIB_OFFSITE_FILE, offLib);
+}
+// Everything that should be off this PC: [local file, R2 key, size]
+async function offLibWanted() {
+    const out = [];
+    for (const [k, x] of Object.entries(mirror.repos)) {
+        const or = k.split("@")[0], ref = k.slice(or.length + 1);
+        if (!x.ok || !offLib.gone[or]) continue;
+        const [o, r] = or.split("/");
+        const base = mirrorPath(o, r, ref);
+        for (const f of await walk(base)) out.push([f.f, `gn2-library/mirror/${or}/${ref}/` + path.relative(base, f.f).split(path.sep).join("/"), f.size]);
+    }
+    for (const f of await walk(RESCUE_DIR)) out.push([f.f, "gn2-library/rescue/" + path.relative(RESCUE_DIR, f.f).split(path.sep).join("/"), f.size]);
+    return out;
+}
+async function offsiteLibrary() {
+    if (offLibRun.running) return;
+    if (!r2Cfg || Date.now() - offsiteRun.checkedAt > 10 * 60000) await loadR2Config();
+    if (!r2Cfg || offsiteRun.running) return;          // the save backup goes first
+    offLibRun.running = true;
+    try {
+        if (Date.now() - offLib.checkedAt > LIB_CHECK_EVERY) await checkGoneRepos();
+        const want = (await offLibWanted()).filter(([, key, size]) => offLib.done[key] !== size);
+        offLibRun.pendingFiles = want.length; offLibRun.pendingBytes = want.reduce((n, x) => n + x[2], 0);
+        let n = 0, bytes = 0;
+        for (const [file, key, size] of want) {
+            if (offsiteRun.running) break;                 // let tonight's save backup through, carry on next time
+            offLibRun.current = key;
+            await r2Request(r2Cfg, "PUT", key, { file, size });
+            offLib.done[key] = size;
+            n++; bytes += size; offLibRun.uploadedNow++;
+            offLibRun.pendingFiles--; offLibRun.pendingBytes -= size;
+            if (n % 50 === 0) await writeJson(LIB_OFFSITE_FILE, offLib);
+        }
+        await writeJson(LIB_OFFSITE_FILE, offLib);
+        if (n) event("backup", `Copied ${n} game file${n === 1 ? "" : "s"} from deleted repos off this PC (Cloudflare R2, ${Math.round(bytes / 1e6)} MB)`);
+        offLibRun.err = null;
+    } catch (e) {
+        await writeJson(LIB_OFFSITE_FILE, offLib).catch(() => {});
+        if (offLibRun.err !== e.message) event("warn", "Off-PC copy of deleted game repos failed: " + e.message);
+        offLibRun.err = e.message;
+        log("offsite library failed", e.message);
+    } finally { offLibRun.running = false; offLibRun.current = null; }
+}
+function offLibSummary() {
+    const keys = Object.keys(offLib.done);
+    return { goneRepos: Object.keys(offLib.gone).sort(), checkedAt: offLib.checkedAt || null, files: keys.length, bytes: keys.reduce((n, k) => n + offLib.done[k], 0),
+        pendingFiles: offLibRun.pendingFiles, pendingBytes: offLibRun.pendingBytes, running: offLibRun.running, err: offLibRun.err };
+}
 
 let saveBytes = 0;
 async function countSaves() { saveBytes = (await walk(SAVES_DIR)).reduce((n, x) => n + x.size, 0); }
@@ -1940,6 +2017,7 @@ app.listen(8080, "127.0.0.1", () => {
     backup(); setInterval(backup, 60 * 60 * 1000);
     setTimeout(offsiteBackup, 60000); setInterval(offsiteBackup, 10 * 60000);   // also picks up new R2 keys within 10 minutes
     setTimeout(mirrorAll, 3 * 60000);
+    setTimeout(offsiteLibrary, 8 * 60000); setInterval(offsiteLibrary, 30 * 60000);   // picks up where it stopped
     setTimeout(rescueRun, 5 * 60000); setInterval(rescueRun, 3600000);   // only downloads what it's missing
     // On restart (updates), write out error reports and source counts that are waiting
     for (const sig of ["SIGINT", "SIGTERM"]) process.once(sig, async () => {

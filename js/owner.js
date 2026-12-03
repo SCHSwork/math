@@ -75,8 +75,13 @@ async function ownerOffsiteStatus() {
     if (!o) { el.textContent = "The GN 2.0 Server can't be reached right now, so its backup status is unknown."; return; }
     if (o.err) { el.style.color = "var(--danger, #ef4444)"; el.textContent = "Last try failed: " + o.err; return; }
     if (o.running) { el.textContent = "Uploading tonight's backup now…"; return; }
-    if (o.lastOk) { el.style.color = "var(--success, #22c55e)"; el.textContent = `Working. Last copied ${when(o.lastOk)} (${Math.round(o.bytes / 1e6)} MB, ${o.kept || 1} kept in R2).`; return; }
-    el.textContent = o.configured ? "Keys saved. The first copy goes up within 10 minutes." : "Not set up yet: backups only exist on your PC.";
+    // Games GitHub deleted (the server has the only copy): uploaded to R2 too
+    const lib = o.library, gb = b => (b / 1e9).toFixed(b >= 1e10 ? 0 : 1) + " GB";
+    const libText = !lib ? "" : lib.err ? ` Deleted games: last try failed (${lib.err}).`
+        : !lib.checkedAt ? " Deleted games: not checked yet."
+        : ` Deleted games: ${lib.goneRepos.length} repo${lib.goneRepos.length === 1 ? "" : "s"} GitHub no longer has, ${gb(lib.bytes)} copied` + (lib.pendingFiles > 0 ? `, ${gb(lib.pendingBytes)} still uploading.` : ", all copied.");
+    if (o.lastOk) { el.style.color = lib && lib.err ? "var(--danger, #ef4444)" : "var(--success, #22c55e)"; el.textContent = `Working. Last copied ${when(o.lastOk)} (${Math.round(o.bytes / 1e6)} MB, ${o.kept || 1} kept in R2).` + libText; return; }
+    el.textContent = o.configured ? "Keys saved. The first copy goes up within 10 minutes." : "Not set up yet: save backups and the only copies of games deleted from GitHub exist on your PC alone.";
 }
 
 // ── Minecraft hosting on the GN 2.0 server (owner only) ─────────────────────
