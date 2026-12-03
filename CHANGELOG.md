@@ -2,6 +2,22 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 3, 2026 — Multiplayer games and a Multiplayer tab
+
+### Added
+- **Multiplayer** home tab and a "Multiplayer (online with others)" choice under Show: games played live with other people on the GN 2.0 Server. A game is in it when its list entry has `"multiplayer": true` (GN Craft, Agar Online and the four below). `renderMultiplayerShelf` in `js/originals.js`.
+- Four open-source multiplayer games, each with its game screen on the site and its server on the GN 2.0 Server:
+  - **Draw & Guess** (`play/drawing/`): Scribble.rs (BSD-3), a skribbl.io-style drawing game with public and private rooms. Its pages are made by its server, so the GN page shows them from `data.learnresearch.org/draw/`; its cookies were changed to work inside the GN player (SameSite=None; Partitioned), and up to 24 players per IP are allowed (whole schools share one).
+  - **Survev** (`play/survev/`): survev (GPL-3), the open-source remake of surviv.io. Two small changes so it works through one address: matches are reached by path (`/survev/p<port>/play`), and its API server talks to the game server directly. No accounts database; per-IP limits off. A round needs at least 2 players, like the original.
+  - **Suroi** (`play/suroi/`): Suroi (GPL-3), a surviv.io-inspired battle royale. Region "GN 2.0"; its example staff logins (passwords the same as their names) are removed.
+  - **Swordbattle.io** (`play/swordbattle/`): swordbattle.io (GPL-3), with 30 AI bots. Its ads, analytics and partner SDKs (CrazyGames, Playlight, AdSense, AdinPlay, GameMonetize, GamePix, Google Analytics) are taken out; its accounts server isn't run, so log in doesn't work but playing does.
+  - Each folder has the game's license, `GN-SOURCE.md` (where it comes from) and `GN-CHANGES.diff` (GN 2.0's changes to its game screen).
+- **Server:** `server/games.sh` (signed and run by `update.sh` like agar.sh) installs each game server at a pinned commit, builds it and keeps it running with pm2 on 127.0.0.1 (gn-draw 4510, gn-survev-api 4520, gn-survev-game 4521 with matches on 4530+, gn-suroi 4570 with matches on 4571+, gn-sword 4580), with memory caps. Build tools: pnpm, Bun and Yarn from npm (pinned), Go 1.27.4 from go.dev (checksum checked). If something fails, update.sh runs it again an hour later.
+- `server.js`: one router for all the multiplayer games (`GAME_ROUTES`, `gameProxy` for HTTP, `gameUpgrade` for WebSockets), replacing Agar Online's own, and `GET /api/games` (each game up or not, and what games.sh last said).
+
+### Not added
+- **Diep.io** (diepcustom): its game screen downloads diep.io's own game code from static.diep.io and patches it as it runs, so it isn't open source on the game side (same problem as real Agar.io).
+
 ## December 3, 2026 — Agar Online (multiplayer on the GN 2.0 Server)
 
 ### Added

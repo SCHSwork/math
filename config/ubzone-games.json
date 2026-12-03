@@ -911,7 +911,8 @@
    ],
    "inPlayer": true,
    "noSaves": true,
-   "by": "GN 2.0"
+   "by": "GN 2.0",
+   "multiplayer": true
   },
   {
    "id": 300094,
@@ -959,7 +960,64 @@
    ],
    "inPlayer": true,
    "noSaves": true,
-   "by": "GN 2.0"
+   "by": "GN 2.0",
+   "multiplayer": true
+  },
+  {
+   "id": 300098,
+   "name": "Draw & Guess",
+   "play": "play/drawing/",
+   "cover": "SCHSwork/math@ef524efbfff243ec5910cad430b4e05194abe64e/play/drawing/cover.jpg",
+   "sources": [
+    "SCHSwork/math@ef524efbfff243ec5910cad430b4e05194abe64e/play/drawing",
+    "scribble-rs/scribble.rs@1bda7ed8b880bb598dede5096c0e2f3f58abe0b8"
+   ],
+   "inPlayer": true,
+   "noSaves": true,
+   "multiplayer": true,
+   "by": "Scribble.rs"
+  },
+  {
+   "id": 300099,
+   "name": "Survev",
+   "play": "play/survev/",
+   "cover": "SCHSwork/math@ef524efbfff243ec5910cad430b4e05194abe64e/play/survev/cover.jpg",
+   "sources": [
+    "SCHSwork/math@ef524efbfff243ec5910cad430b4e05194abe64e/play/survev",
+    "survev/survev@20894f4a9aa63afbe759a821c1d51d7ec52d3445"
+   ],
+   "inPlayer": true,
+   "noSaves": true,
+   "multiplayer": true,
+   "by": "Survev"
+  },
+  {
+   "id": 300100,
+   "name": "Suroi",
+   "play": "play/suroi/",
+   "cover": "SCHSwork/math@ef524efbfff243ec5910cad430b4e05194abe64e/play/suroi/cover.jpg",
+   "sources": [
+    "SCHSwork/math@ef524efbfff243ec5910cad430b4e05194abe64e/play/suroi",
+    "HasangerGames/suroi@bdea05766a31a6a8a14665125c8c116626784d52"
+   ],
+   "inPlayer": true,
+   "noSaves": true,
+   "multiplayer": true,
+   "by": "HasangerGames"
+  },
+  {
+   "id": 300101,
+   "name": "Swordbattle.io",
+   "play": "play/swordbattle/",
+   "cover": "SCHSwork/math@ef524efbfff243ec5910cad430b4e05194abe64e/play/swordbattle/cover.jpg",
+   "sources": [
+    "SCHSwork/math@ef524efbfff243ec5910cad430b4e05194abe64e/play/swordbattle",
+    "codergautam/swordbattle.io@66c85009f648271f2437703d39a6d26dafcf8f8b"
+   ],
+   "inPlayer": true,
+   "noSaves": true,
+   "multiplayer": true,
+   "by": "codergautam"
   }
  ],
  "pins": {
