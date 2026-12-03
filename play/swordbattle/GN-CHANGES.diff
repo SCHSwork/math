@@ -1,0 +1,346 @@
+diff --git a/client/public/index.html b/client/public/index.html
+index 5fe3fb4..6e767a5 100644
+--- a/client/public/index.html
++++ b/client/public/index.html
+@@ -6,207 +6,17 @@
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@300;400;500;600;700&display=swap">
+   <!-- Swordbattle.io -->
+   <script>
+-    console.log("%cSwordbattle.io %cV2\n%cA project by %cGautam\n\n%cgithub.com/codergautam", "color: orange; font-size: 30px;", "color: red; font-size: 30px;", "color: green; font-size: 20px;", "color: cyan; font-size: 20px", "color: grey; font-size: 10px");
+-    window._isCrazyGamesBasicLaunch = new URLSearchParams(window.location.search).has('crazygames');
+-    try {
+-      const url = new URL(window.location.href);
+-      if (url.searchParams.delete('assets')) window.history.replaceState(null, '', url.toString());
+-    } catch (error) {}
++    /* GN 2.0: no ads, analytics or partner SDKs (CrazyGames, Playlight, AdSense, AdinPlay,
++       GameMonetize, GamePix, Google Analytics); the game sees "no ad provider". */
++    window._isCrazyGamesBasicLaunch = false;
++    window.adProvider = "none";
++    window.vidAdDelay = Infinity;
++    window.lastVidAdTime = Date.now();
++    window.adinplayFailed = true;
++    window.adsenseFailed = true;
++    window.loadAdinplay = function () { return Promise.resolve(false); };
+   </script>
+ 
+-
+-
+-  <!-- Phaser removed: the game renders with Pixi (bundled) and no longer needs the ~1.17MB Phaser
+-       runtime. Its pure math/geometry helpers are reimplemented locally in game/pixi/phaserlite. -->
+-
+-  <!-- Google tag (gtag.js) -->
+-  <link rel="stylesheet" href="https://sdk.playlight.dev/playlight-sdk.css">
+-  <script type="module">
+-    try {
+-      if (window._isCrazyGamesBasicLaunch) {
+-        window.showPlaylight = async () => {};
+-      } else {
+-        const module = await import("https://sdk.playlight.dev/playlight-sdk.es.js");
+-        const playlightSDK = module.default;
+-        await playlightSDK.init({
+-          button: {
+-          position: 'bottom-right',
+-          visible: false
+-        },
+-        exitIntent: {
+-          enabled: false
+-        }
+-        });
+-        window.showPlaylight = async (visible = true) => {
+-          await playlightSDK.setDiscovery(visible)
+-        };
+-      }
+-    } catch (error) {
+-      console.error("Error loading the Playlight SDK:", error);
+-    }
+-  </script>
+-
+-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-35EKK5X5R4"></script>
+-  <script>
+-    window.dataLayer = window.dataLayer || [];
+-    function gtag() { dataLayer.push(arguments); }
+-    gtag('js', new Date());
+-
+-    gtag('config', 'G-35EKK5X5R4');
+-  </script>
+-
+-  <!-- CrazyGames SDK -->
+-  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+-
+-    <!-- Ads -->
+-
+-  <script>
+-    window.adsenseClient = 'ca-pub-3340825671684972';
+-
+-    const vidAdDelay = {
+-      adsense: 0, // the Ad Placement API does its own frequency capping
+-      adinplay: 1000 * 60 * 2, // 2 minutes
+-      gamemonetize: 1000 * 60 * 2, // 2 minutes
+-      gamepix: 0, // gamepix has its own logic it seems
+-      crazygames: 0 // Crazygames handles timing automatically
+-    };
+-
+-    function checkAdProvider() {
+-      if (window._isCrazyGamesBasicLaunch) return 'crazygames';
+-
+-      let adProvider = '<%= htmlWebpackPlugin.options.adProvider %>' || "adsense";
+-      // get query string in url check if other ad provider is set
+-      const validAdProviders = ["adsense", "adinplay", "gamemonetize", "gamepix"];
+-      const urlParams = new URLSearchParams(window.location.search);
+-      const adProviderParam = urlParams.get("adprovider");
+-      if (adProviderParam && validAdProviders.includes(adProviderParam)) {
+-        adProvider = adProviderParam;
+-      }
+-      return adProvider;
+-    }
+-
+-    window.adProvider = checkAdProvider();
+-    console.log("Ad provider:", window.adProvider)
+-
+-    window.loadAdinplay = function () {
+-      if (window._isCrazyGamesBasicLaunch) return Promise.resolve(false);
+-      if (window.aipDisplayTag && window.aipPlayer) return Promise.resolve(true);
+-      if (window.adinplayLoadPromise) return window.adinplayLoadPromise;
+-
+-      window.aiptag = window.aiptag || {};
+-      window.aiptag.cmd = window.aiptag.cmd || [];
+-      window.aiptag.cmd.display = window.aiptag.cmd.display || [];
+-      window.aiptag.cmd.player = window.aiptag.cmd.player || [];
+-
+-      window.aiptag.cmp = {
+-        show: true,
+-        position: "centered",
+-        button: true,
+-        buttonText: "Privacy settings",
+-        buttonPosition: "bottom-right"
+-      };
+-
+-      window.adinplayLoading = true;
+-      window.adinplayLoadAttempts = (window.adinplayLoadAttempts || 0) + 1;
+-      window.adinplayStartedAt = Date.now();
+-      window.adinplayFailed = false;
+-
+-      window.adinplayLoadPromise = new Promise(function (resolve) {
+-        const existingScript = document.getElementById('adinplay-sdk');
+-        if (existingScript) existingScript.remove();
+-
+-        const adinplayScript = document.createElement('script');
+-        adinplayScript.id = 'adinplay-sdk';
+-        adinplayScript.async = true;
+-        adinplayScript.src = 'https://api.adinplay.com/libs/aiptag/pub/SWT/swordbattle.io/tag.min.js';
+-        adinplayScript.onload = function () {
+-          const ready = !!(window.aipDisplayTag && window.aipPlayer);
+-          const shouldRetry = !ready && window.adinplayLoadAttempts < 3;
+-          window.adinplayLoading = false;
+-          window.adinplayFailed = !ready && !shouldRetry;
+-          window.adinplayLoadPromise = null;
+-          if (ready) window.adinplayLoadAttempts = 0;
+-          else adinplayScript.remove();
+-          window.dispatchEvent(new CustomEvent('adinplayLoadStateChanged', { detail: { ready: ready, failed: !ready && !shouldRetry } }));
+-          if (shouldRetry) setTimeout(window.loadAdinplay, window.adinplayLoadAttempts * 4000);
+-          resolve(ready);
+-        };
+-        adinplayScript.onerror = function () {
+-          const shouldRetry = window.adinplayLoadAttempts < 3;
+-          window.adinplayLoading = false;
+-          window.adinplayFailed = !shouldRetry;
+-          window.adinplayLoadPromise = null;
+-          adinplayScript.remove();
+-          window.dispatchEvent(new CustomEvent('adinplayLoadStateChanged', { detail: { ready: false, failed: !shouldRetry } }));
+-          if (shouldRetry) setTimeout(window.loadAdinplay, window.adinplayLoadAttempts * 4000);
+-          resolve(false);
+-        };
+-        document.head.appendChild(adinplayScript);
+-      });
+-
+-      return window.adinplayLoadPromise;
+-    };
+-
+-    window.vidAdDelay = vidAdDelay[window.adProvider];
+-    window.lastVidAdTime = 0;
+-
+-    if (!window._isCrazyGamesBasicLaunch) {
+-      try {
+-        if (window.localStorage.getItem("lastVidAdTime") && window.adProvider !== "gamemonetize") window.lastVidAdTime = parseInt(window.localStorage.getItem("lastVidAdTime"));
+-        if ((window.adProvider === "adinplay" || window.adProvider === "gamepix") && !window.localStorage.getItem("lastVidAdTime")) {
+-          console.log("New player! Resetting lastVidAdTime");
+-          window.lastVidAdTime = Date.now();
+-        }
+-      } catch (e) { };
+-
+-      if (window.adProvider === "adsense") {
+-        window.adsbygoogle = window.adsbygoogle || [];
+-        window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); };
+-
+-        window.adsenseStartedAt = Date.now();
+-        var s = document.createElement('script');
+-        s.async = true;
+-        s.setAttribute('data-ad-frequency-hint', '90s');
+-        s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + window.adsenseClient;
+-        s.crossOrigin = 'anonymous';
+-        s.onerror = function () { window.adsenseFailed = true; };
+-        document.head.appendChild(s);
+-
+-        window.adConfig({
+-          preloadAdBreaks: 'on',
+-          sound: 'on',
+-          onReady: function () {
+-            window._adsenseReady = true;
+-            window.dispatchEvent(new CustomEvent('adsenseReady'));
+-          }
+-        });
+-      } else if (window.adProvider === "gamemonetize") {
+-        window.SDK_OPTIONS = {
+-          gameId: "m2yzvbmyf75dl11i5lrtzlykjkzrgb85",
+-          onEvent: function (a) {
+-            // dispatch event to game process
+-            const windowEvent = new CustomEvent("gamemonetize_event_" + a.name, { detail: a });
+-            console.log("gamemonetize_event_" + a.name, a);
+-            window.dispatchEvent(windowEvent);
+-          }
+-        };
+-        // load sdk
+-        (function (a, b, c) {
+-          var d = a.getElementsByTagName(b)[0];
+-          a.getElementById(c) || (a = a.createElement(b), a.id = c, a.src = "https://api.gamemonetize.com/sdk.js", d.parentNode.insertBefore(a, d))
+-        })(document, "script", "gamemonetize-sdk");
+-      } else if (window.adProvider === "adinplay") {
+-        window.loadAdinplay();
+-      } else if (window.adProvider === "gamepix") {
+-        var gpScript = document.createElement('script');
+-        gpScript.src = 'https://integration.gamepix.com/sdk/v3/gamepix.sdk.js';
+-        document.head.appendChild(gpScript);
+-      }
+-    }
+-  </script>
+-
+-    <!-- End of Ads -->
+-
+       <meta charset="utf-8" />
+       <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+       <meta name="viewport" content="width=device-width, initial-scale=1" />
+diff --git a/client/src/ServerList.ts b/client/src/ServerList.ts
+index 12bd396..e32a8d2 100644
+--- a/client/src/ServerList.ts
++++ b/client/src/ServerList.ts
+@@ -14,10 +14,9 @@ interface Server {
+ }
+ 
+ 
++// GN 2.0: one server, the GN 2.0 Server, reached through its tunnel by path
+ const servers: Server[] = [
+-  { value: 'eu', name: 'Europe', address: config.serverEU, ping: 0 },
+-  { value: 'us', name: 'USA', address: config.serverUS, ping: 0 },
+-  { value: 'usbackup', name: 'USA Unblocked', address: config.serverUSBackup, ping: 0 },
++  { value: 'gn', name: 'GN 2.0', address: /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) ? '127.0.0.1:8091/sword' : 'data.learnresearch.org/sword', ping: 0 },
+ ];
+ if (config.isDev) {
+   servers.unshift({ value: 'dev', name: 'Development', address: config.serverDev, ping: 0 });
+diff --git a/client/src/config.ts b/client/src/config.ts
+index d1647ef..e785154 100644
+--- a/client/src/config.ts
++++ b/client/src/config.ts
+@@ -21,5 +21,5 @@ export const config: Config = {
+   apiEndpoint: process.env.REACT_APP_API || 'localhost:8080',
+   apiEndpointBackup: process.env.REACT_APP_API_BACKUP,
+   viewportSize: 1400,
+-  cursorUrl: "cursor: url(/assets/img/cursor.cur) 20 20, crosshair;"
++  cursorUrl: "cursor: url(assets/img/cursor.cur) 20 20, crosshair;"
+ };
+diff --git a/client/src/loaderDebug.ts b/client/src/loaderDebug.ts
+index aaf5aaf..343018e 100644
+--- a/client/src/loaderDebug.ts
++++ b/client/src/loaderDebug.ts
+@@ -181,7 +181,7 @@ function hydrateNetwork(): void {
+ }
+ 
+ function dirOf(url: string): string {
+-  const p = url.split('?')[0].split('/assets/')[1] || url;
++  const p = url.split('?')[0].split('assets/')[1] || url;
+   const parts = p.split('/');
+   parts.pop();
+   return parts.join('/') || '(root)';
+diff --git a/client/src/ui/LoadingScreen.tsx b/client/src/ui/LoadingScreen.tsx
+index 973bced..29f33c1 100644
+--- a/client/src/ui/LoadingScreen.tsx
++++ b/client/src/ui/LoadingScreen.tsx
+@@ -44,7 +44,7 @@ function LoadingScreen({ progress, instantStart, connectionError }: any) {
+   useEffect(() => {
+     let imageLoaded = false;
+     const img = new Image();
+-    img.src = '/assets/LoadingScreen-new.png';
++    img.src = 'assets/LoadingScreen-new.png';
+ 
+     img.onload = () => {
+       imageLoaded = true;
+@@ -116,7 +116,7 @@ function LoadingScreen({ progress, instantStart, connectionError }: any) {
+       style={{
+         opacity,
+         backgroundColor: "#242424",
+-        backgroundImage: (useBackgroundImage && backgroundLoaded) ? "url('/assets/LoadingScreen-new.png')" : "none",
++        backgroundImage: (useBackgroundImage && backgroundLoaded) ? "url('assets/LoadingScreen-new.png')" : "none",
+         backgroundRepeat: "repeat",
+         backgroundSize: "1024px 1024px",
+         zIndex: 1000
+diff --git a/client/src/ui/game/GameComponent.scss b/client/src/ui/game/GameComponent.scss
+index 7e0a2ec..d699767 100644
+--- a/client/src/ui/game/GameComponent.scss
++++ b/client/src/ui/game/GameComponent.scss
+@@ -3,7 +3,7 @@
+   height: 100%;
+   overflow: hidden;
+   position: absolute;
+-  cursor: url(/assets/img/cursor.cur) 20 20, crosshair;
++  cursor: url(../../assets/img/cursor.cur) 20 20, crosshair;
+ }
+ 
+ .ingame-ad-overlay {
+diff --git a/client/src/ui/game/TutorialModal.tsx b/client/src/ui/game/TutorialModal.tsx
+index 99bb969..5fcf9c7 100644
+--- a/client/src/ui/game/TutorialModal.tsx
++++ b/client/src/ui/game/TutorialModal.tsx
+@@ -44,7 +44,7 @@ function buildPages(mobile: boolean, isCrazygames: boolean, fromMenu?: boolean):
+             <span className="hl-cyan">upgrades</span> and{' '}
+             <span className="hl-purple">Evolutions</span>, so collect as many coins as you can!
+           </p>
+-          <img className="tutorial-image" src="/assets/tutorialPage1.png" alt="Welcome" />
++          <img className="tutorial-image" src="assets/tutorialPage1.png" alt="Welcome" />
+         </>
+       ),
+     },
+@@ -74,7 +74,7 @@ function buildPages(mobile: boolean, isCrazygames: boolean, fromMenu?: boolean):
+             , changing your stats or doing a special move, and can give you the
+             advantage in fights or other situations.
+           </p>
+-          <img className="tutorial-image" src="/assets/tutorialPage2.png" alt="Evolutions" />
++          <img className="tutorial-image" src="assets/tutorialPage2.png" alt="Evolutions" />
+         </>
+       ),
+     },
+@@ -101,7 +101,7 @@ function buildPages(mobile: boolean, isCrazygames: boolean, fromMenu?: boolean):
+             <span className="hl-gold">TONS of coins</span>, but are hard to kill
+             and shoot deadly projectiles!
+           </p>
+-          <img className="tutorial-image" src="/assets/tutorialPage3.png" alt="Getting Coins" />
++          <img className="tutorial-image" src="assets/tutorialPage3.png" alt="Getting Coins" />
+         </>
+       ),
+     },
+@@ -128,7 +128,7 @@ function buildPages(mobile: boolean, isCrazygames: boolean, fromMenu?: boolean):
+             <span className="hl-green">run away</span> if you don&apos;t want to
+             fight!
+           </p>
+-          <img className="tutorial-image" src="/assets/tutorialPage4.png" alt="Strategies" />
++          <img className="tutorial-image" src="assets/tutorialPage4.png" alt="Strategies" />
+         </>
+       ),
+     },
+@@ -155,7 +155,7 @@ function buildPages(mobile: boolean, isCrazygames: boolean, fromMenu?: boolean):
+                   <span className="hl-cyan">chat</span> through the settings in
+                   the main menu.
+                 </p>
+-                <img className="tutorial-image" src="/assets/tutorialPage5.png" alt="Saving Progress" />
++                <img className="tutorial-image" src="assets/tutorialPage5.png" alt="Saving Progress" />
+               </>
+             ),
+           },
