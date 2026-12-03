@@ -79,7 +79,8 @@ async function ownerOffsiteStatus() {
     const lib = o.library, gb = b => (b / 1e9).toFixed(b >= 1e10 ? 0 : 1) + " GB";
     const libText = !lib ? "" : lib.err ? ` Deleted games: last try failed (${lib.err}).`
         : !lib.checkedAt ? " Deleted games: not checked yet."
-        : ` Deleted games: ${lib.goneRepos.length} repo${lib.goneRepos.length === 1 ? "" : "s"} GitHub no longer has, ${gb(lib.bytes)} copied` + (lib.pendingFiles > 0 ? `, ${gb(lib.pendingBytes)} still uploading.` : ", all copied.");
+        : ` Deleted games: ${lib.goneRepos.length} repo${lib.goneRepos.length === 1 ? "" : "s"} GitHub no longer has, ${gb(lib.bytes)} of the games' files copied` + (lib.pendingFiles > 0 ? `, ${gb(lib.pendingBytes)} still uploading.` : ", all copied.")
+            + (lib.didntFit && lib.didntFit.length ? ` Didn't fit in R2's free ${lib.freeLimitGb} GB: ${lib.didntFit.map(x => `${x.name} (${x.gb} GB)`).join(", ")}.` : "");
     if (o.lastOk) { el.style.color = lib && lib.err ? "var(--danger, #ef4444)" : "var(--success, #22c55e)"; el.textContent = `Working. Last copied ${when(o.lastOk)} (${Math.round(o.bytes / 1e6)} MB, ${o.kept || 1} kept in R2).` + libText; return; }
     el.textContent = o.configured ? "Keys saved. The first copy goes up within 10 minutes." : "Not set up yet: save backups and the only copies of games deleted from GitHub exist on your PC alone.";
 }

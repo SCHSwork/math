@@ -1886,17 +1886,21 @@ const offsiteSummary = () => ({ configured: offsiteRun.configured, lastOk: offsi
 // The library copy (mirror/) and rescue/ are the only copies left of game repos
 // that were deleted from GitHub, so one dead drive would lose those games for
 // good. Once a day every copied repo is checked against GitHub (git ls-remote,
-// a few KB each); a repo GitHub doesn't have anymore is uploaded to R2 file by
-// file, and so is everything in rescue/. Files already up there are skipped, so
-// an interrupted upload carries on where it stopped. Same R2 keys as the save
-// backup, kept apart under gn2-library/ (R2 is free up to 10 GB, then about
-// $0.015 per GB a month).
+// a few KB each). Only what the site's games actually use goes up: everything
+// in rescue/ (it only holds files games load), then, from each deleted repo,
+// the folders a game points into (catalog game pages, and links from the
+// library's game pages), smallest first. A deleted repo can hold far more than
+// the site uses (one held 15 GB of other games), so the whole repo isn't sent.
+// R2 is free up to 10 GB: the library copy plus the save backups stay under
+// R2_FREE_BYTES, and whatever doesn't fit is listed in the status, not uploaded.
+// Files already up there are skipped, so an interrupted upload carries on.
 //   gn2-library/mirror/<owner>/<repo>/<ref>/...   gn2-library/rescue/<owner>/<repo>/<commit>/...
 const LIB_OFFSITE_FILE = path.join(STATE_DIR, "offsite-library.json");
 const LIB_CHECK_EVERY = 24 * 3600000;
+const R2_FREE_BYTES = 9.5e9;   // R2's free 10 GB, with room to spare
 let offLib = readJson(LIB_OFFSITE_FILE, { gone: {}, done: {}, checkedAt: 0 });
 offLib.gone ||= {}; offLib.done ||= {};
-let offLibRun = { running: false, current: null, uploadedNow: 0, err: null, pendingFiles: 0, pendingBytes: 0 };
+let offLibRun = { running: false, current: null, uploadedNow: 0, err: null, pendingFiles: 0, pendingBytes: 0, skipped: [] };
 // Which copied repos GitHub doesn't have anymore
 async function checkGoneRepos() {
     const repos = [...new Set(Object.entries(mirror.repos).filter(([, x]) => x.ok).map(([k]) => k.split("@")[0]))];
@@ -1905,23 +1909,97 @@ async function checkGoneRepos() {
         let gone = false;
         try { await run("git", ["ls-remote", "--exit-code", `https://github.com/${o}/${r}.git`, "HEAD"], { timeout: 60000, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } }); }
         catch (e) { gone = /not found|could not read Username|Repository not found|access denied/i.test(e.message); }
-        if (gone && !offLib.gone[or]) { offLib.gone[or] = Date.now(); event("warn", `${or} was deleted from GitHub: the GN 2.0 Server has the only copy, copying it off this PC`); }
+        if (gone && !offLib.gone[or]) { offLib.gone[or] = Date.now(); event("warn", `${or} was deleted from GitHub: the GN 2.0 Server has the only copy, copying what the site uses off this PC`); }
         else if (!gone && offLib.gone[or]) delete offLib.gone[or];   // it came back
     }
     offLib.checkedAt = Date.now();
     await writeJson(LIB_OFFSITE_FILE, offLib);
 }
-// Everything that should be off this PC: [local file, R2 key, size]
+// The folder a game file lives in; for a file inside Build/, TemplateData/ etc.,
+// the game's own folder above it
+const ASSET_DIRS = /^(build|templatedata|assets?|js|css|img|images|data|media|audio|sounds?|lib|libs|scripts|static|res|resources|fonts?)$/i;
+function gameFolder(file) {
+    const parts = String(file).split("/").filter(Boolean);
+    parts.pop();
+    while (parts.length > 1 && ASSET_DIRS.test(parts[parts.length - 1])) parts.pop();
+    return parts.join("/");
+}
+// Folders of deleted repos the site's games use: "owner/repo" (lower case) -> Set of folders ("" = whole repo)
+async function goneRepoFolders() {
+    const used = new Map(), gone = offLib.gone;
+    const note = (o, r, file) => {
+        const or = `${o}/${r}`.toLowerCase();
+        if (!gone[or]) return;
+        if (!used.has(or)) used.set(or, new Set());
+        used.get(or).add(file === null ? "" : gameFolder(file));
+    };
+    const getJson = async p => { const r = await fetch(SITE_RAW + p + "?t=" + Date.now(), { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(p + " " + r.status); return r.json(); };
+    // 1. The catalogs: each game's page, and the repos it lists as sources
+    const scan = [];
+    for (const c of ["radon", "selenite", "ubzone", "55gms", "bchs"]) {
+        try {
+            const j = await getJson(`config/${c}-games.json`);
+            const [co, cr] = String(j.repo || "").split("/");
+            if (co && cr) scan.push([co, cr]);
+            for (const g of j.games || (Array.isArray(j) ? j : [])) {
+                if (co && cr && g.path) note(co, cr, g.path);
+                for (const src of g.sources || []) {
+                    const m = /^([\w.-]+)\/([\w.-]+)@([\w.-]+)(?:\/(.+))?$/.exec(String(src));
+                    if (m) note(m[1], m[2], m[4] ? m[4] : null);
+                }
+            }
+        } catch (e) { log("offsite library list", c, e.message); }
+    }
+    // 2. Links from the library's game pages (and the catalogs' own pages) into deleted repos
+    const LINKS = [
+        /(?:cdn|fastly|gcore|testingcf|quantil)\.jsdelivr\.net\/gh\/([\w.-]+)\/([\w.-]+)@[\w.-]+\/([^"'`\s)?#]+)/g,
+        /raw\.githubusercontent\.com\/([\w.-]+)\/([\w.-]+)\/[\w.-]+\/([^"'`\s)?#]+)/g,
+        /(?:rawcdn|raw)\.githack\.com\/([\w.-]+)\/([\w.-]+)\/[\w.-]+\/([^"'`\s)?#]+)/g
+    ];
+    scan.push(["freebuisness", "html"], ["SCHSwork", "GN-originals"]);
+    const pages = new Set(scan.map(([o, r]) => `${o}/${r}`.toLowerCase()));
+    for (const [k, x] of Object.entries(mirror.repos)) {
+        if (!x.ok || !pages.has(k.split("@")[0])) continue;
+        const [or, ref] = [k.split("@")[0], k.slice(k.indexOf("@") + 1)];
+        const [o, r] = or.split("/");
+        for (const f of (await walk(mirrorPath(o, r, ref))).filter(f => /\.html?$/i.test(f.f) && f.size < 3e6)) {
+            const text = await fsp.readFile(f.f, "utf8").catch(() => "");
+            for (const re of LINKS) for (const m of text.matchAll(re)) note(m[1], m[2], m[3]);
+        }
+    }
+    return used;
+}
+// What should be off this PC, in upload order: [local file, R2 key, size]
 async function offLibWanted() {
-    const out = [];
+    const groups = [];   // { files: [...], bytes, whole }
+    const rescue = (await walk(RESCUE_DIR)).map(f => [f.f, "gn2-library/rescue/" + path.relative(RESCUE_DIR, f.f).split(path.sep).join("/"), f.size]);
+    groups.push({ name: "rescued files", files: rescue, bytes: rescue.reduce((n, x) => n + x[2], 0), first: true });
+    const used = await goneRepoFolders();
     for (const [k, x] of Object.entries(mirror.repos)) {
         const or = k.split("@")[0], ref = k.slice(or.length + 1);
-        if (!x.ok || !offLib.gone[or]) continue;
+        if (!x.ok || !used.has(or)) continue;
         const [o, r] = or.split("/");
         const base = mirrorPath(o, r, ref);
-        for (const f of await walk(base)) out.push([f.f, `gn2-library/mirror/${or}/${ref}/` + path.relative(base, f.f).split(path.sep).join("/"), f.size]);
+        for (const folder of used.get(or)) {
+            const dir = folder ? path.join(base, folder) : base;
+            if (dir !== base && !dir.startsWith(base + path.sep)) continue;
+            const files = (await walk(dir)).map(f => [f.f, `gn2-library/mirror/${or}/${ref}/` + path.relative(base, f.f).split(path.sep).join("/"), f.size]);
+            if (files.length) groups.push({ name: `${or}${folder ? "/" + folder : ""}`, files, bytes: files.reduce((n, f) => n + f[2], 0), whole: !folder });
+        }
     }
-    for (const f of await walk(RESCUE_DIR)) out.push([f.f, "gn2-library/rescue/" + path.relative(RESCUE_DIR, f.f).split(path.sep).join("/"), f.size]);
+    // Rescued files first, then game folders smallest first, whole repos last
+    groups.sort((a, b) => (b.first ? 1 : 0) - (a.first ? 1 : 0) || (a.whole ? 1 : 0) - (b.whole ? 1 : 0) || a.bytes - b.bytes);
+    const budget = R2_FREE_BYTES - (offsite.bytes || 0) * Math.max(offsite.kept || 0, R2_KEEP);
+    let total = 0;
+    const out = [], skipped = [], seen = new Set();
+    for (const g of groups) {
+        const files = g.files.filter(f => !seen.has(f[1]));
+        const bytes = files.reduce((n, f) => n + f[2], 0);
+        if (total + bytes > budget) { skipped.push({ name: g.name, gb: +(bytes / 1e9).toFixed(2) }); continue; }
+        total += bytes;
+        for (const f of files) { seen.add(f[1]); out.push(f); }
+    }
+    offLibRun.skipped = skipped;
     return out;
 }
 async function offsiteLibrary() {
@@ -1956,7 +2034,8 @@ async function offsiteLibrary() {
 function offLibSummary() {
     const keys = Object.keys(offLib.done);
     return { goneRepos: Object.keys(offLib.gone).sort(), checkedAt: offLib.checkedAt || null, files: keys.length, bytes: keys.reduce((n, k) => n + offLib.done[k], 0),
-        pendingFiles: offLibRun.pendingFiles, pendingBytes: offLibRun.pendingBytes, running: offLibRun.running, err: offLibRun.err };
+        pendingFiles: offLibRun.pendingFiles, pendingBytes: offLibRun.pendingBytes, running: offLibRun.running, err: offLibRun.err,
+        freeLimitGb: R2_FREE_BYTES / 1e9, didntFit: offLibRun.skipped };
 }
 
 let saveBytes = 0;
