@@ -924,6 +924,29 @@
    "inPlayer": true,
    "noSaves": true,
    "by": "nitro.car"
+  },
+  {
+   "id": 300095,
+   "name": "King Dies Rich",
+   "play": "play/kingdiesrich/",
+   "cover": "SCHSwork/math@9ecb57997c47c49e75154d3170cdfd5da3073b0c/play/kingdiesrich/cover.jpg",
+   "sources": [
+    "https://kingdiesrich.com/play"
+   ],
+   "inPlayer": true,
+   "noSaves": true,
+   "by": "Outlane"
+  },
+  {
+   "id": 300096,
+   "name": "Agar Arena",
+   "play": "play/agar/",
+   "cover": "SCHSwork/math@9ecb57997c47c49e75154d3170cdfd5da3073b0c/play/agar/cover.jpg",
+   "sources": [
+    "SCHSwork/math@9ecb57997c47c49e75154d3170cdfd5da3073b0c/play/agar"
+   ],
+   "inPlayer": true,
+   "by": "GN 2.0"
   }
  ],
  "pins": {

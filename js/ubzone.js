@@ -286,6 +286,8 @@ function ubzoneSourceLinks(zone) {
     const out = [];
     for (const s of (zone && zone.sources) || []) {
         if (/^https:\/\/scratch\.mit\.edu\/projects\/\d+\/?$/.test(s)) { out.push({ url: s, label: "Scratch project " + s.match(/\d+/)[0] }); continue; }
+        // The game's own official site (a game shown from there, not copied: King Dies Rich)
+        if (/^https:\/\/[\w.-]+\.[a-z]{2,}(\/[\w.\/-]*)?$/.test(s)) { out.push({ url: s, label: s.replace("https://", "") }); continue; }
         const m = /^([\w.-]+)\/([\w.-]+)@([0-9a-f]{40})(?:\/([\w.\/-]*))?$/.exec(s);
         if (!m) continue;
         const [, owner, repo, sha, path] = m;

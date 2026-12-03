@@ -2,6 +2,13 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 3, 2026 — King Dies Rich and Agar Arena
+
+### Added
+- **King Dies Rich** (requested), a pixel-art siege roguelite by Outlane. Its developer offers it free in the browser, so `play/kingdiesrich/` shows their official page (kingdiesrich.com/play) in the normal player instead of copying the game. The game saves progress in the player's own browser on its own site, so GN 2.0 cloud saves can't include it. Their page has optional purchases and Google Analytics, which run on their site, not GN 2.0's. Cover: the game's own published picture, made smaller.
+- **Agar Arena** (Agar.io was requested), an Agar.io-style game made for GN 2.0 (`play/agar/`). The real Agar.io can't be added: it only runs on Miniclip's servers and doesn't let other sites show it (only CrazyGames, Miniclip and Facebook), and the "unblocked" copies online are just frames of it or private servers with ads. Agar Arena plays offline against 26 bots: split (Space), eject mass (W, hold to keep feeding), viruses that pop big cells and can be fed 7 times to shoot a new one, merging, leaderboard and minimap. Your best mass is kept with your saves. The library's Agario Minigame (700000) is still there too.
+- Game Info sources can now link a game's official site (`ubzoneSourceLinks` in `js/ubzone.js`).
+
 ## December 3, 2026 — GN Craft banner stays up
 
 ### Changed
