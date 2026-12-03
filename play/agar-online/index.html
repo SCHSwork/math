@@ -81,10 +81,17 @@
   var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   var SERVER = local ? "127.0.0.1:4500" : "data.learnresearch.org/agar/ws";
 
-  document.getElementById("play-btn").onclick = function () { play(document.getElementById("nick").value); };
-  document.getElementById("spectate-btn").onclick = function () { spectate(); };
+  // Play/Watch pressed while still connecting: do it once the connection is open
+  function whenConnected(fn) {
+    var conn = document.getElementById("connecting");
+    if (getComputedStyle(conn).display === "none") return fn();
+    var t = setInterval(function () { if (getComputedStyle(conn).display === "none") { clearInterval(t); fn(); } }, 200);
+  }
+  function go() { var n = document.getElementById("nick").value; whenConnected(function () { play(n); }); }
+  document.getElementById("play-btn").onclick = go;
+  document.getElementById("spectate-btn").onclick = function () { whenConnected(function () { spectate(); }); };
   document.getElementById("settings-btn").onclick = function () { var s = document.getElementById("settings"); s.style.display = s.style.display === "block" ? "none" : "block"; };
-  document.getElementById("nick").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); play(this.value); } });
+  document.getElementById("nick").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go(); } });
 
   window.addEventListener("load", function () {
     // the client's init() runs on load too; connect right after it
