@@ -1830,7 +1830,24 @@ const hmac = (k, s) => crypto.createHmac("sha256", k).update(s).digest();
 const sha256hex = s => crypto.createHash("sha256").update(s).digest("hex");
 const awsEnc = s => encodeURIComponent(s).replace(/[!'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
 // One signed request to R2's S3-style API. body: a file path to stream, or nothing.
+// R2's free tier each month: 1 million Class A operations (uploads, lists) and
+// 10 million Class B (downloads, HEAD). Every request is counted here and
+// refused before it would go past 90% of either, so R2 never bills anything.
+// Deletes are free and not counted.
+const R2_OPS_FILE = path.join(STATE_DIR, "r2-ops.json");
+const R2_FREE_A = 900000, R2_FREE_B = 9000000;
+let r2Ops = readJson(R2_OPS_FILE, { month: "", a: 0, b: 0 });
+function r2CountOp(method, query) {
+    const month = new Date().toISOString().slice(0, 7);
+    if (r2Ops.month !== month) r2Ops = { month, a: 0, b: 0 };
+    if (method === "DELETE") return;
+    const classA = method === "PUT" || method === "POST" || (method === "GET" && query["list-type"]);
+    if (classA ? r2Ops.a >= R2_FREE_A : r2Ops.b >= R2_FREE_B) throw new Error(`stopped for this month to stay in R2's free ${classA ? "1 million uploads" : "10 million downloads"}; carries on the 1st`);
+    if (classA) r2Ops.a++; else r2Ops.b++;
+    if ((r2Ops.a + r2Ops.b) % 100 === 0) writeJson(R2_OPS_FILE, r2Ops).catch(() => {});
+}
 function r2Request(cfg, method, key, { query = {}, file = null, size = 0 } = {}) {
+    try { r2CountOp(method, query); } catch (e) { return Promise.reject(e); }
     const host = `${cfg.accountId}.r2.cloudflarestorage.com`;
     const uri = "/" + [cfg.bucket, ...(key ? key.split("/") : [])].map(awsEnc).join("/");
     const qs = Object.keys(query).sort().map(k => `${awsEnc(k)}=${awsEnc(query[k])}`).join("&");
@@ -1989,7 +2006,9 @@ async function offLibWanted() {
     }
     // Rescued files first, then game folders smallest first, whole repos last
     groups.sort((a, b) => (b.first ? 1 : 0) - (a.first ? 1 : 0) || (a.whole ? 1 : 0) - (b.whole ? 1 : 0) || a.bytes - b.bytes);
-    const budget = R2_FREE_BYTES - (offsite.bytes || 0) * Math.max(offsite.kept || 0, R2_KEEP);
+    const listed = new Set(groups.flatMap(g => g.files.map(f => f[1])));
+    const leftover = Object.entries(offLib.done).reduce((n, [k, b]) => n + (listed.has(k) ? 0 : b), 0);   // still in R2, no longer on the list
+    const budget = R2_FREE_BYTES - (offsite.bytes || 0) * Math.max(offsite.kept || 0, R2_KEEP) - leftover;
     let total = 0;
     const out = [], skipped = [], seen = new Set();
     for (const g of groups) {
@@ -2006,7 +2025,7 @@ async function offsiteLibrary() {
     if (offLibRun.running) return;
     if (!r2Cfg || Date.now() - offsiteRun.checkedAt > 10 * 60000) await loadR2Config();
     if (!r2Cfg || offsiteRun.running) return;          // the save backup goes first
-    offLibRun.running = true;
+    offLibRun.running = true; offLibRun.paused = null;
     try {
         if (Date.now() - offLib.checkedAt > LIB_CHECK_EVERY) await checkGoneRepos();
         const want = (await offLibWanted()).filter(([, key, size]) => offLib.done[key] !== size);
@@ -2015,6 +2034,7 @@ async function offsiteLibrary() {
         for (const [file, key, size] of want) {
             if (offsiteRun.running) break;                 // let tonight's save backup through, carry on next time
             offLibRun.current = key;
+            if (r2Ops.a >= R2_FREE_A - 1000) { offLibRun.err = null; offLibRun.paused = "monthly upload limit"; break; }   // leave room for the save backups
             await r2Request(r2Cfg, "PUT", key, { file, size });
             offLib.done[key] = size;
             n++; bytes += size; offLibRun.uploadedNow++;
@@ -2035,7 +2055,8 @@ function offLibSummary() {
     const keys = Object.keys(offLib.done);
     return { goneRepos: Object.keys(offLib.gone).sort(), checkedAt: offLib.checkedAt || null, files: keys.length, bytes: keys.reduce((n, k) => n + offLib.done[k], 0),
         pendingFiles: offLibRun.pendingFiles, pendingBytes: offLibRun.pendingBytes, running: offLibRun.running, err: offLibRun.err,
-        freeLimitGb: R2_FREE_BYTES / 1e9, didntFit: offLibRun.skipped };
+        freeLimitGb: R2_FREE_BYTES / 1e9, didntFit: offLibRun.skipped, paused: offLibRun.paused || null,
+        opsThisMonth: { uploads: r2Ops.a, uploadLimit: R2_FREE_A, downloads: r2Ops.b, downloadLimit: R2_FREE_B } };
 }
 
 let saveBytes = 0;
