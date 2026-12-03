@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 3, 2026 — GN Craft banner stays up
+
+### Changed
+- **The GN Craft banner on the home page no longer has an ×.** It stays until the player presses **Don't show this again** (under "Commands and tips"), which hides it for good on that browser. Players who closed it with the old × (a 30-day hide) see it again.
+
 ## December 1, 2026 — Games looking for files on GN 2.0's own address
 
 ### Fixed

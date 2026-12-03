@@ -4,16 +4,18 @@
 // checks GN Craft every 30 seconds), and gets them in: Play in the browser
 // (play/gncraft, signed in as their GN 2.0 username) or the addresses for
 // Java and Bedrock. Sits at the top of the home tabs, so it steps aside while
-// searching like they do. Can be hidden (comes back after 30 days).
+// searching like they do. Stays until the player presses "Don't show this
+// again", which hides it for good on that browser.
 // ═════════════════════════════════════════════════════════════════════════════
 (function () {
     const GAME_ID = 300093;
-    const HIDE_KEY = "gnmath-gncraft-spotlight-hidden";
+    // New key: the old one was the × (hid it for 30 days), which no longer counts
+    const HIDE_KEY = "gnmath-gncraft-spotlight-never";
     const JAVA = "mc.learnresearch.org";
     const BEDROCK = "dedication-confined.tun.ply.gg", BEDROCK_PORT = "19132";
     const home = document.getElementById("homeTabs");
     if (!home) return;
-    try { if (Date.now() - Number(localStorage.getItem(HIDE_KEY) || 0) < 30 * 86400000) return; } catch {}
+    try { if (localStorage.getItem(HIDE_KEY)) return; } catch {}
 
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const box = document.createElement("section");
@@ -36,6 +38,7 @@
             <button type="button" class="gcs-more" aria-expanded="false">Join from Java or Bedrock</button>
             <button type="button" class="gcs-cmds-btn" aria-expanded="false">Commands and tips</button>
             <a class="gcs-map" href="https://map.learnresearch.org" target="_blank" rel="noopener">Live 3D map</a>
+            <button type="button" class="gcs-never">Don't show this again</button>
         </div>
         <div class="gcs-cmds" hidden>
             <div><b>Easiest:</b> type <code>/menu</code> (or right-click the menu compass you start with) for buttons instead of commands</div>
@@ -55,8 +58,7 @@
             <div><b>Java</b> <code>${JAVA}</code> <button type="button" data-copy="${JAVA}">Copy</button></div>
             <div><b>Bedrock</b> <code>${BEDROCK}</code> port <code>${BEDROCK_PORT}</code> <button type="button" data-copy="${BEDROCK}">Copy</button></div>
             <div class="gcs-note">Browser players use their GN 2.0 username. Java and Bedrock players use their own accounts, so each is a separate character in the same world.</div>
-        </div>
-        <button type="button" class="gcs-close" title="Hide" aria-label="Hide GN Craft">×</button>`;
+        </div>`;
     home.insertBefore(box, home.firstChild);
 
     const $ = sel => box.querySelector(sel);
@@ -77,8 +79,8 @@
         try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy"; }, 1500); }
         catch { if (typeof notify === "function") notify(b.dataset.copy); }
     });
-    $(".gcs-close").onclick = () => {
-        try { localStorage.setItem(HIDE_KEY, String(Date.now())); } catch {}
+    $(".gcs-never").onclick = () => {
+        try { localStorage.setItem(HIDE_KEY, "1"); localStorage.removeItem("gnmath-gncraft-spotlight-hidden"); } catch {}
         box.remove();
     };
 
