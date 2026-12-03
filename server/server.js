@@ -2214,6 +2214,13 @@ app.get("/api/games", async (req, res) => {
     });
     const out = {};
     for (const [g, port] of Object.entries(ports)) out[g] = { up: await check(port), connections: gameConns[g] || 0, setup: setup[g] || null };
+    // ?log=1: the end of games.sh's log, to see why a setup failed
+    if (req.query.log) {
+        try {
+            const t = await fsp.readFile(path.join(STATE_DIR, "games.log"), "utf8");
+            out.log = t.split("\n").slice(-80).map(l => l.replace(/[0-9a-f]{40,}/g, "…")).join("\n");
+        } catch { out.log = null; }
+    }
     res.json(out);
 });
 
