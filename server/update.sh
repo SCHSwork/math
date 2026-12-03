@@ -133,6 +133,20 @@ if [ -s agar.new.sh ] && bash -n agar.new.sh; then
 fi
 rm -f agar.new.sh
 
+# The multiplayer games' servers (games.sh): once, again whenever games.sh changes, and
+# again an hour after a run where something failed (state/games-retry). In the background.
+fetch games.sh games.new.sh
+if [ -s games.new.sh ] && bash -n games.new.sh; then
+    NEW=$(sha1sum games.new.sh | cut -c1-12)
+    RETRY=$(find state/games-retry -mmin +60 2>/dev/null)
+    if { [ "$NEW" != "$(cat state/games-ran 2>/dev/null)" ] || [ -n "$RETRY" ]; } && ! pgrep -f "gn-data/games.sh" >/dev/null; then
+        mv games.new.sh games.sh; chmod +x games.sh; echo "$NEW" > state/games-ran; rm -f state/games-retry
+        echo "$(stamp) running games.sh"
+        setsid nohup timeout 3600 bash "$HOME/gn-data/games.sh" >/dev/null 2>&1 < /dev/null &
+    fi
+fi
+rm -f games.new.sh
+
 fetch deps.txt deps.new.txt
 if [ -s deps.new.txt ] && ! cmp -s deps.new.txt deps.txt; then
     echo "$(stamp) installing $(tr '\n' ' ' < deps.new.txt)"

@@ -1,5 +1,5 @@
 // ═════════════════════════════════════════════════════════════════════════════
-// Home page tabs. Top 10, Featured, New, Recent, Favorites and GN Originals
+// Home page tabs. Top 10, Featured, New, Recent, Favorites, GN Originals and Multiplayer
 // used to be stacked rows; now they share one spot and you pick one with the
 // tabs (the choice is remembered). The rows still fill themselves exactly as
 // before; this only decides which one is showing. Game of the Day sits at the
@@ -20,7 +20,8 @@
         { id: "new", label: "New", icon: "newBadge", panel: "newGamesWrapper", ok: () => !$("newGamesWrapper").hidden, count: () => (($("newGamesSummary") || {}).querySelector?.(".section-count") || {}).textContent || "" },
         { id: "recent", label: "Recent", icon: "history", panel: "yourGames", ok: () => shelfCount("recentZones") > 0, your: "recent" },
         { id: "favorites", label: "Favorites", icon: "heart", panel: "yourGames", ok: () => shelfCount("favoriteZones") > 0, your: "favorites", count: () => String(shelfCount("favoriteZones") || "") },
-        { id: "originals", label: "GN Originals", icon: "home", panel: "originalsWrapper", ok: () => !$("originalsWrapper").hidden }
+        { id: "originals", label: "GN Originals", icon: "home", panel: "originalsWrapper", ok: () => !$("originalsWrapper").hidden },
+        { id: "multiplayer", label: "Multiplayer", icon: "joystick", panel: "multiplayerWrapper", ok: () => !!$("multiplayerWrapper") && !$("multiplayerWrapper").hidden }
     ];
     let current = null;
     try { current = localStorage.getItem(KEY); } catch {}
@@ -97,7 +98,7 @@
     let timer = null;
     const soon = () => { if (applying) return; clearTimeout(timer); timer = setTimeout(render, 60); };
     const mo = new MutationObserver(soon);
-    ["top10Wrapper", "featuredZonesWrapper", "newGamesWrapper", "originalsWrapper", "yourGames", "spookyWrapper"].forEach(id => { const el = $(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ["hidden"] }); });
+    ["top10Wrapper", "featuredZonesWrapper", "newGamesWrapper", "originalsWrapper", "multiplayerWrapper", "yourGames", "spookyWrapper"].forEach(id => { const el = $(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ["hidden"] }); });
     ["featuredZones", "recentZones", "favoriteZones", "newGamesSummary"].forEach(id => { const el = $(id); if (el) mo.observe(el, { childList: true, characterData: true, subtree: id === "newGamesSummary" }); });
     window.renderHomeTabs = render;
     render();

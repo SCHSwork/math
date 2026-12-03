@@ -1103,6 +1103,7 @@ function displayFeaturedZones(featuredZones) {
 
     observeLazyZoneImages('#featuredZones img.lazy-zone-img');
     if (typeof renderOriginalsShelf === "function") renderOriginalsShelf();
+    if (typeof renderMultiplayerShelf === "function") renderMultiplayerShelf();
 }
 // All games is drawn in pieces: the first screenful right away, then more only as
 // you scroll toward the end of the list. Keeping the page small (instead of all

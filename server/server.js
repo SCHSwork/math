@@ -14,6 +14,8 @@
 //   GET  /api/minecraft                  GN Craft (the Minecraft server): online, players, version (503 when down)
 //   GET  /api/agar                       Agar Online game server: online, players (503 when down)
 //   WS   /agar/ws                        Agar Online: passed through to the game server (agar.sh)
+//   GET  /api/games                      the multiplayer games: up or not, and what games.sh last said
+//   *    /draw/ /survev/ /suroi/ /sword  the multiplayer games (games.sh), passed through (GAME_ROUTES)
 //   GET  /api/mirror                     the full library copy: how far along, and repos that couldn't be copied
 //   GET  /api/net                        bot check: is this visitor on a cloud network (and is that network trusted)
 //   POST /api/trap                       bot check: something opened the hidden trap link
@@ -121,6 +123,8 @@ app.use((req, res, next) => {
     if (req.method === "OPTIONS") return res.sendStatus(204);
     next();
 });
+// Multiplayer games' own pages and APIs (GAME_ROUTES, further down)
+app.use((req, res, next) => gameProxy(req, res, next));
 
 app.get("/health", (req, res) => { res.set("Cache-Control", "no-store"); res.json({ ok: true, time: Date.now() }); });
 
@@ -2101,26 +2105,75 @@ app.get("/api/history", (req, res) => {
     res.json({ interval: 60000, points: history });
 });
 
-// ── Agar Online (play/agar-online on the site) ─────────────────────────────
-// agar.sh (run by update.sh) installs the MultiOgarII game server, kept running by
-// pm2 as "gn-agar" on 127.0.0.1:4500 (stats on 4501). Browsers reach it as
-// wss://data.learnresearch.org/agar/ws: the WebSocket upgrade is passed straight
-// through to the game server below. Every player arrives from 127.0.0.1 this way, so
-// agar.sh turns off the game server's per-IP limits and its built-in logins.
-const AGAR_PORT = 4500, AGAR_STATS_PORT = 4501, AGAR_MAX_CONN = 200;
-let agarConns = 0;
-function agarUpgrade(req, socket, head) {
-    if (!/^\/agar\/ws\/?(\?.*)?$/.test(req.url || "")) return false;
-    if (agarConns >= AGAR_MAX_CONN) { socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n"); return true; }
-    agarConns++;
+// ── Multiplayer games (play/agar-online, play/drawing, play/survev, play/suroi, play/swordbattle) ──
+// Each game server runs here on 127.0.0.1, set up and kept running (pm2) by its own
+// script that update.sh runs: agar.sh, games.sh. Browsers reach them through the
+// tunnel at data.learnresearch.org: gameProxy (HTTP) and gameUpgrade (WebSocket) below
+// pass each route straight through to its game server, so nothing new is opened to the
+// internet. Players keep their real IP in X-Forwarded-For / CF-Connecting-IP (from the
+// tunnel); the games are set up for whole schools sharing one IP.
+const AGAR_PORT = 4500, AGAR_STATS_PORT = 4501;
+const GAME_MAX_CONN = 400;
+const GAME_ROUTES = [
+    // Agar Online (agar.sh, MultiOgarII): WebSocket only, at its root
+    { game: "agar", re: /^\/agar\/ws\/?(\?.*)?$/, wsOnly: true, to: () => ({ port: AGAR_PORT, path: "/" }) },
+    // Drawing game (games.sh, Scribble.rs): runs under /draw itself (ROOT_PATH=draw)
+    { game: "draw", re: /^\/draw(\/.*)?$/, to: (m, url) => ({ port: 4510, path: url }) },
+    // Survev (games.sh): API server, the game server (ping test), and one port per running match
+    { game: "survev", re: /^\/survev(\/api\/.*|\/stats\/.*|\/team_v2.*)$/, to: m => ({ port: 4520, path: m[1] }) },
+    { game: "survev", re: /^\/survev(\/ptc.*)$/, to: m => ({ port: 4521, path: m[1] }) },
+    { game: "survev", re: /^\/survev\/p(\d{4})(\/.*)$/, to: m => { const port = Number(m[1]); return port >= 4530 && port < 4560 ? { port, path: m[2] } : null; } },
+    // Suroi (games.sh): main server (API, team rooms) and one port per match: /suroi/game/<n> = port 4570+n
+    { game: "suroi", re: /^\/suroi\/game\/(\d)(\/.*)?$/, to: m => { const n = Number(m[1]); return n >= 1 && n <= 5 ? { port: 4570 + n, path: m[2] || "/" } : null; } },
+    { game: "suroi", re: /^\/suroi(\/.*)$/, to: m => ({ port: 4570, path: m[1] }) },
+    // Swordbattle.io (games.sh)
+    { game: "sword", re: /^\/sword(\/[^?]*)?(\?.*)?$/, to: m => ({ port: 4580, path: (m[1] || "/") + (m[2] || "") }) },
+];
+const gameConns = {};
+function gameRoute(url) {
+    for (const r of GAME_ROUTES) {
+        const m = r.re.exec(url || "");
+        if (!m) continue;
+        const t = r.to(m, url);
+        if (t) return Object.assign({ game: r.game, wsOnly: !!r.wsOnly }, t);
+    }
+    return null;
+}
+const http = require("http");
+// The player's IP for the games: the tunnel sends CF-Connecting-IP; without it, the first X-Forwarded-For or the socket
+function gameClientIp(req) {
+    const f = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+    return (f || (req.socket && req.socket.remoteAddress) || "127.0.0.1").replace(/^::ffff:/, "");
+}
+function gameProxy(req, res, next) {
+    const g = gameRoute(req.url);
+    if (!g || g.wsOnly) return next();
+    const headers = Object.assign({}, req.headers);
+    if (!headers["cf-connecting-ip"]) headers["cf-connecting-ip"] = gameClientIp(req);
+    const up = http.request({ host: "127.0.0.1", port: g.port, method: req.method, path: g.path, headers }, r => {
+        const h = Object.assign({}, r.headers);
+        if (!h["access-control-allow-origin"]) h["access-control-allow-origin"] = "*";
+        res.writeHead(r.statusCode, h);
+        r.pipe(res);
+    });
+    up.setTimeout(30000, () => up.destroy());
+    up.on("error", () => { if (!res.headersSent) res.status(503).json({ error: "game server offline", game: g.game }); else res.destroy(); });
+    req.pipe(up);
+}
+function gameUpgrade(req, socket, head) {
+    const g = gameRoute(req.url);
+    if (!g) return false;
+    if ((gameConns[g.game] || 0) >= GAME_MAX_CONN) { socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n"); return true; }
+    gameConns[g.game] = (gameConns[g.game] || 0) + 1;
     let connected = false, closed = false;
-    const up = net.connect(AGAR_PORT, "127.0.0.1");
-    const close = () => { if (closed) return; closed = true; agarConns--; up.destroy(); socket.destroy(); };
+    const up = net.connect(g.port, "127.0.0.1");
+    const close = () => { if (closed) return; closed = true; gameConns[g.game]--; up.destroy(); socket.destroy(); };
     up.setNoDelay(true); socket.setNoDelay(true);
     up.on("connect", () => {
         connected = true;
-        let h = "GET / HTTP/1.1\r\n";
+        let h = `GET ${g.path} HTTP/1.1\r\n`;
         for (let i = 0; i < req.rawHeaders.length; i += 2) h += `${req.rawHeaders[i]}: ${req.rawHeaders[i + 1]}\r\n`;
+        if (!req.headers["cf-connecting-ip"]) h += `CF-Connecting-IP: ${gameClientIp(req)}\r\n`;
         up.write(h + "\r\n");
         if (head && head.length) up.write(head);
         up.pipe(socket); socket.pipe(up);
@@ -2141,12 +2194,27 @@ app.get("/api/agar", (req, res) => {
         resp.on("end", () => {
             try {
                 const s = JSON.parse(body);
-                res.json({ online: true, players: Number(s.current_players) || 0, playing: Number(s.alive) || 0, bots: Number(s.bots) || 0, connections: agarConns });
+                res.json({ online: true, players: Number(s.current_players) || 0, playing: Number(s.alive) || 0, bots: Number(s.bots) || 0, connections: gameConns.agar || 0 });
             } catch { res.status(503).json({ online: false }); }
         });
     });
     r.on("timeout", () => r.destroy());
     r.on("error", () => { if (!res.headersSent) res.status(503).json({ online: false }); });
+});
+
+// The multiplayer games: what games.sh last said about each, and whether its port answers now
+app.get("/api/games", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const setup = readJson(path.join(STATE_DIR, "games.json"), {});
+    const ports = { agar: AGAR_PORT, draw: 4510, survev: 4520, suroi: 4570, sword: 4580 };
+    const check = port => new Promise(r => {
+        const s = net.connect(port, "127.0.0.1");
+        const done = ok => { s.destroy(); r(ok); };
+        s.setTimeout(1500, () => done(false)); s.on("connect", () => done(true)); s.on("error", () => done(false));
+    });
+    const out = {};
+    for (const [g, port] of Object.entries(ports)) out[g] = { up: await check(port), connections: gameConns[g] || 0, setup: setup[g] || null };
+    res.json(out);
 });
 
 // The site itself is NOT served from here (home upload is only ~20 Mbps):
@@ -2179,5 +2247,5 @@ const httpServer = app.listen(8080, "127.0.0.1", () => {
     setInterval(trimCompressed, 24 * 3600000); setInterval(mirrorAll, 6 * 3600000);
     if (db) { setTimeout(runSync, 20000); setInterval(runSync, SYNC_EVERY_MS); }
 });
-// WebSocket upgrades: only Agar Online uses them (see agarUpgrade)
-httpServer.on("upgrade", (req, socket, head) => { if (!agarUpgrade(req, socket, head)) socket.destroy(); });
+// WebSocket upgrades: only the multiplayer games use them (see gameUpgrade)
+httpServer.on("upgrade", (req, socket, head) => { if (!gameUpgrade(req, socket, head)) socket.destroy(); });

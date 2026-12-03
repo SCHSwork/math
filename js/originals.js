@@ -117,6 +117,24 @@ function renderOriginalsShelf() {
     observeLazyZoneImages("#originalsZones img.lazy-zone-img");
 }
 
+// "Multiplayer" row on the home page: games played live with other people on the
+// GN 2.0 Server (GN Craft, Agar Online, Draw & Guess, Survev, Suroi, Swordbattle).
+// A game is in it when its list entry says "multiplayer": true.
+function isMultiplayerZone(z) { return !!(z && z.multiplayer); }
+function renderMultiplayerShelf() {
+    const wrap = document.getElementById("multiplayerWrapper");
+    const shelf = document.getElementById("multiplayerZones");
+    if (!wrap || !shelf || !Array.isArray(zones)) return;
+    if (typeof isFavorite !== "function") { window.addEventListener("load", renderMultiplayerShelf, { once: true }); return; }
+    const list = zones.filter(z => isMultiplayerZone(z) && !isZoneDisabled(z.id)).sort((a, b) => a.name.localeCompare(b.name));
+    if (typeof clearCards === "function") clearCards(shelf); else shelf.innerHTML = "";
+    list.forEach(z => shelf.appendChild(createZoneCard(z)));
+    wrap.hidden = list.length === 0;
+    if (typeof setSectionTitle === "function") setSectionTitle(document.getElementById("multiplayerSummary"), "Multiplayer", list.length);
+    if (typeof enhanceShelf === "function") enhanceShelf(shelf);
+    observeLazyZoneImages("#multiplayerZones img.lazy-zone-img");
+}
+
 function escapeHtmlText(s) {
     return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }

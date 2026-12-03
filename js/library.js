@@ -793,7 +793,7 @@ setInterval(() => { if (!document.hidden) loadGameStats(); }, 60000);
 
 // Every full redraw reads favorites, play time and hidden games once instead of
 // once per card (see withCardCache in app.js).
-["sortZones", "applyFilters", "displayFeaturedZones", "renderPersonalRows", "refreshCards", "renderOriginalsShelf"].forEach(name => {
+["sortZones", "applyFilters", "displayFeaturedZones", "renderPersonalRows", "refreshCards", "renderOriginalsShelf", "renderMultiplayerShelf"].forEach(name => {
     const original = window[name];
     if (typeof original !== "function") return;
     window[name] = function (...args) { return withCardCache(() => original.apply(this, args)); };

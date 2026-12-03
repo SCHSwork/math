@@ -193,6 +193,7 @@ function toUbzoneZone(g, c, repo, ref) {
         newTab: !!((g.play && g.inPlayer !== true) || g.link),
         inPlayer: !!(g.play && g.inPlayer === true),
         noSaves: g.noSaves === true,   // progress lives on the game's own server (GN Craft)
+        multiplayer: g.multiplayer === true,   // played live with other people on the GN 2.0 Server (Multiplayer tab)
         sources: Array.isArray(g.sources) ? g.sources.filter(s => typeof s === "string").slice(0, 8)
             : g.path ? [`${repo}@${ref}/${String(g.path).replace(/\/[^/]*$/, "")}`] : []
     };
