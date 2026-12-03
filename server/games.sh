@@ -45,14 +45,16 @@ if [ ! -s "$SECRETS" ]; then
 fi
 . "$SECRETS"
 
-# ── build tools: pnpm, Bun and Yarn from npm (pinned), Go from go.dev (pinned + checked) ──
-TOOLS_SPEC="pnpm@12.23.0 bun@1.3.14 yarn@1.22.22"
+# ── build tools: pnpm, Bun (baseline build) and Yarn from npm (pinned), Go from go.dev (pinned + checked) ──
+TOOLS_SPEC="pnpm@12.23.0 @oven/bun-linux-x64-baseline@1.3.14 yarn@1.22.22"
 if [ "$(cat "$TOOLS/.spec" 2>/dev/null)" != "$TOOLS_SPEC" ]; then
     say "installing $TOOLS_SPEC"
     (cd "$TOOLS" && [ -f package.json ] || echo '{"private":true}' > package.json
      npm install --no-fund --no-audit --loglevel=error $TOOLS_SPEC) && echo "$TOOLS_SPEC" > "$TOOLS/.spec"
 fi
 export PATH="$TOOLS/node_modules/.bin:$PATH"
+# Bun's "baseline" build: the regular one needs AVX2, which this VM's CPU doesn't offer (it crashed)
+BUN="$TOOLS/node_modules/@oven/bun-linux-x64-baseline/bin/bun"
 GO_VER=go1.27.4
 GO_SHA=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
 if [ ! -x "$TOOLS/go/bin/go" ] || [ "$("$TOOLS/go/bin/go" env GOVERSION 2>/dev/null)" != "$GO_VER" ]; then
@@ -165,10 +167,11 @@ suroi() {
 }
 EOF
     if [ $r = 1 ]; then
-        (cd "$D" && bun install --frozen-lockfile) || { note suroi failed "install failed"; return; }
+        # No install scripts: they're for building the game screen (done for the site), not the server
+        (cd "$D" && "$BUN" install --frozen-lockfile --ignore-scripts) || { note suroi failed "install failed"; return; }
         touch "$D/.gn-built"
     fi
-    NODE_ENV=production run gn-suroi "$D/server" 900M --interpreter none "$(command -v bun)" -- .
+    NODE_ENV=production run gn-suroi "$D/server" 900M --interpreter none "$BUN" -- .
     up 4570 /api/serverInfo && note suroi ok "running on 4570" || note suroi failed "didn't answer on 4570"
 }
 
