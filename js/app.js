@@ -777,6 +777,7 @@ async function listZones() {
             if (zone && (zone.inPlayer || !String(zone.url || "").startsWith("http"))) setTimeout(() => openZone(zone), 0);
             else if (!zone) notify("That game link is for a game that isn't on the site anymore.");
         }
+        if (!embed && !id && !playId) reopenGameAfterRefresh();
         if (!embed) clearZoneIdFromUrl();
         } catch(error){}
         let alltags = [];
@@ -807,6 +808,7 @@ async function listZones() {
             zones = typeof applyJamPreference === "function" ? applyJamPreference(originals) : originals;
             sortZones();
             showSourceNotice("Couldn't reach the main game library right now, so only GN Originals are showing. Refresh in a few minutes to try again.");
+            reopenGameAfterRefresh();
             return;
         }
         container.textContent = "Couldn't reach the game library from any source. Check your internet connection and refresh the page in a few minutes.";
@@ -2407,6 +2409,7 @@ function openZone(file) {
         if (typeof sendHomePlay === "function") sendHomePlay(file.id);
         startPlaytime(file.id);
         currentGameId = String(file.id);
+        rememberOpenGame(file.id);
         updateRatingBar(file.id);
         if (typeof endGameLoad === "function") endGameLoad(true);
         zoneOpenToken++;
@@ -2433,6 +2436,7 @@ function openZone(file) {
         if (typeof sendHomePlay === "function") sendHomePlay(file.id);
         startPlaytime(file.id);
         currentGameId = String(file.id);
+        rememberOpenGame(file.id);
         updateRatingBar(file.id);
         // Staff play-testing a held-back game: the "Works, add it" bar (admin.js)
         if (typeof startGameTestBar === "function") startGameTestBar(file);
@@ -2580,7 +2584,27 @@ function aboutBlank() {
     }).catch(() => notify("Couldn't open the game in a new tab. Try again in a few minutes.", { type: "error" }));
 }
 
+// Refreshing the page reopens the game you were in (this tab only, and only
+// for a refresh: a new visit or a typed address still starts on the home page)
+const OPEN_GAME_KEY = "gnmath-open-game";
+const REOPEN_GAME_SETTING = "gnmath-reopen-game";   // Settings → Games: on unless turned off
+function getReopenGameOnRefresh() { try { return localStorage.getItem(REOPEN_GAME_SETTING) !== "false"; } catch { return true; } }
+function setReopenGameOnRefresh(on) { try { localStorage.setItem(REOPEN_GAME_SETTING, on ? "true" : "false"); } catch {} }
+function rememberOpenGame(id) { try { sessionStorage.setItem(OPEN_GAME_KEY, String(id)); } catch {} }
+let reopenChecked = false;
+function reopenGameAfterRefresh() {
+    if (reopenChecked) return;
+    reopenChecked = true;
+    let id = null;
+    try { id = sessionStorage.getItem(OPEN_GAME_KEY); } catch {}
+    if (!id) return;
+    const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    if (!nav || nav.type !== "reload" || !getReopenGameOnRefresh()) { try { sessionStorage.removeItem(OPEN_GAME_KEY); } catch {} return; }
+    const zone = zones.find(z => String(z.id) === id);
+    if (zone && !isZoneDisabled(zone.id) && (zone.inPlayer || !String(zone.url || "").startsWith("http"))) setTimeout(() => openZone(zone), 0);
+}
 function closeZone() {
+    try { sessionStorage.removeItem(OPEN_GAME_KEY); } catch {}
     if (typeof closeGameFatal === "function") closeGameFatal();
     if (typeof stopGameTestBar === "function") stopGameTestBar();
     setTimeout(() => { window.gnNoSaveGame = false; }, 0);   // after the close-save hook has looked
@@ -4688,6 +4712,7 @@ function resetAppearanceSettings() {
     localStorage.removeItem(APP_SETTINGS_STORAGE_KEYS.hideFeatured);
     localStorage.removeItem(APP_SETTINGS_STORAGE_KEYS.compactMode);
     localStorage.removeItem(APP_SETTINGS_STORAGE_KEYS.autofocusSearch);
+    localStorage.removeItem(REOPEN_GAME_SETTING);
     localStorage.removeItem(APP_SETTINGS_STORAGE_KEYS.showPlayCount);
     clearCustomPrimaryColorStyles();
     location.reload();
@@ -4897,6 +4922,7 @@ function openSettingsPanel() {
         </div>
         <div class="settings-section">
             <h4>Your games</h4>
+            ${row("Reopen your game when you refresh", "Refreshing the page brings you back into the game you were playing instead of the home page", toggle(getReopenGameOnRefresh(), "setReopenGameOnRefresh(this.checked)"))}
             ${typeof getAutoPauseEnabled === "function" ? row("Pause when you leave the tab", "The game waits for you, then a 3-second countdown when you're back", toggle(getAutoPauseEnabled(), "setAutoPauseEnabled(this.checked)")) : ""}
             ${row("My stats", "Play time, favorites and most played", `<button class="theme-button set-mini" onclick="openStatsPanel()">${gnIcon("chart")} Open</button>`)}
             ${row("Reload the game list", "If games are missing or look out of date", `<button class="theme-button set-mini" onclick="listZones(); notify('Reloading games…')">↻ Reload</button>`)}
