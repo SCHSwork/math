@@ -846,32 +846,60 @@ async function keepDeviceCopyNow() {
         await saveDocRef().set({ kept }, { merge: true });
     } catch (e) { console.warn("Couldn't keep a copy of this device's progress", e); }
 }
-// Resolves true when a reload wouldn't bother anyone: the tab is in the background, or
-// there has been no click, key, scroll or touch for 45 s with no game open. Resolves false
-// if a game gets opened first (its progress would be replaced).
-function waitForQuietMoment() {
-    return new Promise(resolve => {
-        const inGame = () => typeof zoneViewer !== "undefined" && zoneViewer.style.display === "flex";
-        if (inGame()) return resolve(false);
-        let last = Date.now();
-        const bump = () => { last = Date.now(); };
-        const events = ["pointerdown", "keydown", "wheel", "touchstart", "mousemove"];
-        let timer;
-        const finish = ok => {
-            clearInterval(timer);
-            events.forEach(e => removeEventListener(e, bump, true));
-            document.removeEventListener("visibilitychange", check);
-            resolve(ok);
-        };
-        const check = () => {
-            if (inGame()) return finish(false);
-            if (document.hidden || Date.now() - last > 45000) finish(true);
-        };
-        events.forEach(e => addEventListener(e, bump, { capture: true, passive: true }));
-        document.addEventListener("visibilitychange", check);
-        timer = setInterval(check, 2000);
-        check();
+// ── Loading a save without reloading the page ───────────────────────────────
+// Games read their saves when they start, and each game opens in a fresh frame,
+// so new progress only has to be in storage before the next game opens. The site
+// itself reads most of its data when it needs it; the parts it drew already
+// (settings, style, level, your games, the game cards) are drawn again here.
+function refreshSiteFromStorage() {
+    const run = (name, f) => { try { if (typeof f === "function") f(); } catch (e) { console.warn("Refreshing after a cloud load:", name, e); } };
+    run("mode", () => {
+        if (typeof getVisitorSetting !== "function") return;
+        document.body.classList.toggle("dark-mode", getVisitorSetting("gnmath-mode", "mode") !== "light");
+        if (typeof setTheme === "function") setTheme(getVisitorSetting("gnmath-theme", "theme"), { persist: false });
     });
+    for (const name of ["applyStoredCustomPrimaryColor", "applyStoredTabCloak", "applyBehaviorSettings", "applyCardSize", "applyFontSize",
+        "applyCompactMode", "applyHideFeatured", "applyDefaultSort", "applyFooterLinks", "applyFresh", "applyCustomBackground", "applyLiteFx",
+        "updateThemeButtons", "updateMuteButton", "updateJamToggle", "updateFilterDot"]) run(name, window[name]);
+    run("skin", () => typeof applySiteSkin === "function" && applySiteSkin());
+    run("cards", () => typeof applyFilters === "function" && applyFilters());
+    run("your games", window.renderPersonalRows);
+    run("level", () => typeof achRenderChip === "function" && achRenderChip());
+    run("account", window.updateAccountButton);
+    // Live Save starts over from what's here now
+    run("live save", () => {
+        if (typeof liveState === "undefined") return;
+        liveState.hash = ""; liveDirty = { ls: true, dbs: new Set(["*"]) };
+        if (typeof liveDbCache !== "undefined") liveDbCache.clear();
+        try { localStorage.removeItem("gnmath-live-hash"); } catch {}
+    });
+    run("save chip", window.renderSaveChip);
+    const pop = document.getElementById("popupOverlay");
+    if (pop && pop.style.display === "flex" && document.getElementById("popupTitle").textContent === "Account") run("account panel", window.openAccountPanel);
+}
+// A game that's open keeps its progress in memory and would save it back over
+// the loaded one, so it's closed first, after it has written its last save.
+async function closeGameForCloudLoad() {
+    if (typeof zoneViewer === "undefined" || zoneViewer.style.display !== "flex") return;
+    closeZone();
+    try { await Promise.race([Promise.resolve(window.gnGameFlush), new Promise(r => setTimeout(r, 4000))]); } catch {}
+}
+const gameIsOpen = () => typeof zoneViewer !== "undefined" && zoneViewer.style.display === "flex";
+// Going back to an earlier save: it becomes the cloud save (the one it replaces is
+// kept for a week). pendingUndo stays set until that works, so a page closed in
+// between still finishes it on the next visit (cloudSyncOnSignIn).
+function finishGoingBack() {
+    localStorage.setItem(CLOUD.keys.pendingUndo, "1");
+    // Queued while the load still holds cloudBusy, so it also wins over the plain
+    // save the closed game asks for (that one alone could drop the save it replaces)
+    uploadCloudSave({ force: true }).then(ok => { if (ok) localStorage.removeItem(CLOUD.keys.pendingUndo); });
+}
+// A save asked for while a load held cloudBusy waits in cloudQueue: start it now
+function drainCloudQueue() {
+    if (cloudBusy || !cloudQueue) return;
+    const q = cloudQueue;
+    cloudQueue = null;
+    runCloudUpload(q.opts).then(q.resolve, () => q.resolve(false));
 }
 async function downloadCloudSave({ previous = "", whenIdle = false } = {}) {
     if (!cloudUser || cloudBusy) return false;
@@ -905,24 +933,24 @@ async function downloadCloudSave({ previous = "", whenIdle = false } = {}) {
             const mins = Math.max(1, Math.round((Date.now() - (backup.at || Date.now())) / 60000));
             try { sessionStorage.setItem("gnmath-cloud-backup-note", `The GN 2.0 Server is down, so your save from ${mins} minute${mins === 1 ? "" : "s"} earlier was loaded. Your newest save is kept in Account → Earlier cloud saves.`); } catch {}
         }
-        // Automatic loads (not a button the player pressed) download quietly first, then
-        // wait for a moment nobody would notice a reload: the tab is hidden, or nothing has
-        // been touched for a while. If they open a game meanwhile, give up: closing it saves
-        // again, finds the newer cloud save again and starts over.
-        if (whenIdle && !(await waitForQuietMoment())) { cloudConflictWarned = ""; noteSaveState("conflict"); setCloudStatus("Another device saved newer progress. It loads the next time the site is quiet."); return true; }
-        if (typeof zoneViewer !== "undefined" && zoneViewer.style.display === "flex") closeZone();
+        // Automatic loads (not a button the player pressed) never close a game someone
+        // is playing: closing it saves, finds the newer cloud save again and loads it then
+        if (whenIdle && gameIsOpen()) { cloudConflictWarned = ""; noteSaveState("conflict"); setCloudStatus("Another device saved newer progress. It loads when you close this game."); return true; }
+        await closeGameForCloudLoad();
         await applyCloudBundle(bundle);
         if (previous || usedBackup) {
-            // Going back (or loaded the older Firebase copy): the next save from this
-            // device becomes the cloud save, and the one it replaces is kept for a week
             localStorage.removeItem(CLOUD.keys.syncedHash);
-            localStorage.setItem(CLOUD.keys.pendingUndo, "1");
         } else {
             localStorage.setItem(CLOUD.keys.syncedGen, meta.gen);
             localStorage.setItem(CLOUD.keys.syncedHash, meta.hash);
         }
-        window.removeEventListener("beforeunload", gnmathBeforeUnloadHandler);
-        location.reload(); // games read their saves on startup
+        refreshSiteFromStorage();
+        if (previous || usedBackup) finishGoingBack();
+        else noteSaveState("ok", { size: meta.size || 0, sum: meta.sum || progressSummary() });
+        const note = (() => { try { const n = sessionStorage.getItem("gnmath-cloud-backup-note"); sessionStorage.removeItem("gnmath-cloud-backup-note"); return n; } catch { return null; } })();
+        if (note) notify(note, { duration: 12000 });
+        else notify(previous ? "Went back to that save." : "Your cloud save is loaded.", { type: "success" });
+        setCloudStatus("Cloud save loaded — " + new Date().toLocaleTimeString());
         return true;
     } catch (e) {
         console.error("Cloud load failed", e);
@@ -930,6 +958,7 @@ async function downloadCloudSave({ previous = "", whenIdle = false } = {}) {
         return false;
     } finally {
         cloudBusy = false;
+        drainCloudQueue();
     }
 }
 
@@ -1544,19 +1573,20 @@ async function rewindTo(at) {
         if (!res.ok) throw new Error(res.status === 404 ? "that hourly save isn't there anymore" : "the server said " + res.status);
         const snap = await res.json();
         const bundle = await joinBlobs(JSON.parse(await b64ToText(snap.main)));
-        if (typeof zoneViewer !== "undefined" && zoneViewer.style.display === "flex") closeZone();
+        await closeGameForCloudLoad();
         await applyCloudBundle(bundle);
-        // The next save from this device becomes the cloud save (the one it replaces is kept a week)
+        // It becomes the cloud save (the one it replaces is kept a week)
         localStorage.removeItem(CLOUD.keys.syncedHash);
-        localStorage.setItem(CLOUD.keys.pendingUndo, "1");
-        try { localStorage.removeItem("gnmath-live-hash"); } catch {}
-        window.removeEventListener("beforeunload", gnmathBeforeUnloadHandler);
-        location.reload();
+        refreshSiteFromStorage();
+        finishGoingBack();
+        notify("Went back to your save from " + new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + ".", { type: "success" });
+        setCloudStatus("Went back to your save from " + new Date(at).toLocaleTimeString());
     } catch (e) {
         setCloudStatus("Couldn't go back: " + (e.message || e));
         notify("Couldn't go back to that save: " + (e.message || e), { type: "error" });
     } finally {
         cloudBusy = false;
+        drainCloudQueue();
     }
 }
 async function confirmLoadEarlierCloudSave(gen) {
