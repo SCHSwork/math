@@ -2107,12 +2107,18 @@ function outageEnd(id, end = Date.now(), minMs = 0) {
 setTimeout(() => {
     let added = 0;
     for (let i = 1; i < history.length; i++) {
-        const a = history[i - 1].t, b = history[i].t;
-        if (b - a <= 15 * 60000 || outages.some(o => o.id === "home" && o.start < b + 5 * 60000 && (o.end || Date.now()) > a - 5 * 60000)) continue;
+        const a = history[i - 1].t;
+        if (history[i].t - a <= 15 * 60000) continue;
+        // Back when the server program first started again, if that's in the events log
+        const st = events.filter(e => e.kind === "start" && /^Server started/.test(e.text) && e.t > a && e.t <= history[i].t).map(e => e.t);
+        const b = st.length ? Math.min(...st) : history[i].t;
+        const mine = outages.filter(o => o.start === a && /saved history/.test(o.why || ""));
+        if (mine.length) { for (const o of mine) if (o.end !== b) { o.end = b; added++; } continue; }
+        if (outages.some(o => o.id === "home" && o.start < b + 5 * 60000 && (o.end || Date.now()) > a - 5 * 60000)) continue;
         for (const id of ["home", "mc"]) outages.push({ id, start: a, end: b, why: "off (from the server's saved history, start within 5 min)" });
         added++;
     }
-    if (added) { outages.sort((x, y) => x.start - y.start); saveOutages(); log(`outage log: added ${added} from saved history`); }
+    if (added) { outages.sort((x, y) => x.start - y.start); saveOutages(); log(`outage log: ${added} added or corrected from saved history`); }
 }, 15000);
 const beat = () => { try { fs.writeFileSync(BEAT_FILE + ".tmp", JSON.stringify({ t: Date.now() })); fs.renameSync(BEAT_FILE + ".tmp", BEAT_FILE); } catch {} };
 beat(); setInterval(beat, 30000);
