@@ -2,6 +2,19 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 3, 2026 — Gamble Zone
+
+### Added
+- **Gamble Zone** (`play/gamblezone/`): casino games for fun with free tokens. No real money anywhere: tokens can't be bought or cashed out, everyone starts with 1,000, and anyone below 50 (with nothing in play) can refill to 1,000 for free. Sign in with a GN 2.0 account to play.
+  - Live with everyone: **Rocket** (crash; one shared round, auto cash out, player list, emotes), **Blackjack** tables (5 seats, 3:2, dealer stands on 17, double) and **Texas Hold'em** tables (2–6 players, no limit, side pots). Public tables at three stakes, plus private rooms with a 5-letter code.
+  - On your own: Plinko, Mines, Dice, Limbo, Towers, Hi-Lo, Keno, Wheel, Coin Flip, Slots and Roulette (European).
+  - **Shop**: avatars, emotes, Rocket skins, card backs, table felt, chips, name colors, badges and titles, bought with tokens. Leaderboard (richest, biggest wins, recent big wins).
+  - Everything is decided on the GN 2.0 Server (`server/casino.js`, `/api/gz/...`): balances, bets, results (crypto random numbers), the shop. Tokens in play when the server restarts are handed back. Saved in `state/gamblezone.json`.
+- Gamble Zone flair (avatar, name color, badge, title) and token balance show in the GN 2.0 account panel.
+
+### Changed
+- `server/update.sh` installs `casino.js` together with `server.js` (and rolls both back if the new version doesn't start); the sign workflow signs it too. If `casino.js` fails to load, the rest of the server keeps running.
+
 ## December 3, 2026 — Multiplayer games and a Multiplayer tab
 
 ### Added

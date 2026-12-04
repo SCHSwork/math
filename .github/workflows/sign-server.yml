@@ -1,5 +1,5 @@
 # Signs the files the home server installs by itself (server/update.sh, server.js,
-# minecraft.sh, deps.txt, agar.sh, games.sh). The server only installs a file if its hash is in
+# minecraft.sh, deps.txt, agar.sh, games.sh, casino.js). The server only installs a file if its hash is in
 # server/MANIFEST and that manifest carries a valid signature from the key whose
 # public half is built into update.sh. The private half lives only in the repo
 # secret GN_UPDATE_SIGNING_KEY, so changing those files by pushing to GitHub is
@@ -15,6 +15,7 @@ on:
       - server/deps.txt
       - server/agar.sh
       - server/games.sh
+      - server/casino.js
   workflow_dispatch:
 permissions:
   contents: write
@@ -32,7 +33,7 @@ jobs:
           if [ -z "$KEY" ]; then echo "::error::The repo secret GN_UPDATE_SIGNING_KEY isn't set, so the server files can't be signed"; exit 1; fi
           git fetch -q origin main && git reset -q --hard origin/main
           cd server
-          sha256sum update.sh server.js minecraft.sh deps.txt agar.sh games.sh > MANIFEST
+          sha256sum update.sh server.js minecraft.sh deps.txt agar.sh games.sh casino.js > MANIFEST
           kf="$RUNNER_TEMP/gn-update-key"
           ( umask 077; printf '%s\n' "$KEY" > "$kf" )
           rm -f MANIFEST.sig

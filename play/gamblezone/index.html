@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gamble Zone</title>
+<!--
+  Gamble Zone: casino games for fun with free tokens. No real money: tokens can't be
+  bought or cashed out, and anyone nearly out can refill for free.
+  Players sign in with their GN 2.0 account (same Firebase project as the site,
+  js/accounts.js). Every bet, result, balance and shop item lives on the GN 2.0 Server
+  (server/casino.js, /api/gz/...), so nothing here decides who wins.
+-->
+<style>
+:root { --bg: #0b0f1a; --panel: #131a2b; --panel2: #1a2338; --line: #26324d; --text: #e8ecf5; --dim: #8b97b3; --acc: #22c55e; --acc2: #16a34a; --red: #ef4444; --gold: #facc15; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 8px; padding: 9px 14px; background: var(--panel2); }
+button:hover:not(:disabled) { filter: brightness(1.15); }
+button:disabled { opacity: .45; cursor: default; }
+button.go { background: var(--acc); color: #04210f; font-weight: 700; }
+button.bad { background: var(--red); color: #fff; font-weight: 700; }
+button.sel { outline: 2px solid var(--acc); }
+input, select { font: inherit; color: var(--text); background: #0d1324; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; }
+label { display: block; color: var(--dim); font-size: 12px; margin: 10px 0 4px; }
+a { color: var(--acc); }
+#top { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+#logo { font-weight: 900; font-size: 20px; letter-spacing: .5px; background: linear-gradient(90deg, #facc15, #22c55e); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; }
+#bal { margin-left: auto; display: flex; align-items: center; gap: 8px; background: #0d1324; border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#bal .coin { color: var(--gold); }
+#who { display: flex; align-items: center; gap: 8px; cursor: pointer; white-space: nowrap; }
+#wrap { display: flex; min-height: calc(100% - 57px); }
+#nav { width: 190px; flex: none; background: var(--panel); border-right: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 3px; }
+#nav button { text-align: left; background: transparent; padding: 8px 10px; display: flex; gap: 10px; align-items: center; }
+#nav button.on { background: var(--panel2); color: #fff; }
+#nav .h { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin: 10px 10px 4px; }
+#main { flex: 1; padding: 18px; min-width: 0; }
+.game { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.side { width: 280px; flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.stage { flex: 1; min-width: 300px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; position: relative; min-height: 420px; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row > * { flex: 1; }
+.big { font-size: 34px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+.dim { color: var(--dim); }
+.win { color: var(--acc); }
+.lose { color: var(--red); }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111827; border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; z-index: 50; box-shadow: 0 8px 30px #0008; }
+.note { font-size: 12px; color: var(--dim); margin-top: 12px; }
+.rainbow { background: linear-gradient(90deg, #f87171, #fbbf24, #4ade80, #60a5fa, #c084fc); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 700; }
+.tag { font-size: 11px; background: #0d1324; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; color: var(--dim); }
+.grid { display: grid; gap: 8px; }
+.tile { aspect-ratio: 1; border-radius: 10px; background: #26324d; font-size: 28px; display: flex; align-items: center; justify-content: center; padding: 0; transition: transform .1s; }
+.tile:hover:not(:disabled) { transform: translateY(-2px); }
+.tile.gem { background: #064e3b; }
+.tile.bomb { background: #7f1d1d; }
+.tile.ghost { opacity: .5; }
+.card { width: 58px; height: 82px; border-radius: 7px; background: #fff; color: #111; display: inline-flex; flex-direction: column; justify-content: space-between; padding: 4px 6px; font-weight: 800; font-size: 18px; box-shadow: 0 2px 6px #0007; margin-right: -14px; vertical-align: top; }
+.card.r { color: #dc2626; }
+.card .s { align-self: flex-end; font-size: 22px; }
+.card.back { background: var(--cb, #b91c1c); border: 3px solid #fff; }
+.card.sm { width: 40px; height: 56px; font-size: 13px; margin-right: -8px; padding: 2px 4px; }
+.card.sm .s { font-size: 15px; }
+.felt { border-radius: 140px; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--felt, #14532d) 80%, #fff 10%), var(--felt, #14532d)); border: 10px solid #3b2410; min-height: 380px; position: relative; }
+.seat { position: absolute; width: 150px; transform: translate(-50%, -50%); text-align: center; background: #0b0f1acc; border: 1px solid var(--line); border-radius: 12px; padding: 6px; }
+.seat.turn { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.seat.me { background: #10241acc; }
+.seat.empty { background: #0b0f1a66; color: var(--dim); cursor: pointer; }
+.seat .em { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 900; color: #fff; text-shadow: 0 2px 6px #000; animation: pop .3s; white-space: nowrap; }
+@keyframes pop { from { transform: translateX(-50%) scale(.3); } to { transform: translateX(-50%) scale(1); } }
+.chips { display: inline-block; font-weight: 700; color: var(--gold); }
+.log { font-size: 12px; color: var(--dim); max-height: 140px; overflow: auto; }
+.shopgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.item { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; display: flex; flex-direction: column; gap: 6px; }
+.item .pv { height: 54px; display: flex; align-items: center; justify-content: center; font-size: 34px; }
+.item.eq { border-color: var(--acc); }
+table.lb { width: 100%; border-collapse: collapse; }
+table.lb td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.pill { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; margin: 2px; background: #26324d; }
+.pill.hi { background: #14532d; color: #86efac; }
+.pill.lo { background: #3f1d1d; color: #fca5a5; }
+.emotes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.emotes button { padding: 4px 8px; font-size: 16px; }
+#gate { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 20px; background: var(--bg); z-index: 100; }
+.rbet { cursor: pointer; border: 1px solid #ffffff22; padding: 8px 0; text-align: center; font-weight: 700; position: relative; user-select: none; }
+.rbet .chipon { position: absolute; top: 1px; right: 2px; font-size: 10px; background: var(--gold); color: #000; border-radius: 99px; padding: 0 4px; }
+@media (max-width: 760px) { #nav { width: 100%; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); } #nav .h { display: none; } #wrap { flex-direction: column; } .side { width: 100%; } #who span.n { display: none; } }
+</style>
+</head>
+<body>
+<div id="gate"><div id="logo" style="font-size:34px">Gamble Zone</div><div id="gatemsg">Checking your sign-in…</div><div class="dim" style="max-width:420px">Just for fun: tokens are free and have no real value. They can't be bought or cashed out.</div></div>
+<div id="top">
+  <div id="logo">Gamble Zone</div>
+  <div id="bal"><span class="coin">●</span><span id="balv">0</span><button id="refill" class="go" style="padding:4px 10px;display:none">Refill</button></div>
+  <div id="who"></div>
+</div>
+<div id="wrap">
+  <div id="nav"></div>
+  <div id="main"></div>
+</div>
+<script>
+"use strict";
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const API = LOCAL ? "http://127.0.0.1:8092/api/gz/" : "https://data.learnresearch.org/api/gz/";
+const $ = (s, el = document) => el.querySelector(s);
+const h = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = n => Math.floor(n).toLocaleString();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let token = async () => "", ME = null, SHOP = [], view = "", stopView = () => {}, hidden = 0;
+
+// ── server ───────────────────────────────────────────────────────────────────
+async function call(path, body) {
+  const r = await fetch(API + path, { method: body === undefined ? "GET" : "POST", headers: Object.assign({ Authorization: "Bearer " + await token() }, body === undefined ? {} : { "Content-Type": "application/json" }), body: body === undefined ? undefined : JSON.stringify(body) });
+  const d = await r.json().catch(() => ({ error: "The casino can't be reached right now." }));
+  if (d.me) setMe(d.me);
+  if (!r.ok) throw new Error(d.error || "Something went wrong.");
+  return d;
+}
+const get = p => call(p), post = (p, b = {}) => call(p, b);
+const pub = p => fetch(API + p).then(r => r.json());
+function toast(msg, cls) { const t = h(`<div class="toast ${cls || ""}">${esc(msg)}</div>`); document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+async function tryIt(fn) { try { return await fn(); } catch (e) { toast(e.message, "lose"); } }
+
+function setMe(m) {
+  ME = m;
+  $("#balv").textContent = fmt(m.bal - hidden);
+  $("#refill").style.display = m.canRefill ? "" : "none";
+  $("#who").innerHTML = nameTag(m.look, true);
+}
+const itemV = (slot, id) => (SHOP.find(i => i.slot === slot && i.id === id) || {}).v || "";
+function nameTag(l, big) {
+  const nc = l.namecolor === "rainbow" ? `class="rainbow"` : l.namecolor ? `style="color:${l.namecolor};font-weight:700"` : "";
+  return `<span style="font-size:${big ? 22 : 16}px">${esc(l.avatar)}</span><span class="n"><span ${nc}>${esc(l.name)}</span>${l.badge ? " " + esc(l.badge) : ""}${l.title ? ` <span class="tag">${esc(l.title)}</span>` : ""}</span>`;
+}
+$("#refill").onclick = () => tryIt(async () => { await post("refill"); toast("Refilled to 1,000 tokens.", "win"); });
+$("#who").onclick = () => go("shop");
+
+// ── bet box used by most games ───────────────────────────────────────────────
+function betBox(id = "bet") {
+  const v = localStorage.getItem("gz-bet") || "10";
+  return `<label>Bet</label><div class="row"><input id="${id}" type="number" min="1" value="${esc(v)}"><button data-b="half" style="flex:none">½</button><button data-b="dbl" style="flex:none">2×</button><button data-b="max" style="flex:none">Max</button></div>`;
+}
+function wireBet(root, id = "bet") {
+  const i = $("#" + id, root);
+  root.querySelectorAll("[data-b]").forEach(b => b.onclick = () => {
+    const n = Number(i.value) || 1;
+    i.value = b.dataset.b === "half" ? Math.max(1, Math.floor(n / 2)) : b.dataset.b === "dbl" ? Math.min(ME.bal, n * 2) : ME.bal;
+    try { localStorage.setItem("gz-bet", i.value); } catch {}
+  });
+  i.onchange = () => { try { localStorage.setItem("gz-bet", i.value); } catch {} };
+  return () => Math.floor(Number(i.value));
+}
+const resultLine = d => d.win > 0 ? `<span class="win">Won ${fmt(d.win)} (${d.mult}×)</span>` : `<span class="lose">Lost ${fmt(d.bet)}</span>`;
+
+// ── cards ────────────────────────────────────────────────────────────────────
+const SUIT = { s: "♠", h: "♥", d: "♦", c: "♣" };
+function cardHtml(c, sm) {
+  if (!c || c === "??") return `<div class="card back ${sm ? "sm" : ""}" style="--cb:${itemV("cardback", ME.eq.cardback) || "#b91c1c"}"></div>`;
+  const r = c[0] === "T" ? "10" : c[0], s = c[1];
+  return `<div class="card ${s === "h" || s === "d" ? "r" : ""} ${sm ? "sm" : ""}"><span>${r}</span><span class="s">${SUIT[s]}</span></div>`;
+}
+const hiloCard = c => cardHtml(({ 1: "A", 10: "T", 11: "J", 12: "Q", 13: "K" }[c.rank] || String(c.rank)) + ({ "♠": "s", "♥": "h", "♦": "d", "♣": "c" }[c.suit]));
+
+// ── navigation ───────────────────────────────────────────────────────────────
+const GAMES = [
+  ["h", "Live"], ["rocket", "🚀", "Rocket"], ["blackjack", "🃏", "Blackjack"], ["poker", "♠️", "Poker"],
+  ["h", "Originals"], ["plinko", "🔻", "Plinko"], ["mines", "💣", "Mines"], ["dice", "🎲", "Dice"], ["limbo", "📈", "Limbo"], ["towers", "🗼", "Towers"], ["hilo", "🔼", "Hi-Lo"], ["keno", "🔢", "Keno"], ["wheel", "🎡", "Wheel"], ["coinflip", "🪙", "Coin Flip"],
+  ["h", "Classics"], ["slots", "🎰", "Slots"], ["roulette", "🔴", "Roulette"],
+  ["h", "You"], ["shop", "🛍️", "Shop"], ["leaders", "🏆", "Leaderboard"],
+];
+function buildNav() {
+  $("#nav").innerHTML = GAMES.map(g => g[0] === "h" ? `<div class="h">${g[1]}</div>` : `<button data-v="${g[0]}"><span>${g[1]}</span>${g[2]}</button>`).join("");
+  $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => go(b.dataset.v));
+}
+function go(v) {
+  stopView(); stopView = () => {}; hidden = 0;
+  view = v; try { localStorage.setItem("gz-view", v); } catch {}
+  history.replaceState(null, "", "#" + v);
+  $("#nav").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  const m = $("#main"); m.innerHTML = "";
+  (VIEWS[v] || VIEWS.rocket)(m);
+  if (ME) setMe(ME);
+}
+const VIEWS = {};
+// Repeats fn every ms while the view is open
+function every(ms, fn) { let on = true; (async () => { while (on) { try { await fn(); } catch {} await sleep(ms); } })(); const prev = stopView; stopView = () => { on = false; prev(); }; }
+
+// ── Rocket ───────────────────────────────────────────────────────────────────
+VIEWS.rocket = m => {
+  m.innerHTML = `<div class="game"><div class="side">${betBox()}<label>Auto cash out at (optional)</label><input id="auto" type="number" step="0.01" min="1.01" placeholder="e.g. 2.00">
+    <div style="margin-top:12px"><button id="act" class="go" style="width:100%;padding:14px">Bet</button></div>
+    <div id="mine" class="note"></div><label>Emotes</label><div class="emotes" id="emo"></div>
+    <div class="note">The rocket's multiplier climbs until it blows up. Cash out before it does to win your bet times the multiplier.</div></div>
+    <div class="stage" style="padding:0;overflow:hidden"><div id="hist" style="padding:8px 10px;white-space:nowrap;overflow:hidden"></div><canvas id="cv" style="width:100%;height:360px;display:block"></canvas><div id="react" style="position:absolute;right:10px;top:44px;text-align:right"></div></div>
+    <div class="side"><b>Players this round</b><div id="plist" class="log" style="max-height:420px;margin-top:8px"></div></div></div>`;
+  const bet = wireBet(m), cv = $("#cv", m), ctx = cv.getContext("2d");
+  let st = null, off = 0, stars = Array.from({ length: 60 }, () => [Math.random(), Math.random(), Math.random() * 1.5 + .3]);
+  const myBet = () => st && st.bets.find(b => b.name === ME.name);
+  $("#emo", m).innerHTML = emoteButtons(); $("#emo", m).onclick = e => { const b = e.target.closest("[data-e]"); if (b) tryIt(() => post("rocket/emote", { id: b.dataset.e })); };
+  $("#act", m).onclick = () => tryIt(async () => {
+    const b = myBet();
+    if (st.phase === "fly" && b && !b.out) { const d = await post("rocket/cashout"); toast(`Cashed out at ${d.mult}× for ${fmt(d.win)}!`, "win"); }
+    else { await post("rocket/bet", { bet: bet(), auto: Number($("#auto", m).value) || 0 }); }
+    await poll();
+  });
+  async function poll() {
+    st = await pub("rocket"); off = st.now - Date.now();
+    $("#hist", m).innerHTML = st.history.map(x => `<span class="pill ${x >= 2 ? "hi" : "lo"}">${x.toFixed(2)}×</span>`).join("");
+    $("#plist", m).innerHTML = st.bets.length ? st.bets.map(b => `<div style="display:flex;justify-content:space-between;gap:6px;padding:3px 0"><span>${nameTag(b)}</span><span class="${b.out ? "win" : st.phase === "crash" ? "lose" : ""}">${fmt(b.amount)}${b.out ? " @" + b.out + "× +" + fmt(b.win) : ""}</span></div>`).join("") : `<span class="dim">No bets yet.</span>`;
+    $("#react", m).innerHTML = st.reactions.slice(-6).map(r => `<div style="font-size:15px">${esc(r.avatar)} ${esc(r.name)} <span style="font-size:22px;font-weight:800">${esc(r.e)}</span></div>`).join("");
+    const b = myBet(), a = $("#act", m);
+    if (st.phase === "fly" && b && !b.out) { a.className = "bad"; a.textContent = "Cash out"; a.disabled = false; }
+    else if (st.phase === "wait" && !b) { a.className = "go"; a.textContent = "Bet"; a.disabled = false; }
+    else { a.className = "go"; a.disabled = true; a.textContent = b ? (b.out ? "Cashed out" : "Bet placed") : "Wait for next round"; }
+    $("#mine", m).innerHTML = b ? (b.out ? `<span class="win">You cashed out at ${b.out}× (+${fmt(b.win)})</span>` : st.phase === "crash" ? `<span class="lose">You lost ${fmt(b.amount)}</span>` : `Your bet: ${fmt(b.amount)}`) : "";
+  }
+  every(400, poll);
+  const skin = () => (itemV("rocket", ME.eq.rocket) || "#e5e7eb|#f97316").split("|");
+  let raf; const draw = () => {
+    raf = requestAnimationFrame(draw);
+    const W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== W * devicePixelRatio) { cv.width = W * devicePixelRatio; cv.height = H * devicePixelRatio; }
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    ctx.fillStyle = "#070a14"; ctx.fillRect(0, 0, W, H);
+    if (!st) return;
+    const now = Date.now() + off;
+    let t = st.phase === "wait" ? 0 : now - st.startAt, mult = Math.max(1, Math.exp(st.grow * t / 1000));
+    if (st.phase === "crash") { mult = st.point; t = Math.log(st.point) / st.grow * 1000; }
+    const tMax = Math.max(10000, t * 1.15), mMax = Math.max(2, mult * 1.2);
+    const X = tt => 40 + tt / tMax * (W - 70), Y = mm => H - 30 - (mm - 1) / (mMax - 1) * (H - 70);
+    for (const s of stars) { ctx.fillStyle = "#ffffff55"; ctx.fillRect(((s[0] * W - t / 40 * s[2]) % W + W) % W, s[1] * H, s[2], s[2]); }
+    ctx.strokeStyle = "#ffffff14"; ctx.fillStyle = "#8b97b3"; ctx.font = "11px system-ui";
+    for (let k = 1; k <= 4; k++) { const mm = 1 + (mMax - 1) * k / 4, y = Y(mm); ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(W, y); ctx.stroke(); ctx.fillText(mm.toFixed(1) + "×", 4, y + 4); }
+    if (st.phase !== "wait") {
+      const [body, flame] = skin();
+      ctx.beginPath(); ctx.moveTo(X(0), Y(1));
+      for (let k = 1; k <= 60; k++) { const tt = t * k / 60; ctx.lineTo(X(tt), Y(Math.exp(st.grow * tt / 1000))); }
+      ctx.lineWidth = 4; ctx.strokeStyle = st.phase === "crash" ? "#ef4444" : body === "rainbow" ? `hsl(${now / 10 % 360},90%,60%)` : flame; ctx.stroke();
+      const x = X(t), y = Y(mult), x2 = X(t * .97), y2 = Y(Math.exp(st.grow * t * .97 / 1000)), ang = Math.atan2(y - y2, x - x2);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      if (st.phase === "crash") { ctx.font = "40px system-ui"; ctx.rotate(-ang); ctx.fillText("💥", -20, 14); }
+      else {
+        ctx.fillStyle = flame; ctx.beginPath(); ctx.moveTo(-18, -5); ctx.lineTo(-30 - Math.random() * 10, 0); ctx.lineTo(-18, 5); ctx.fill();
+        ctx.fillStyle = body === "rainbow" ? `hsl(${now / 10 % 360},90%,60%)` : body; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(4, -7); ctx.lineTo(-18, -7); ctx.lineTo(-18, 7); ctx.lineTo(4, 7); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#7dd3fc"; ctx.beginPath(); ctx.arc(2, 0, 3, 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.textAlign = "center"; ctx.font = "800 52px system-ui";
+    if (st.phase === "wait") { ctx.fillStyle = "#e8ecf5"; ctx.font = "800 30px system-ui"; ctx.fillText("Next round in " + Math.max(0, (st.startAt - now) / 1000).toFixed(1) + "s", W / 2, H / 2); }
+    else { ctx.fillStyle = st.phase === "crash" ? "#ef4444" : "#fff"; ctx.fillText(mult.toFixed(2) + "×", W / 2, H / 2 - 10); if (st.phase === "crash") { ctx.font = "700 18px system-ui"; ctx.fillText("Blew up!", W / 2, H / 2 + 20); } }
+    ctx.textAlign = "left";
+  };
+  draw(); const prev = stopView; stopView = () => { cancelAnimationFrame(raf); prev(); };
+};
+function emoteButtons() {
+  return SHOP.filter(i => i.slot === "emote" && (i.price === 0 || ME.inv.includes("emote:" + i.id))).map(i => `<button data-e="${i.id}" title="${esc(i.name)}">${esc(i.v)}</button>`).join("");
+}
+
+// ── Dice ─────────────────────────────────────────────────────────────────────
+VIEWS.dice = m => {
+  m.innerHTML = `<div class="game"><div class="side">${betBox()}<label>Roll <b id="ov">under</b> <b id="tv">50</b></label><input id="tg" type="range" min="2" max="98" value="50">
+  <div class="row" style="margin-top:8px"><button id="flip">Switch to over</button></div>
+  <div class="row note" style="margin-top:10px"><div>Win chance<br><b id="ch" style="color:#fff">50%</b></div><div>Pays<br><b id="py" style="color:#fff">1.98×</b></div></div>
+  <button id="go" class="go" style="width:100%;margin-top:12px;padding:14px">Roll</button></div>
+  <div class="stage"><div style="margin:60px 10px 0;position:relative;height:14px;border-radius:7px;background:#ef4444" id="bar"><div id="gr" style="position:absolute;top:0;bottom:0;background:#22c55e;border-radius:7px"></div><div id="mk" style="position:absolute;top:-34px;transform:translateX(-50%);font-weight:800;font-size:18px;transition:left .3s"></div></div>
+  <div class="row dim" style="margin:6px 10px;justify-content:space-between;display:flex"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+  <div class="big" id="res" style="margin-top:50px">-</div><div id="msg" style="text-align:center;margin-top:8px"></div><div id="past" style="text-align:center;margin-top:20px"></div></div></div>`;
+  const bet = wireBet(m); let over = false;
+  const upd = () => { const t = +$("#tg", m).value, c = over ? 100 - t : t; $("#tv", m).textContent = t; $("#ov", m).textContent = over ? "over" : "under"; $("#ch", m).textContent = c + "%"; $("#py", m).textContent = (99 / c).toFixed(4).replace(/0+$/, "").replace(/\.$/, "") + "×";
+    const gr = $("#gr", m); gr.style.left = over ? t + "%" : "0"; gr.style.right = over ? "0" : (100 - t) + "%"; };
+  $("#tg", m).oninput = upd; $("#flip", m).onclick = () => { over = !over; $("#flip", m).textContent = over ? "Switch to under" : "Switch to over"; upd(); }; upd();
+  $("#go", m).onclick = () => tryIt(async () => { const d = await post("dice", { bet: bet(), target: +$("#tg", m).value, over });
+    $("#res", m).textContent = d.roll.toFixed(2); $("#res", m).className = "big " + (d.win ? "win" : "lose"); $("#mk", m).style.left = d.roll + "%"; $("#mk", m).textContent = "▼";
+    $("#msg", m).innerHTML = resultLine(d); $("#past", m).insertAdjacentHTML("afterbegin", `<span class="pill ${d.win ? "hi" : "lo"}">${d.roll.toFixed(2)}</span>`); });
+};
+
+// ── Limbo ────────────────────────────────────────────────────────────────────
+VIEWS.limbo = m => {
+  m.innerHTML = `<div class="game"><div class="side">${betBox()}<label>Target multiplier</label><input id="tg" type="number" step="0.01" min="1.01" value="2">
+  <div class="note">Win chance: <b id="ch" style="color:#fff"></b></div><button id="go" class="go" style="width:100%;margin-top:12px;padding:14px">Play</button></div>
+  <div class="stage"><div class="big" id="res" style="font-size:80px;margin-top:90px">1.00×</div><div id="msg" style="text-align:center"></div><div id="past" style="text-align:center;margin-top:30px"></div></div></div>`;
+  const bet = wireBet(m), upd = () => $("#ch", m).textContent = (99 / Math.max(1.01, +$("#tg", m).value || 2)).toFixed(4).replace(/0+$/, "") + "%";
+  $("#tg", m).oninput = upd; upd();
+  $("#go", m).onclick = () => tryIt(async () => { const tg = +$("#tg", m).value; const d = await post("limbo", { bet: bet(), target: tg }); const el = $("#res", m);
+    const t0 = performance.now(); el.className = "big"; await new Promise(r => { const f = () => { const k = Math.min(1, (performance.now() - t0) / 500); el.textContent = (1 + (d.result - 1) * k * k).toFixed(2) + "×"; k < 1 ? requestAnimationFrame(f) : r(); }; f(); });
+    el.className = "big " + (d.win ? "win" : "lose"); $("#msg", m).innerHTML = resultLine(d); $("#past", m).insertAdjacentHTML("afterbegin", `<span class="pill ${d.win ? "hi" : "lo"}">${d.result.toFixed(2)}×</span>`); });
+};
+
+// ── Coin flip ────────────────────────────────────────────────────────────────
+VIEWS.coinflip = m => {
+  m.innerHTML = `<div class="game"><div class="side">${betBox()}<label>Pick a side (pays 1.98×)</label><div class="row"><button id="hd" class="sel">Heads</button><button id="tl">Tails</button></div>
+  <button id="go" class="go" style="width:100%;margin-top:12px;padding:14px">Flip</button></div>
+  <div class="stage"><div id="coin" style="width:160px;height:160px;border-radius:50%;margin:70px auto 20px;background:radial-gradient(circle at 35% 35%,#fde68a,#ca8a04);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;color:#713f12;transition:transform .6s">H</div><div id="msg" style="text-align:center"></div><div id="past" style="text-align:center;margin-top:20px"></div></div></div>`;
+  const bet = wireBet(m); let side = "heads", spins = 0;
+  $("#hd", m).onclick = () => { side = "heads"; $("#hd", m).classList.add("sel"); $("#tl", m).classList.remove("sel"); };
+  $("#tl", m).onclick = () => { side = "tails"; $("#tl", m).classList.add("sel"); $("#hd", m).classList.remove("sel"); };
+  $("#go", m).onclick = () => tryIt(async () => { const d = await post("coinflip", { bet: bet(), side }); const c = $("#coin", m);
+    spins += 5; c.style.transform = `rotateY(${spins * 360}deg)`; await sleep(600); c.textContent = d.result === "heads" ? "H" : "T";
+    $("#msg", m).innerHTML = resultLine(d); $("#past", m).insertAdjacentHTML("afterbegin", `<span class="pill ${d.win ? "hi" : "lo"}">${d.result[0].toUpperCase()}</span>`); });
+};
+
+// ── Plinko ───────────────────────────────────────────────────────────────────
+VIEWS.plinko = m => {
+  m.innerHTML = `<div class="game"><div class="side">${betBox()}<label>Risk</label><select id="rk"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select>
+  <label>Rows</label><select id="rw"><option>8</option><option>12</option><option selected>16</option></select><button id="go" class="go" style="width:100%;margin-top:12px;padding:14px">Drop ball</button><div id="msg" class="note"></div></div>
+  <div class="stage" style="padding:6px"><canvas id="cv" style="width:100%;height:520px;display:block"></canvas></div></div>`;
+  const bet = wireBet(m), cv = $("#cv", m), ctx = cv.getContext("2d"); let T = null; const balls = [];
+  pub("plinko-tables").then(t => T = t);
+  const rows = () => +$("#rw", m).value, risk = () => $("#rk", m).value;
+  const colr = (x, max) => { const k = Math.min(1, Math.log(Math.max(x, .2) / .2) / Math.log(max / .2)); return `hsl(${50 - k * 50},90%,${50 + (1 - k) * 5}%)`; };
+  let flash = {};
+  $("#go", m).onclick = () => tryIt(async () => { const b = bet(); const d = await post("plinko", { bet: b, rows: rows(), risk: risk() }); hidden += d.win; setMe(ME);
+    balls.push({ d, t0: performance.now(), rows: rows() }); });
+  let raf; const draw = () => {
+    raf = requestAnimationFrame(draw);
+    const W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== W * devicePixelRatio) { cv.width = W * devicePixelRatio; cv.height = H * devicePixelRatio; }
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (!T) return;
+    const R = rows(), tab = T[R][risk()], gap = Math.min((W - 20) / (R + 2), (H - 70) / (R + 1)), top = 30, cx = W / 2;
+    const peg = (r, k) => [cx + (k - r / 2) * gap, top + r * gap];
+    ctx.fillStyle = "#cbd5e1"; for (let r = 2; r < R + 2; r++) for (let k = 0; k <= r; k++) { const [x, y] = peg(r, k); ctx.beginPath(); ctx.arc(x, y - 2 * gap, Math.max(2, gap / 9), 0, 7); ctx.fill(); }
+    const by = top + R * gap + 8, max = Math.max(...tab);
+    ctx.font = `700 ${Math.max(9, Math.min(13, gap / 3))}px system-ui`; ctx.textAlign = "center";
+    tab.forEach((x, k) => { const bx = cx + (k - R / 2) * gap; const fl = flash[k] && performance.now() - flash[k] < 300; ctx.fillStyle = colr(x, max); ctx.fillRect(bx - gap / 2 + 2, by + (fl ? 6 : 0), gap - 4, 26); ctx.fillStyle = "#111"; ctx.fillText(x >= 100 ? Math.round(x) : x, bx, by + 18 + (fl ? 6 : 0)); });
+    const now = performance.now(), STEP = 180;
+    for (let i = balls.length - 1; i >= 0; i--) {
+      const b = balls[i]; if (b.rows !== R) { balls.splice(i, 1); hidden -= b.d.win; setMe(ME); continue; }
+      const e = (now - b.t0) / STEP, r = Math.floor(e), f = e - r;
+      let pos = 0; for (let k = 0; k < Math.min(r, R); k++) pos += b.d.path[k];
+      if (r >= R) { balls.splice(i, 1); hidden -= b.d.win; setMe(ME); flash[b.d.slot] = now; $("#msg", m).innerHTML = resultLine(b.d); continue; }
+      const nx = pos + b.d.path[r], x0 = cx + (pos - r / 2) * gap, x1 = cx + (nx - (r + 1) / 2) * gap, y0 = top + (r) * gap - gap / 2, y1 = y0 + gap;
+      const x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f - Math.sin(f * Math.PI) * gap * .35;
+      ctx.fillStyle = "#f43f5e"; ctx.beginPath(); ctx.arc(x, y, Math.max(4, gap / 4.5), 0, 7); ctx.fill();
+    }
+  };
+  draw(); const prev = stopView; stopView = () => { cancelAnimationFrame(raf); prev(); };
+};
+
+// A Mines, Towers or Hi-Lo game in progress elsewhere blocks starting another
+function otherStep(m, d, name) {
+  if (!d.game || d.game.game === name) return;
+  const v = { Mines: "mines", Towers: "towers", "Hi-Lo": "hilo" }[d.game.game];
+  const n = h(`<div class="note" style="color:#facc15">You have a ${esc(d.game.game)} game going. <a href="#${v}">Finish it</a> before starting another.</div>`);
+  n.querySelector("a").onclick = e => { e.preventDefault(); go(v); };
+  $(".side", m).appendChild(n);
+}
+// ── Mines ────────────────────────────────────────────────────────────────────
+VIEWS.mines = m => {
+  m.innerHTML = `<div class="game"><div class="side">${betBox()}<label>Mines</label><select id="mn">${Array.from({ length: 24 }, (_, i) => `<option ${i + 1 === 3 ? "selected" : ""}>${i + 1}</option>`).join("")}</select>
+  <button id="go" class="go" style="width:100%;margin-top:12px;padding:14px">Start</button><div id="info" class="note"></div></div>
+  <div class="stage"><div class="grid" id="bd" style="grid-template-columns:repeat(5,1fr);max-width:460px;margin:0 auto"></div><div id="msg" style="text-align:center;margin-top:14px"></div></div></div>`;
+  const bet = wireBet(m); let g = null;
+  const board = (over) => { $("#bd", m).innerHTML = Array.from({ length: 25 }, (_, i) => {
+      const picked = over ? over.picked.includes(i) : g && g.picked.includes(i), bomb = over && over.bombs.includes(i);
+      const cls = bomb ? "bomb" + (over.boom === i ? "" : " ghost") : picked ? "gem" : over ? "gem ghost" : "";
+      return `<button class="tile ${cls}" data-t="${i}" ${!g || picked || over ? "disabled" : ""}>${bomb ? "💣" : picked || over ? "💎" : ""}</button>`; }).join(""); };
+  const side = () => { const b = $("#go", m);
+    if (g) { b.className = "bad"; b.textContent = g.picked.length ? `Cash out ${fmt(g.bet * g.mult)}` : "Pick a tile"; b.disabled = !g.picked.length; $("#info", m).innerHTML = `Multiplier: <b style="color:#fff">${g.mult}×</b>`; }
+    else { b.className = "go"; b.textContent = "Start"; b.disabled = false; } };
+  const end = d => { g = null; board(d); side(); $("#msg", m).innerHTML = resultLine(d); };
+  $("#bd", m).onclick = e => { const t = e.target.closest("[data-t]"); if (!t || t.disabled) return; tryIt(async () => { const d = await post("mines/pick", { tile: +t.dataset.t }); if (d.over) end(d); else { g = d.game; board(); side(); } }); };
+  $("#go", m).onclick = () => tryIt(async () => { if (g) return end(await post("mines/cashout")); const d = await post("mines/start", { bet: bet(), mines: +$("#mn", m).value }); g = d.game; $("#msg", m).innerHTML = ""; board(); side(); });
+  get("step").then(d => { otherStep(m, d, "Mines"); if (d.game && d.game.game === "Mines") g = d.game; board(); side(); });
+};
+
+// ── Towers ───────────────────────────────────────────────────────────────────
+VIEWS.towers = m => {
+  const L = { easy: 4, medium: 3, hard: 2, expert: 3, master: 4 };
+  m.innerHTML = `<div class="game"><div class="side">${betBox()}<label>Difficulty</label><select id="lv">${Object.keys(L).map(k => `<option ${k === "medium" ? "selected" : ""}>${k}</option>`).join("")}</select>
+  <button id="go" class="go" style="width:100%;margin-top:12px;padding:14px">Start</button><div id="info" class="note">Climb 8 floors. Each floor, pick a safe tile.</div></div>
+  <div class="stage"><div id="bd" style="max-width:420px;margin:0 auto;display:flex;flex-direction:column-reverse;gap:6px"></div><div id="msg" style="text-align:center;margin-top:14px"></div></div></div>`;
+  const bet = wireBet(m); let g = null;
+  const board = over => { const lv = g ? g.level : over ? over.level || $("#lv", m).value : $("#lv", m).value, n = L[lv];
+    $("#bd", m).innerHTML = Array.from({ length: 8 }, (_, f) => `<div class="grid" style="grid-template-columns:repeat(${n},1fr)">${Array.from({ length: n }, (_, i) => {
+      const pick = (g ? g.picks : over ? over.picks : [])[f] === i, safe = over && over.safe[f].includes(i), boom = over && over.boom === i && f === over.picks.length;
+      const on = g && f === g.floor;
+      return `<button class="tile ${boom ? "bomb" : pick ? "gem" : safe ? "gem ghost" : ""}" style="aspect-ratio:auto;height:44px;font-size:20px;${on ? "outline:2px solid #22c55e" : ""}" data-t="${i}" ${on ? "" : "disabled"}>${boom ? "💀" : pick || safe ? "⭐" : ""}</button>`; }).join("")}</div>`).join(""); };
+  const side = () => { const b = $("#go", m);
+    if (g) { b.className = "bad"; b.textContent = g.floor ? `Cash out ${fmt(g.bet * g.mult)}` : "Pick a tile"; b.disabled = !g.floor; $("#info", m).innerHTML = `Floor ${g.floor}/8 · <b style="color:#fff">${g.mult}×</b>`; }
+    else { b.className = "go"; b.textContent = "Start"; b.disabled = false; } };
+  const end = d => { const lv = g && g.level; g = null; d.level = lv; board(d); side(); $("#msg", m).innerHTML = resultLine(d); };
+  $("#lv", m).onchange = () => !g && board();
+  $("#bd", m).onclick = e => { const t = e.target.closest("[data-t]"); if (!t || t.disabled) return; tryIt(async () => { const d = await post("towers/pick", { tile: +t.dataset.t }); if (d.over) end(d); else { g = d.game; board(); side(); } }); };
+  $("#go", m).onclick = () => tryIt(async () => { if (g) return end(await post("towers/cashout")); const d = await post("towers/start", { bet: bet(), level: $("#lv", m).value }); g = d.game; $("#msg", m).innerHTML = ""; board(); side(); });
+  get("step").then(d => { otherStep(m, d, "Towers"); if (d.game && d.game.game === "Towers") g = d.game; board(); side(); });
+};
+
+// ── Hi-Lo ────────────────────────────────────────────────────────────────────
+VIEWS.hilo = m => {
+  m.innerHTML = `<div class="game"><div class="side">${betBox()}<button id="go" class="go" style="width:100%;margin-top:12px;padding:14px">Start</button><div id="info" class="note">Guess if the next card is higher or lower. Ties count as right. Aces are low.</div></div>
+  <div class="stage" style="text-align:center"><div id="cd" style="margin-top:40px;transform:scale(1.8);transform-origin:top center;height:150px"></div>
+  <div class="row" style="max-width:420px;margin:0 auto"><button id="hi" disabled>Higher <span id="ph"></span></button><button id="sk" disabled>Skip</button><button id="lo" disabled>Lower <span id="pl"></span></button></div>
+  <div id="msg" style="margin-top:14px"></div><div id="hist" style="margin-top:14px"></div></div></div>`;
+  const bet = wireBet(m); let g = null;
+  const draw = (card, over) => { $("#cd", m).innerHTML = card ? hiloCard(card) : ""; const r = card && card.rank;
+    ["#hi", "#lo", "#sk"].forEach(s => $(s, m).disabled = !g);
+    if (g) { $("#hi", m).disabled = r === 13; $("#lo", m).disabled = r === 1; $("#ph", m).textContent = r < 13 ? (0.99 / ((14 - r) / 13)).toFixed(2) + "×" : ""; $("#pl", m).textContent = r > 1 ? (0.99 / (r / 13)).toFixed(2) + "×" : ""; }
+    const b = $("#go", m); if (g) { b.className = "bad"; b.textContent = g.mult > 1 ? `Cash out ${fmt(g.bet * g.mult)} (${g.mult}×)` : "Make a guess"; b.disabled = g.mult <= 1; } else { b.className = "go"; b.textContent = "Start"; b.disabled = false; }
+    const hist = (g || over || {}).history || []; $("#hist", m).innerHTML = hist.slice(-10).map(x => `<span class="pill ${x.guess === "skip" ? "" : x.ok ? "hi" : "lo"}">${x.guess}</span>`).join(""); };
+  const guess = gu => tryIt(async () => { const d = await post("hilo/guess", { guess: gu }); if (d.over) { g = null; draw(d.card, d); $("#msg", m).innerHTML = resultLine(d); } else { g = d.game; draw(g.card); } });
+  $("#hi", m).onclick = () => guess("higher"); $("#lo", m).onclick = () => guess("lower"); $("#sk", m).onclick = () => guess("skip");
+  $("#go", m).onclick = () => tryIt(async () => { if (g) { const d = await post("hilo/cashout"); g = null; draw(d.card, d); $("#msg", m).innerHTML = resultLine(d); return; } const d = await post("hilo/start", { bet: bet() }); g = d.game; $("#msg", m).innerHTML = ""; draw(g.card); });
+  get("step").then(d => { otherStep(m, d, "Hi-Lo"); if (d.game && d.game.game === "Hi-Lo") g = d.game; draw(g && g.card); });
+};
+
+// ── Keno ─────────────────────────────────────────────────────────────────────
+VIEWS.keno = m => {
+  m.innerHTML = `<div class="game"><div class="side">${betBox()}<div class="row" style="margin-top:10px"><button id="rnd">Random 10</button><button id="clr">Clear</button></div>
+  <button id="go" class="go" style="width:100%;margin-top:12px;padding:14px">Play</button><div id="pays" class="note"></div></div>
+  <div class="stage"><div class="grid" id="bd" style="grid-template-columns:repeat(8,1fr);max-width:520px;margin:0 auto"></div><div id="msg" style="text-align:center;margin-top:14px"></div></div></div>`;
+  const bet = wireBet(m); let picks = [], drawn = [], K = null;
+  pub("keno-table").then(k => { K = k; paint(); });
+  const paint = () => { $("#bd", m).innerHTML = Array.from({ length: 40 }, (_, i) => { const n = i + 1, p = picks.includes(n), d = drawn.includes(n);
+      return `<button class="tile ${p && d ? "gem" : d ? "bomb ghost" : ""}" style="font-size:16px;font-weight:800;${p ? "outline:2px solid #facc15" : ""}" data-n="${n}">${p && d ? "💎" : n}</button>`; }).join("");
+    $("#pays", m).innerHTML = K && picks.length ? "Hits → pays<br>" + K[picks.length].map((x, h) => x ? `${h}: <b style="color:#fff">${x}×</b>` : "").filter(Boolean).join(" · ") : "Pick 1 to 10 numbers."; };
+  $("#bd", m).onclick = e => { const t = e.target.closest("[data-n]"); if (!t) return; const n = +t.dataset.n; drawn = []; picks = picks.includes(n) ? picks.filter(x => x !== n) : picks.length < 10 ? [...picks, n] : picks; paint(); };
+  $("#rnd", m).onclick = () => { const a = Array.from({ length: 40 }, (_, i) => i + 1).sort(() => Math.random() - .5); picks = a.slice(0, 10); drawn = []; paint(); };
+  $("#clr", m).onclick = () => { picks = []; drawn = []; paint(); };
+  $("#go", m).onclick = () => tryIt(async () => { const d = await post("keno", { bet: bet(), picks }); hidden += d.win; drawn = [];
+    for (const n of d.drawn) { drawn.push(n); paint(); await sleep(90); } hidden -= d.win; setMe(ME); $("#msg", m).innerHTML = `${d.hits} hits · ` + resultLine(d); });
+  paint();
+};
+
+// ── Wheel ────────────────────────────────────────────────────────────────────
+VIEWS.wheel = m => {
+  m.innerHTML = `<div class="game"><div class="side">${betBox()}<label>Risk</label><select id="rk"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select>
+  <button id="go" class="go" style="width:100%;margin-top:12px;padding:14px">Spin</button><div id="leg" class="note"></div></div>
+  <div class="stage" style="text-align:center"><div style="position:relative;width:340px;max-width:100%;margin:10px auto"><canvas id="cv" width="680" height="680" style="width:100%;transition:transform 3s cubic-bezier(.15,.8,.2,1)"></canvas><div style="position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-size:28px">▼</div></div><div id="msg"></div></div></div>`;
+  const bet = wireBet(m), cv = $("#cv", m), ctx = cv.getContext("2d"); let W = null, rot = 0;
+  const col = x => x === 0 ? "#334155" : x < 1.5 ? "#64748b" : x < 2 ? "#22c55e" : x < 3 ? "#eab308" : x < 5 ? "#a855f7" : "#ef4444";
+  const paint = () => { if (!W) return; const w = W[$("#rk", m).value], n = w.length; ctx.clearRect(0, 0, 680, 680);
+    w.forEach((x, i) => { ctx.beginPath(); ctx.moveTo(340, 340); ctx.arc(340, 340, 330, (i / n) * 2 * Math.PI - Math.PI / 2 - Math.PI / n, ((i + 1) / n) * 2 * Math.PI - Math.PI / 2 - Math.PI / n); ctx.fillStyle = col(x); ctx.fill(); ctx.strokeStyle = "#0b0f1a"; ctx.lineWidth = 3; ctx.stroke(); });
+    ctx.beginPath(); ctx.arc(340, 340, 200, 0, 7); ctx.fillStyle = "#131a2b"; ctx.fill();
+    const u = [...new Set(w)].sort((a, b) => a - b); $("#leg", m).innerHTML = u.map(x => `<span class="pill" style="background:${col(x)};color:#fff">${x}× · ${w.filter(y => y === x).length}/${n}</span>`).join(""); };
+  pub("wheels").then(w => { W = w; paint(); }); $("#rk", m).onchange = paint;
+  $("#go", m).onclick = () => tryIt(async () => { $("#go", m).disabled = true; const d = await post("wheel", { bet: bet(), risk: $("#rk", m).value }).finally(() => setTimeout(() => $("#go", m) && ($("#go", m).disabled = false), 3000));
+    hidden += d.win; setMe(ME); const n = d.wheel.length; rot = rot - (rot % 360) + 360 * 5 - d.seg * 360 / n; cv.style.transform = `rotate(${rot}deg)`;
+    await sleep(3000); hidden -= d.win; setMe(ME); $("#msg", m).innerHTML = resultLine(d); });
+};
+
+// ── Slots ────────────────────────────────────────────────────────────────────
+VIEWS.slots = m => {
+  const SYM = ["🍒", "🍋", "🍊", "🍇", "🔔", "⭐", "💎", "7️⃣"];
+  m.innerHTML = `<div class="game"><div class="side">${betBox()}<button id="go" class="go" style="width:100%;margin-top:12px;padding:14px">Spin</button><div id="pt" class="note"></div></div>
+  <div class="stage" style="text-align:center"><div style="display:inline-flex;gap:10px;margin-top:60px;background:#0d1324;padding:16px;border-radius:16px;border:4px solid #ca8a04">${[0, 1, 2].map(i => `<div id="r${i}" style="width:110px;height:120px;background:#fff;border-radius:10px;font-size:70px;display:flex;align-items:center;justify-content:center">7️⃣</div>`).join("")}</div>
+  <div id="msg" style="margin-top:20px;font-size:18px"></div></div></div>`;
+  const bet = wireBet(m);
+  pub("slots-table").then(t => $("#pt", m).innerHTML = "Three of a kind:<br>" + Object.entries(t.pay).map(([s, x]) => `${s}${s}${s} <b style="color:#fff">${x}×</b>`).join("<br>") + `<br>🍒🍒 first two: <b style="color:#fff">${t.two}×</b><br>🍒 first: <b style="color:#fff">${t.one}×</b>`);
+  $("#go", m).onclick = () => tryIt(async () => { $("#go", m).disabled = true; try { const d = await post("slots", { bet: bet() }); hidden += d.win; setMe(ME);
+    for (let i = 0; i < 3; i++) { const el = $("#r" + i, m), stop = performance.now() + 500 + i * 350; while (performance.now() < stop) { el.textContent = SYM[Math.floor(Math.random() * SYM.length)]; await sleep(60); } el.textContent = d.reels[i]; }
+    hidden -= d.win; setMe(ME); $("#msg", m).innerHTML = resultLine(d); } finally { $("#go", m).disabled = false; } });
+};
+
+// ── Roulette ─────────────────────────────────────────────────────────────────
+VIEWS.roulette = m => {
+  const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+  const ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+  const cell = (type, value, label, bg, span = "") => `<div class="rbet" data-ty="${type}" data-v="${value}" style="background:${bg};${span}">${label}</div>`;
+  let nums = cell("number", 0, "0", "#15803d", "grid-row:1/4");
+  for (let c = 1; c <= 12; c++) for (let r = 3; r >= 1; r--) { const n = (c - 1) * 3 + r; nums += cell("number", n, n, REDS.has(n) ? "#b91c1c" : "#1f2937", `grid-column:${c + 1};grid-row:${4 - r}`); }
+  for (let r = 3; r >= 1; r--) nums += cell("column", r, "2:1", "#14532d", `grid-column:14;grid-row:${4 - r}`);
+  m.innerHTML = `<div class="game"><div class="side"><label>Chip value</label><input id="chip" type="number" min="1" value="${esc(localStorage.getItem("gz-bet") || 10)}">
+  <div class="note">Click the table to place chips. Total bet: <b id="tot" style="color:#fff">0</b></div><div class="row" style="margin-top:10px"><button id="clr">Clear</button><button id="redo">Re-bet</button></div>
+  <button id="go" class="go" style="width:100%;margin-top:12px;padding:14px">Spin</button></div>
+  <div class="stage"><div style="text-align:center"><div style="font-size:22px;margin-bottom:-8px;position:relative;z-index:1">▼</div><canvas id="wh" width="440" height="440" style="width:220px;transition:transform 3.5s cubic-bezier(.15,.8,.2,1)"></canvas><div class="big" id="res">-</div><div id="msg"></div></div>
+  <div style="display:grid;grid-template-columns:repeat(14,1fr);margin-top:14px;font-size:13px" id="tb">${nums}
+  ${[1, 2, 3].map(d => cell("dozen", d, ["1st 12", "2nd 12", "3rd 12"][d - 1], "#14532d", `grid-column:${(d - 1) * 4 + 2}/span 4;grid-row:4`)).join("")}
+  ${cell("low", 0, "1-18", "#14532d", "grid-column:2/span 2;grid-row:5")}${cell("even", 0, "Even", "#14532d", "grid-column:4/span 2;grid-row:5")}${cell("red", 0, "Red", "#b91c1c", "grid-column:6/span 2;grid-row:5")}${cell("black", 0, "Black", "#1f2937", "grid-column:8/span 2;grid-row:5")}${cell("odd", 0, "Odd", "#14532d", "grid-column:10/span 2;grid-row:5")}${cell("high", 0, "19-36", "#14532d", "grid-column:12/span 2;grid-row:5")}
+  </div><div id="past" style="margin-top:12px"></div></div></div>`;
+  const wh = $("#wh", m), wc = wh.getContext("2d"); let rot = 0, bets = {}, last = {};
+  ORDER.forEach((n, i) => { const a0 = i / 37 * 2 * Math.PI - Math.PI / 2 - Math.PI / 37, a1 = a0 + 2 * Math.PI / 37; wc.beginPath(); wc.moveTo(220, 220); wc.arc(220, 220, 215, a0, a1); wc.fillStyle = n === 0 ? "#15803d" : REDS.has(n) ? "#b91c1c" : "#111827"; wc.fill();
+    wc.save(); wc.translate(220, 220); wc.rotate((a0 + a1) / 2 + Math.PI / 2); wc.fillStyle = "#fff"; wc.font = "700 18px system-ui"; wc.textAlign = "center"; wc.fillText(n, 0, -185); wc.restore(); });
+  wc.beginPath(); wc.arc(220, 220, 150, 0, 7); wc.fillStyle = "#3b2410"; wc.fill();
+  const paint = () => { m.querySelectorAll(".rbet").forEach(el => { const k = el.dataset.ty + ":" + el.dataset.v; const old = $(".chipon", el); if (old) old.remove(); if (bets[k]) el.insertAdjacentHTML("beforeend", `<span class="chipon">${fmt(bets[k])}</span>`); });
+    $("#tot", m).textContent = fmt(Object.values(bets).reduce((a, b) => a + b, 0)); };
+  $("#tb", m).onclick = e => { const el = e.target.closest(".rbet"); if (!el) return; const k = el.dataset.ty + ":" + el.dataset.v; bets[k] = (bets[k] || 0) + Math.max(1, Math.floor(+$("#chip", m).value || 1)); paint(); };
+  $("#tb", m).oncontextmenu = e => { const el = e.target.closest(".rbet"); if (!el) return; e.preventDefault(); delete bets[el.dataset.ty + ":" + el.dataset.v]; paint(); };
+  $("#clr", m).onclick = () => { bets = {}; paint(); }; $("#redo", m).onclick = () => { bets = Object.assign({}, last); paint(); };
+  $("#go", m).onclick = () => tryIt(async () => { const list = Object.entries(bets).map(([k, a]) => { const [type, value] = k.split(":"); return { type, value: +value, amount: a }; });
+    $("#go", m).disabled = true; try { const d = await post("roulette", { bets: list }); hidden += d.win; setMe(ME); last = bets;
+      const i = ORDER.indexOf(d.number); rot = rot - (rot % 360) + 360 * 6 - i * 360 / 37; wh.style.transform = `rotate(${rot}deg)`; await sleep(3500);
+      hidden -= d.win; setMe(ME); $("#res", m).textContent = d.number; $("#res", m).style.color = d.color === "red" ? "#ef4444" : d.color === "green" ? "#22c55e" : "#fff";
+      $("#msg", m).innerHTML = d.win ? `<span class="win">Won ${fmt(d.win)}</span>` : `<span class="lose">Lost ${fmt(d.bet)}</span>`; bets = {}; paint();
+      $("#past", m).insertAdjacentHTML("afterbegin", `<span class="pill" style="background:${d.color === "red" ? "#b91c1c" : d.color === "green" ? "#15803d" : "#1f2937"}">${d.number}</span>`);
+    } finally { $("#go", m).disabled = false; } });
+};
+
+// ── Tables (Blackjack and Poker) ─────────────────────────────────────────────
+VIEWS.blackjack = m => lobby(m, "blackjack");
+VIEWS.poker = m => lobby(m, "poker");
+async function lobby(m, kind) {
+  const open = sessionStorage.getItem("gz-table-" + kind);
+  if (open) return tableView(m, kind, open);
+  m.innerHTML = `<div class="game"><div class="stage" style="min-height:0"><h2 style="margin-top:0">${kind === "poker" ? "Texas Hold'em Poker" : "Blackjack"} tables</h2><div id="tl" class="shopgrid"></div></div>
+  <div class="side"><b>Private room</b><div class="note" style="margin-top:4px">Make a room and send its code to friends.</div><label>Stakes</label><select id="st"><option value="10">Small</option><option value="100">Medium</option><option value="1000">High</option></select>
+  <button id="mk" class="go" style="width:100%;margin-top:10px">Make a room</button><label>Join with a code</label><div class="row"><input id="cd" maxlength="5" placeholder="ABCDE" style="text-transform:uppercase"><button id="jn" style="flex:none">Join</button></div></div></div>`;
+  const enter = id => { sessionStorage.setItem("gz-table-" + kind, id); go(kind); };
+  $("#mk", m).onclick = () => tryIt(async () => enter((await post("table/create", { kind, big: +$("#st", m).value })).id));
+  $("#jn", m).onclick = () => { const c = $("#cd", m).value.trim().toUpperCase(); if (c) tryIt(async () => { await get("table/" + c); enter(c); }); };
+  every(3000, async () => { const ts = (await pub("tables")).filter(t => t.kind === kind);
+    $("#tl", m).innerHTML = ts.map(t => `<div class="item"><b>${esc(t.name)}</b><div class="dim">${kind === "poker" ? `Blinds ${fmt(t.small)}/${fmt(t.big)}<br>Buy in ${fmt(t.minBuy)}–${fmt(t.maxBuy)}` : `Bets ${fmt(t.minBet)}–${fmt(t.maxBet)}`}</div><div>${t.players}/${t.seats} players</div><button class="go" data-id="${t.id}">Open</button></div>`).join("");
+    $("#tl", m).querySelectorAll("[data-id]").forEach(b => b.onclick = () => enter(b.dataset.id)); });
+}
+function tableView(m, kind, id) {
+  m.innerHTML = `<div class="game"><div class="stage" style="padding:12px"><div class="row" style="margin-bottom:10px"><b id="tn" style="flex:none"></b><span class="dim" id="code" style="flex:none"></span><span></span><button id="lv" style="flex:none">Leave table</button></div>
+  <div class="felt" id="felt" style="--felt:${itemV("felt", ME.eq.felt) || "#14532d"}"><div id="mid" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center"></div></div></div>
+  <div class="side"><div id="ctl"></div><label>Emotes</label><div class="emotes" id="emo"></div><label>Table</label><div class="log" id="log"></div></div></div>`;
+  let T = null, busy = false;
+  const back = () => { sessionStorage.removeItem("gz-table-" + kind); go(kind); };
+  $("#lv", m).onclick = () => tryIt(async () => { const mine = T && T.seats.some(s => s && s.me); if (mine) await post(`table/${id}/leave`); back(); });
+  $("#emo", m).innerHTML = emoteButtons(); $("#emo", m).onclick = e => { const b = e.target.closest("[data-e]"); if (b) tryIt(() => post(`table/${id}/emote`, { id: b.dataset.e })); };
+  const act = body => tryIt(async () => { busy = true; try { T = (await post(`table/${id}/act`, body)).table; render(); } finally { busy = false; } });
+  const sit = seat => tryIt(async () => { let body = { seat };
+    if (kind === "poker") { const v = prompt(`Buy in with how many tokens? (${fmt(T.minBuy)} to ${fmt(T.maxBuy)})`, String(Math.min(T.maxBuy, Math.max(T.minBuy, Math.floor(ME.bal / 2))))); if (!v) return; body.buyIn = Math.floor(+v.replace(/,/g, "")); }
+    T = (await post(`table/${id}/sit`, body)).table; render(); });
+  const POS = { 5: [[15, 35], [27, 78], [50, 90], [73, 78], [85, 35]], 6: [[18, 22], [10, 62], [35, 90], [65, 90], [90, 62], [82, 22]] };
+  function render() {
+    if (!T) return;
+    $("#tn", m).textContent = T.name; $("#code", m).textContent = T.private ? "Room code: " + T.id : "";
+    const felt = $("#felt", m); felt.querySelectorAll(".seat").forEach(e => e.remove());
+    const me = T.seats.find(s => s && s.me), pos = POS[T.seats.length];
+    T.seats.forEach((s, i) => { const [x, y] = pos[i];
+      const el = h(s ? `<div class="seat ${s.me ? "me" : ""} ${T.turn === i ? "turn" : ""}">${s.emote ? `<div class="em">${esc(s.emote)}</div>` : ""}<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${nameTag(s)}</div>
+        <div style="margin:4px 0;min-height:${kind === "poker" ? 58 : 84}px">${(s.hand || []).map(c => cardHtml(c, kind === "poker")).join("")}</div>
+        ${kind === "poker" ? `<div><span class="chips">● ${fmt(s.stack)}</span>${s.bet ? ` · bet ${fmt(s.bet)}` : ""}${s.folded ? " · <span class='dim'>folded</span>" : ""}${s.allIn ? " · <b>ALL IN</b>" : ""}${s.out ? " · <span class='dim'>sitting out</span>" : ""}</div>${s.best ? `<div class="win">${esc(s.best)}</div>` : ""}`
+          : `<div>${s.bet ? `<span class="chips">● ${fmt(s.bet)}</span>` : "<span class='dim'>no bet</span>"}${s.hand && s.hand.length ? ` · <b>${s.total}</b>` : ""}</div>${s.result ? `<div class="${/Win|Blackjack|\+/.test(s.result) ? "win" : s.result === "Push" ? "" : "lose"}">${esc(s.result)}</div>` : ""}`}</div>`
+        : `<div class="seat empty">${me ? "Empty" : "Sit here"}</div>`);
+      el.style.left = x + "%"; el.style.top = y + "%"; if (!s && !me) el.onclick = () => sit(i); felt.appendChild(el); });
+    const left = T.timer ? Math.max(0, Math.ceil((T.timer - T.now) / 1000)) : 0;
+    if (kind === "blackjack") $("#mid", m).innerHTML = `<div class="dim" style="margin-bottom:4px">Dealer ${T.dealerTotal != null && T.dealer.length ? "· " + T.dealerTotal : ""}</div><div>${T.dealer.map(c => cardHtml(c)).join("") || "<span class='dim'>Place your bets</span>"}</div><div class="dim" style="margin-top:6px">${T.phase === "bet" && left ? "Dealing in " + left + "s" : T.phase === "turns" && T.seats[T.turn] ? esc(T.seats[T.turn].name) + "'s turn (" + left + "s)" : ""}</div>`;
+    else $("#mid", m).innerHTML = `<div>${T.board.map(c => cardHtml(c)).join("") || `<span class="dim">${T.phase === "idle" ? "Waiting for players…" : ""}</span>`}</div><div style="margin-top:8px"><span class="chips">Pot ● ${fmt(T.pot)}</span></div>${T.results ? `<div class="win" style="margin-top:4px">${T.results.map(esc).join("<br>")}</div>` : ""}${T.turn >= 0 && T.seats[T.turn] ? `<div class="dim">${esc(T.seats[T.turn].name)} to act (${left}s)</div>` : ""}`;
+    $("#log", m).innerHTML = T.msgs.slice().reverse().map(x => `<div>${esc(x.text)}</div>`).join("");
+    // controls
+    const c = $("#ctl", m), myTurn = me && T.turn === T.seats.indexOf(me);
+    if (!me) c.innerHTML = `<b>Pick an empty seat to sit down.</b><div class="note">${kind === "poker" ? `Blinds ${fmt(T.small)}/${fmt(T.big)}. Your chips go back to your balance when you leave.` : `Bets ${fmt(T.minBet)} to ${fmt(T.maxBet)}. Blackjack pays 3:2, dealer stands on 17.`}</div>`;
+    else if (kind === "blackjack") {
+      if (T.phase === "bet" && !me.bet) { if (!$("#bjb", c)) { c.innerHTML = `<b>Place your bet</b>${betBox("bjb")}<button id="bb" class="go" style="width:100%;margin-top:10px">Bet</button>`; const b = wireBet(c, "bjb"); $("#bb", c).onclick = () => act({ action: "bet", amount: b() }); } }
+      else if (myTurn) { if (!$("#ht", c)) { c.innerHTML = `<b>Your turn</b><div class="row" style="margin-top:8px"><button id="ht" class="go">Hit</button><button id="sd">Stand</button></div><button id="db" style="width:100%;margin-top:8px">Double</button>`; $("#ht", c).onclick = () => act({ action: "hit" }); $("#sd", c).onclick = () => act({ action: "stand" }); $("#db", c).onclick = () => act({ action: "double" }); } $("#db", c).disabled = me.hand.length !== 2; }
+      else c.innerHTML = `<span class="dim">${me.bet ? "Waiting…" : "Wait for the next hand to bet."}</span>`;
+    } else {
+      const owe = T.toCall - me.bet;
+      if (me.out) { c.innerHTML = `<b>You're sitting out.</b><button id="si" class="go" style="width:100%;margin-top:8px">Sit back in</button>`; $("#si", c).onclick = () => tryIt(() => post(`table/${id}/sitin`)); }
+      else if (myTurn) {
+        if (!$("#fd", c)) {
+          c.innerHTML = `<b>Your turn</b><div class="row" style="margin-top:8px"><button id="fd" class="bad">Fold</button><button id="cc" class="go"></button></div><label>Raise to</label><input id="rs" type="range"><div class="row" style="margin-top:6px"><input id="rv" type="number"><button id="rb" style="flex:none">Raise</button></div>
+          <div class="row" style="margin-top:6px"><button data-p=".5">½ pot</button><button data-p="1">Pot</button><button data-p="99">All in</button></div>`;
+          $("#fd", c).onclick = () => act({ action: "fold" }); $("#cc", c).onclick = () => act({ action: owe > 0 ? "call" : "check" }); $("#rb", c).onclick = () => act({ action: "raise", amount: +$("#rv", c).value });
+          const lo = Math.min(T.toCall + T.minRaise, me.bet + me.stack), hi = me.bet + me.stack, rs = $("#rs", c), rv = $("#rv", c);
+          rs.min = lo; rs.max = hi; rs.value = lo; rv.value = lo; rs.oninput = () => rv.value = rs.value;
+          c.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const p = +b.dataset.p; rv.value = Math.max(lo, Math.min(hi, Math.floor(T.toCall + (T.pot + owe) * p))); rs.value = rv.value; });
+        }
+        $("#cc", c).textContent = owe > 0 ? `Call ${fmt(Math.min(owe, me.stack))}` : "Check";
+      } else c.innerHTML = `<span class="dim">${T.phase === "idle" ? "Waiting for another player…" : me.folded ? "You folded. Next hand soon." : "Waiting for your turn…"}</span>`;
+    }
+  }
+  every(700, async () => { if (busy) return; try { T = (await get("table/" + id)).table; render(); } catch (e) { if (/doesn't exist/.test(e.message)) { toast(e.message, "lose"); back(); } } });
+}
+
+// ── Shop ─────────────────────────────────────────────────────────────────────
+VIEWS.shop = m => {
+  const NAMES = { avatar: "Avatars", emote: "Emotes", namecolor: "Name colors", badge: "Badges", title: "Titles", rocket: "Rocket skins", cardback: "Card backs", felt: "Table felt", chip: "Chips" };
+  const pv = i => i.slot === "avatar" || i.slot === "badge" ? i.v || "—" : i.slot === "emote" ? `<span style="font-weight:900;font-size:${i.v.length > 3 ? 18 : 34}px">${esc(i.v)}</span>`
+    : i.slot === "namecolor" ? (i.v === "rainbow" ? `<span class="rainbow" style="font-size:18px">${esc(ME.name)}</span>` : `<span style="color:${i.v || "#e8ecf5"};font-weight:700;font-size:18px">${esc(ME.name)}</span>`)
+    : i.slot === "title" ? (i.v ? `<span class="tag" style="font-size:14px">${esc(i.v)}</span>` : "—")
+    : i.slot === "rocket" ? `<span style="font-size:30px;filter:drop-shadow(0 0 6px ${i.v.split("|")[1]})">🚀</span><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:${i.v.split("|")[0] === "rainbow" ? "linear-gradient(90deg,red,orange,yellow,green,blue,violet)" : i.v.split("|")[0]}"></span>`
+    : i.slot === "cardback" ? `<div class="card back" style="--cb:${i.v};margin:0;background:${i.v}"></div>`
+    : `<div style="width:46px;height:46px;border-radius:50%;background:${i.v};border:${i.slot === "chip" ? "5px dashed #fff" : "2px solid #fff4"}"></div>`;
+  const paint = () => {
+    m.innerHTML = `<div style="max-width:1000px"><div class="row" style="margin-bottom:6px"><h2 style="margin:0;flex:none">Shop</h2><span></span></div><div class="stage" style="min-height:0;margin-bottom:14px"><div style="display:flex;align-items:center;gap:12px">${nameTag(ME.look, true)}</div>
+      <div class="note">Your look shows at the tables, in Rocket, on the leaderboard, and next to your name on GN 2.0. Items are bought with free tokens only.</div></div>
+      ${Object.keys(NAMES).map(slot => `<h3>${NAMES[slot]}</h3><div class="shopgrid">${SHOP.filter(i => i.slot === slot).map(i => { const own = i.price === 0 || ME.inv.includes(slot + ":" + i.id), eq = ME.eq[slot] === i.id;
+        return `<div class="item ${eq ? "eq" : ""}"><div class="pv">${pv(i)}</div><b>${esc(i.name)}</b>${slot === "emote" ? (own ? `<span class="dim">Owned</span>` : `<button class="go" data-buy="${slot}|${i.id}">● ${fmt(i.price)}</button>`)
+          : eq ? `<span class="win">Equipped</span>` : own ? `<button data-eq="${slot}|${i.id}">Equip</button>` : `<button class="go" data-buy="${slot}|${i.id}" ${ME.bal < i.price ? "disabled" : ""}>● ${fmt(i.price)}</button>`}</div>`; }).join("")}</div>`).join("")}</div>`;
+    m.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const [slot, id] = b.dataset.buy.split("|"); tryIt(async () => { await post("buy", { slot, id }); toast("Bought!", "win"); paint(); }); });
+    m.querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { const [slot, id] = b.dataset.eq.split("|"); tryIt(async () => { await post("equip", { slot, id }); paint(); }); });
+  };
+  paint();
+};
+
+// ── Leaderboard ──────────────────────────────────────────────────────────────
+VIEWS.leaders = m => {
+  m.innerHTML = `<div class="game"><div class="stage" style="min-height:0"><h3 style="margin-top:0">Richest players</h3><table class="lb" id="rich"></table></div>
+  <div class="stage" style="min-height:0"><h3 style="margin-top:0">Biggest single wins</h3><table class="lb" id="best"></table><h3>Recent big wins</h3><div id="feed" class="log" style="max-height:none"></div></div>
+  <div class="side"><b>Your stats</b><div id="mine" class="note" style="line-height:1.9"></div></div></div>`;
+  every(10000, async () => {
+    const [lb, f] = await Promise.all([pub("leaderboard"), pub("feed")]);
+    const rows = (a) => a.map((x, i) => `<tr><td class="dim">${i + 1}</td><td>${nameTag(x)}</td><td style="text-align:right" class="chips">● ${fmt(x.value)}</td></tr>`).join("") || `<tr><td class="dim">Nobody yet.</td></tr>`;
+    $("#rich", m).innerHTML = rows(lb.richest); $("#best", m).innerHTML = rows(lb.biggestWin);
+    $("#feed", m).innerHTML = f.bigWins.map(w => `<div style="padding:3px 0">${nameTag(w)} won <b class="win">${fmt(w.win)}</b> on ${esc(w.game)} (${w.mult}×)</div>`).join("") || "Nothing yet.";
+    const s = ME.stats; $("#mine", m).innerHTML = `Bets: <b style="color:#fff">${fmt(s.bets)}</b><br>Wagered: <b style="color:#fff">${fmt(s.wagered)}</b><br>Won back: <b style="color:#fff">${fmt(s.won)}</b><br>Biggest win: <b style="color:#fff">${fmt(s.best)}</b><br>Refills: <b style="color:#fff">${fmt(s.refills)}</b><br>Players: <b style="color:#fff">${fmt(lb.players)}</b>`;
+  });
+};
+
+// ── start ────────────────────────────────────────────────────────────────────
+(async () => {
+  const gate = $("#gatemsg");
+  const load = src => new Promise((ok, bad) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  try {
+    if (LOCAL) { const who = new URLSearchParams(location.search).get("as") || "tester"; token = async () => "test:" + who; }
+    else {
+      const base = "https://www.gstatic.com/firebasejs/10.12.2";
+      await load(base + "/firebase-app-compat.js"); await load(base + "/firebase-auth-compat.js");
+      firebase.initializeApp({ apiKey: "AIzaSyCVUtHKcMZCs7aaCcO_Gp8fmy41MZnjqcs", authDomain: "gn-math-dfd85.firebaseapp.com", projectId: "gn-math-dfd85" });
+      const user = await new Promise(r => { const off = firebase.auth().onAuthStateChanged(u => { off(); r(u); }); });
+      if (!user) { gate.innerHTML = `Sign in to your GN 2.0 account to play.<br><a href="../../" target="_top">Go sign in</a>`; return; }
+      token = () => user.getIdToken();
+    }
+    const d = await get("me"); SHOP = d.shop;
+  } catch (e) { gate.textContent = e.message || "The casino can't be reached right now. Try again in a few minutes."; return; }
+  $("#gate").remove(); buildNav();
+  let start = location.hash.slice(1); try { start = start || localStorage.getItem("gz-view"); } catch {}
+  go(VIEWS[start] ? start : "rocket");
+  setInterval(() => !document.hidden && get("me").catch(() => {}), 15000);
+})();
+</script>
+</body>
+</html>

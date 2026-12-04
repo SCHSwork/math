@@ -1875,6 +1875,25 @@ function setCloudStatus(text) {
 function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
+// Gamble Zone flair (play/gamblezone): avatar, name colour, badge and title bought there
+// with free tokens, kept on the GN 2.0 Server (server/casino.js). Shown in the account panel.
+async function showGambleFlair() {
+    const box = document.getElementById("acct-gz"), name = document.getElementById("acct-name");
+    if (!box || !cloudUser) return;
+    try {
+        const r = await fetch("https://data.learnresearch.org/api/gz/look", { headers: { Authorization: "Bearer " + await cloudUser.getIdToken() } });
+        if (!r.ok) return;
+        const l = await r.json();
+        if (!document.body.contains(box)) return;
+        if (l.namecolor === "rainbow") { name.style.background = "linear-gradient(90deg,#f87171,#fbbf24,#4ade80,#60a5fa,#c084fc)"; name.style.webkitBackgroundClip = name.style.backgroundClip = "text"; name.style.color = "transparent"; }
+        else if (l.namecolor) name.style.color = l.namecolor;
+        if (l.avatar) name.insertAdjacentText("beforebegin", l.avatar + " ");
+        if (l.badge) name.insertAdjacentText("afterend", " " + l.badge);
+        box.innerHTML = (l.title ? `<span style="border:1px solid var(--text-muted);border-radius:6px;padding:1px 6px;margin-right:8px;">${escapeHtml(l.title)}</span>` : "") +
+            `<span style="color:var(--text-muted);">Gamble Zone: ${Math.floor(l.bal).toLocaleString()} tokens</span>`;
+        box.style.display = "";
+    } catch {}
+}
 function openAccountPanel(mode) {
     document.getElementById("popupTitle").textContent = "Account";
     const body = document.getElementById("popupBody");
@@ -1911,7 +1930,8 @@ function openAccountPanel(mode) {
             return;
         }
         body.innerHTML = `
-            <p style="margin-top:0;">Signed in as <b>${escapeHtml(currentUsername())}</b>${isLegacyAccount() ? "" : ` <span style="color:var(--text-muted);font-size:14px;">(${escapeHtml(cloudUser.email)})</span>`}</p>
+            <p style="margin-top:0;">Signed in as <b id="acct-name">${escapeHtml(currentUsername())}</b>${isLegacyAccount() ? "" : ` <span style="color:var(--text-muted);font-size:14px;">(${escapeHtml(cloudUser.email)})</span>`}</p>
+            <p id="acct-gz" style="display:none;font-size:14px;margin-top:-0.5rem;"></p>
             <p style="color:var(--text-muted);font-size:14px;">Game progress saves to the cloud every 2 minutes, when you close a game, and when you sign out.</p>
             <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin:1rem 0;">
                 <button class="settings-button" onclick="confirmUploadCloudSave()">Save now</button>
@@ -1967,6 +1987,7 @@ function openAccountPanel(mode) {
                 <button class="settings-button" style="background:#b91c1c;" onclick="cloudDeleteAccount()">Delete my account</button>
             </details>
             <p id="acct-status" style="font-size:14px;color:var(--text-muted);"></p>`;
+        showGambleFlair();
     } else {
         const create = mode === "create";
         body.innerHTML = `

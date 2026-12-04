@@ -154,13 +154,15 @@ if [ -s deps.new.txt ] && ! cmp -s deps.new.txt deps.txt; then
 fi
 rm -f deps.new.txt
 
+# server.js and the files it loads (casino.js: Gamble Zone) go in together
 fetch server.js server.new.js || { echo "$(stamp) server.js not updated (couldn't download it, or it isn't signed yet)"; exit 0; }
-if cmp -s server.new.js server.js; then rm -f server.new.js; exit 0; fi
-if ! node --check server.new.js; then echo "$(stamp) new version has a syntax error, not installed"; rm -f server.new.js; exit 1; fi
-cp server.js server.js.bak
-mv server.new.js server.js
+fetch casino.js casino.new.js || cp -f casino.js casino.new.js 2>/dev/null
+if cmp -s server.new.js server.js && { [ ! -s casino.new.js ] || cmp -s casino.new.js casino.js; }; then rm -f server.new.js casino.new.js; exit 0; fi
+if ! node --check server.new.js || { [ -s casino.new.js ] && ! node --check casino.new.js; }; then echo "$(stamp) new version has a syntax error, not installed"; rm -f server.new.js casino.new.js; exit 1; fi
+cp server.js server.js.bak; [ -f casino.js ] && cp casino.js casino.js.bak
+mv server.new.js server.js; [ -s casino.new.js ] && mv casino.new.js casino.js; rm -f casino.new.js
 pm2 restart gn-data --update-env >/dev/null
 for i in 1 2 3 4 5 6; do sleep 5; curl -fs localhost:8080/health >/dev/null && { echo "$(stamp) updated to $(sha1sum server.js | cut -c1-7)"; pm2 save >/dev/null; exit 0; }; done
 echo "$(stamp) new version didn't start, rolling back"
-cp server.js.bak server.js
+cp server.js.bak server.js; [ -f casino.js.bak ] && cp casino.js.bak casino.js
 pm2 restart gn-data --update-env >/dev/null

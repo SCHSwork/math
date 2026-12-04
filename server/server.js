@@ -15,6 +15,7 @@
 //   GET  /api/agar                       Agar Online game server: online, players (503 when down)
 //   WS   /agar/ws                        Agar Online: passed through to the game server (agar.sh)
 //   GET  /api/games                      the multiplayer games: up or not, and what games.sh last said
+//   *    /api/gz/...                     Gamble Zone (casino.js): tokens, shop, every game's result
 //   *    /draw/ /survev/ /suroi/ /sword  the multiplayer games (games.sh), passed through (GAME_ROUTES)
 //   GET  /api/mirror                     the full library copy: how far along, and repos that couldn't be copied
 //   GET  /api/net                        bot check: is this visitor on a cloud network (and is that network trusted)
@@ -2223,6 +2224,11 @@ app.get("/api/games", async (req, res) => {
     }
     res.json(out);
 });
+
+// ── Gamble Zone (play/gamblezone): free-token casino games, in casino.js ─────
+// Loaded on its own so a problem there can't stop the rest of the server.
+try { require("./casino.js")({ app, verifyToken, gnUsername, STATE_DIR, log }); }
+catch (e) { log("Gamble Zone didn't load:", e.message); app.use("/api/gz", (req, res) => res.status(503).json({ error: "Gamble Zone is down for a moment." })); }
 
 // The site itself is NOT served from here (home upload is only ~20 Mbps):
 // learnresearch.org is hosted by Cloudflare Pages. Clear out the copy an
