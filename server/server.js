@@ -2101,17 +2101,19 @@ function outageEnd(id, end = Date.now(), minMs = 0) {
     }
     saveOutages();
 })();
-// Once: outages from before this log existed, from gaps of 15+ minutes in the saved
-// per-minute history (saved every 5 minutes, so each start is within 5 minutes)
-if (!fs.existsSync(path.join(STATE_DIR, "outages-backfilled"))) {
+// Outages from gaps of 15+ minutes in the saved per-minute history (it's saved every
+// 5 minutes, so each start is within 5 minutes). Catches ones from before this log
+// existed. Checked on every start; a gap already in the log is skipped.
+setTimeout(() => {
+    let added = 0;
     for (let i = 1; i < history.length; i++) {
         const a = history[i - 1].t, b = history[i].t;
-        if (b - a > 15 * 60000 && !outages.some(o => o.start < b && (o.end || Date.now()) > a))
-            for (const id of ["home", "mc"]) outages.push({ id, start: a, end: b, why: "off (from the server's saved history, start within 5 min)" });
+        if (b - a <= 15 * 60000 || outages.some(o => o.id === "home" && o.start < b + 5 * 60000 && (o.end || Date.now()) > a - 5 * 60000)) continue;
+        for (const id of ["home", "mc"]) outages.push({ id, start: a, end: b, why: "off (from the server's saved history, start within 5 min)" });
+        added++;
     }
-    outages.sort((x, y) => x.start - y.start); saveOutages();
-    fs.writeFileSync(path.join(STATE_DIR, "outages-backfilled"), String(Date.now()));
-}
+    if (added) { outages.sort((x, y) => x.start - y.start); saveOutages(); log(`outage log: added ${added} from saved history`); }
+}, 15000);
 const beat = () => { try { fs.writeFileSync(BEAT_FILE + ".tmp", JSON.stringify({ t: Date.now() })); fs.renameSync(BEAT_FILE + ".tmp", BEAT_FILE); } catch {} };
 beat(); setInterval(beat, 30000);
 let reachFails = 0, reachFirstFail = 0;
