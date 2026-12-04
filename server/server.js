@@ -5,7 +5,7 @@
 // (Auto-update tested 2026-11-19.)
 //
 //   GET  /health                         alive check
-//   GET  /api/status                     uptime, cache, saves, sync
+//   GET  /api/status                     uptime, cache, saves, sync, outages (exact times)
 //   GET  /gh/:owner/:repo@:ref/:path     backup game-file source (cached copy of GitHub, plus a full copy of the library)
 //   POST /api/reach                      which game sources worked for a browser today (counts only)
 //   GET  /api/reach                      those counts, last 30 days
@@ -2068,6 +2068,61 @@ function offLibSummary() {
 
 let saveBytes = 0;
 async function countSaves() { saveBytes = (await walk(SAVES_DIR)).reduce((n, x) => n + x.size, 0); }
+// ── Outage log: exact times for the status page ─────────────────────────────
+// The status page and the GitHub monitor can only see outages while they happen to
+// be checking. So the server records its own:
+//  - Off: the time is saved every 30 seconds (state/heartbeat.json). On start, a gap
+//    of more than 3 minutes since the last save is an outage from that moment to now:
+//    the PC or VM was off or restarting (or this program wasn't running).
+//  - Unreachable while on: every 2 minutes it asks for its own /health the way players
+//    reach it, through Cloudflare. Cloudflare's tunnel error (HTTP 530) or 502, or no
+//    internet at all, twice in a row is an outage until it answers again.
+//  - GN Craft: stopped answering for 2+ minutes while this server was running.
+// Kept in state/outages.json (last 300) and listed in /api/status as "outages".
+const OUTAGES_FILE = path.join(STATE_DIR, "outages.json"), BEAT_FILE = path.join(STATE_DIR, "heartbeat.json");
+const outages = readJson(OUTAGES_FILE, []);
+const saveOutages = () => { while (outages.length > 300) outages.shift(); writeJson(OUTAGES_FILE, outages).catch(() => {}); };
+const openOutage = id => outages.find(o => o.id === id && !o.end);
+function outageStart(id, start, why) { if (openOutage(id)) return; outages.push({ id, start, why }); saveOutages(); }
+function outageEnd(id, end = Date.now(), minMs = 0) {
+    const o = openOutage(id); if (!o) return;
+    if (end - o.start < minMs) outages.splice(outages.indexOf(o), 1); else o.end = end;
+    saveOutages();
+}
+(() => {
+    // Anything left open from before this start ended when the server went off
+    const beat = readJson(BEAT_FILE, null);
+    for (const o of outages) if (!o.end) o.end = beat && beat.t > o.start ? beat.t : o.start;
+    if (beat && beat.t && started - beat.t > 3 * 60000) {
+        const vmBoot = Date.now() - os.uptime() * 1000;
+        const why = vmBoot > beat.t ? "the server's PC/VM was off or restarting" : "the server program wasn't running";
+        outages.push({ id: "home", start: beat.t, end: started, why }, { id: "mc", start: beat.t, end: started, why });
+        event("warn", `Was down for ${Math.round((started - beat.t) / 60000)} min (${why})`);
+    }
+    saveOutages();
+})();
+const beat = () => { try { fs.writeFileSync(BEAT_FILE + ".tmp", JSON.stringify({ t: Date.now() })); fs.renameSync(BEAT_FILE + ".tmp", BEAT_FILE); } catch {} };
+beat(); setInterval(beat, 30000);
+let reachFails = 0, reachFirstFail = 0;
+async function checkOwnReach() {
+    let why = null;
+    try {
+        const r = await fetch("https://data.learnresearch.org/health?self=" + Date.now(), { signal: AbortSignal.timeout(20000), headers: { "User-Agent": "GN-Server-self-check" } });
+        if (r.status === 530 || r.status === 502) why = "Cloudflare couldn't reach the server (tunnel down)";
+        await r.arrayBuffer().catch(() => {});
+    } catch { why = "no internet"; }
+    if (!why) { reachFails = 0; if (openOutage("home")) { outageEnd("home"); event("start", "Reachable again through Cloudflare"); } return; }
+    if (++reachFails === 1) reachFirstFail = Date.now();
+    if (reachFails === 2) { outageStart("home", reachFirstFail, why); event("warn", "Not reachable: " + why); }
+}
+setTimeout(() => { checkOwnReach(); setInterval(checkOwnReach, 120000); }, 60000);
+let mcDownSince = null;
+setInterval(() => {
+    if (!mcServer.checkedAt) return;
+    if (mcServer.online) { mcDownSince = null; outageEnd("mc"); }
+    else { mcDownSince ||= mcServer.checkedAt; if (Date.now() - mcDownSince > 2 * 60000) outageStart("mc", mcDownSince, "GN Craft stopped answering"); }
+}, 30000);
+
 app.get("/api/status", async (req, res) => {
     res.set("Cache-Control", "no-store");
     const saves = await fsp.readdir(SAVES_DIR).catch(() => []);
@@ -2098,7 +2153,8 @@ app.get("/api/status", async (req, res) => {
         sync: { ...syncStatus, everyMs: SYNC_EVERY_MS },
         system: { load: os.loadavg()[0], cpus: os.cpus().length, memUsed: os.totalmem() - os.freemem(), memTotal: os.totalmem(), rss: process.memoryUsage().rss, hostUptime: os.uptime(), disk, node: process.version },
         thisMinute: { req: minute.req, saves: minute.saves, gh: minute.gh, plays: minute.plays }, lastMinute: last,
-        events: events.slice(-20).reverse()
+        events: events.slice(-20).reverse(),
+        outages: outages.filter(o => !o.end || Date.now() - o.end < 31 * 86400000).slice(-60)
     });
 });
 app.get("/api/history", (req, res) => {
