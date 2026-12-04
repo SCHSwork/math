@@ -2101,6 +2101,17 @@ function outageEnd(id, end = Date.now(), minMs = 0) {
     }
     saveOutages();
 })();
+// Once: outages from before this log existed, from gaps of 15+ minutes in the saved
+// per-minute history (saved every 5 minutes, so each start is within 5 minutes)
+if (!fs.existsSync(path.join(STATE_DIR, "outages-backfilled"))) {
+    for (let i = 1; i < history.length; i++) {
+        const a = history[i - 1].t, b = history[i].t;
+        if (b - a > 15 * 60000 && !outages.some(o => o.start < b && (o.end || Date.now()) > a))
+            for (const id of ["home", "mc"]) outages.push({ id, start: a, end: b, why: "off (from the server's saved history, start within 5 min)" });
+    }
+    outages.sort((x, y) => x.start - y.start); saveOutages();
+    fs.writeFileSync(path.join(STATE_DIR, "outages-backfilled"), String(Date.now()));
+}
 const beat = () => { try { fs.writeFileSync(BEAT_FILE + ".tmp", JSON.stringify({ t: Date.now() })); fs.renameSync(BEAT_FILE + ".tmp", BEAT_FILE); } catch {} };
 beat(); setInterval(beat, 30000);
 let reachFails = 0, reachFirstFail = 0;
