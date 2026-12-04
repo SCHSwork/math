@@ -8,10 +8,12 @@
   nitro.car (car soccer, by Thinking Games Inc., https://nitro.car).
   The game is NOT copied into this site: its files are proprietary and not licensed
   for copying. This page only loads the game's own official release from
-  jsDelivr (nitrocargit/files, the embed address nitro.car's repo lists) when
-  someone opens it, the same way their embed page does. It loads one checked
-  commit, never a branch, so a change on their side can't reach players until
-  it has been looked at; to move to a newer release, check it and change SHA.
+  jsDelivr (nitrocargit/files, the address nitro.car publishes for sites that embed
+  it) when someone opens it, the same way their own embed page does.
+  It loads the release nitro.car names as current in latest.json. It must: their
+  servers refuse party (team) creation from an older release ("Game version
+  changed"), so a pinned copy breaks parties every time they update. Files only
+  ever come from their repo; if latest.json can't be read, FALLBACK is used.
   Only the Google ad script is removed from the page before it starts.
   Multiplayer runs on nitro.car's own servers (api.nitro.car), so nothing about
   it is saved here.
@@ -34,15 +36,28 @@
 <script>
 (async function () {
   const REPO = "nitrocargit/files";
-  const SHA = "f379ae2eca99a8b7e0278a91e05dee8438dfafbe";   // checked release (2026-11-25)
+  const FALLBACK = "4a9f407f61a76d37e6d48626e810c12427c3e8da";   // checked release (2026-12-04), used only if latest.json can't be read
   const hosts = ["https://cdn.jsdelivr.net/gh/", "https://fastly.jsdelivr.net/gh/", "https://gcore.jsdelivr.net/gh/"];
   const text = document.getElementById("text"), fill = document.getElementById("fill"), sub = document.getElementById("sub");
+  // The current release's commit, from latest.json at @latest (refreshed quickly), then @main
+  async function current(h) {
+    for (const ref of ["latest", "main"]) {
+      try {
+        const r = await fetch(h + REPO + "@" + ref + "/latest.json", { cache: "no-store", signal: AbortSignal.timeout(10000) });
+        if (!r.ok) continue;
+        const c = (await r.json()).commit;
+        if (/^[0-9a-f]{40}$/.test(c)) return c;
+      } catch (e) {}
+    }
+    return null;
+  }
   let html = null, base = "";
   for (const h of hosts) {
     try {
-      const r = await fetch(h + REPO + "@" + SHA + "/index.html", { signal: AbortSignal.timeout(20000) });
+      const sha = (await current(h)) || FALLBACK;
+      const r = await fetch(h + REPO + "@" + sha + "/index.html", { signal: AbortSignal.timeout(20000) });
       if (!r.ok) continue;
-      const total = Number(r.headers.get("content-length")) || 51234;
+      const total = Number(r.headers.get("content-length")) || 52708;
       const reader = r.body.getReader(), parts = [];
       let got = 0;
       for (;;) {
@@ -53,7 +68,7 @@
       }
       const t = await new Blob(parts).text();
       if (!t.includes("nitro.car")) continue;
-      html = t; base = h + REPO + "@" + SHA + "/";
+      html = t; base = h + REPO + "@" + sha + "/";
       break;
     } catch (e) {}
   }
