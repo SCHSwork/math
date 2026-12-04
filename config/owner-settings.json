@@ -24,7 +24,7 @@
   ],
   "announcement": {
     "text": "Poly Track has been updated to the latest version!",
-    "enabled": true,
+    "enabled": false,
     "type": "success"
   },
   "siteMessage": "",
@@ -87,5 +87,5 @@
     "pass": null
   },
   "ownerUid": "AKOZ92Fya7dXqNDcSFl8T6nLHwn2",
-  "updatedAt": "2026-12-03T15:52:35.000Z"
+  "updatedAt": "2026-12-04T04:06:34.816Z"
 }
