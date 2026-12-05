@@ -1,5 +1,8 @@
 {
  "about": "Files from game repos deleted from GitHub, for the GN 2.0 Server to keep (tools/build_rescue_list.mjs)",
+ "fallback": {
+  "ubg42/SlitherIo@59abf00b26a327cc25135c0191b7cdaa2144a53d/": "https://slither.io/"
+ },
  "files": [
   "NotRexed/Unblocked-Games@b9a2b9ea0b5b99ebfa122155993cb62922b6250b/diceamillion/game.unx",
   "NotRexed/Unblocked-Games@b9a2b9ea0b5b99ebfa122155993cb62922b6250b/diceamillion/mus.dat.part1",

@@ -234,6 +234,10 @@ const rescuePath = (o, r, sha, file) => {
 };
 let rescueBytes = null;       // total size of rescue/, counted on the first run
 let rescueStats = { files: 0, bytes: 0, lastRun: null, added: 0, missing: 0, running: false };
+// Where a file is gone from jsDelivr too, rescue-files.json can name the game's own
+// official site to get it from instead ("fallback": { "owner/repo@commit/": "https://..." }).
+// The server fetches it once from home (where that site isn't blocked) and keeps it.
+let rescueFallback = {};
 async function rescueFile(o, r, sha, file) {
     const dest = rescuePath(o, r, sha, file);
     if (!dest) return 400;
@@ -245,6 +249,10 @@ async function rescueFile(o, r, sha, file) {
         try { code = await fetchToCache(`https://${host}.jsdelivr.net/gh/${o}/${r}@${sha}/${p}`, dest); } catch (e) { code = 502; }
         if (code === 200) break;
     }
+    if (code !== 200) {
+        const k = Object.keys(rescueFallback).find(k => k.toLowerCase() === `${o}/${r}@${sha}/`.toLowerCase());
+        if (k && /^https:\/\//.test(rescueFallback[k])) { try { code = await fetchToCache(rescueFallback[k].replace(/\/?$/, "/") + p, dest); } catch (e) { code = 502; } }
+    }
     if (code === 200 && rescueBytes !== null) rescueBytes += (await exists(dest))?.size || 0;
     return code;
 }
@@ -254,7 +262,9 @@ async function rescueRun() {
     try {
         const r = await fetch(SITE_RAW + "config/rescue-files.json?t=" + Date.now(), { signal: AbortSignal.timeout(30000) });
         if (!r.ok) throw new Error("rescue-files.json " + r.status);
-        const list = ((await r.json()).files || []).map(x => /^([\w.-]+)\/([\w.-]+)@([0-9a-f]{40})\/(.+)$/.exec(String(x))).filter(Boolean);
+        const j = await r.json();
+        rescueFallback = j.fallback && typeof j.fallback === "object" ? j.fallback : {};
+        const list = (j.files || []).map(x => /^([\w.-]+)\/([\w.-]+)@([0-9a-f]{40})\/(.+)$/.exec(String(x))).filter(Boolean);
         if (rescueBytes === null) rescueBytes = await dirBytes(RESCUE_DIR);
         let added = 0, missing = 0;
         for (const [, o, rp, sha, file] of list) {
