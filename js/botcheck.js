@@ -22,6 +22,9 @@
         const evs = ["pointerdown", "keydown", "touchstart", "wheel", "mousemove"];
         const done = e => {
             if (e && e.isTrusted === false) return;   // made up by a script, not a person
+            // Chrome sends a mouse move by itself when a page loads (also in headless
+            // bots); it never actually moves, so it doesn't count as a person
+            if (e && e.type === "mousemove" && !e.movementX && !e.movementY) return;
             evs.forEach(t => removeEventListener(t, done, true));
             resolve();
         };

@@ -2244,6 +2244,10 @@ function cleanGameHtml(html) {
     // right away instead (synchronously), so it's ready before the game starts.
     html = html.replace(/\bfetch\(\s*(["'])([^"'\s]*worker[^"'\s]*\.js)\1\s*\)\s*\.then\(\s*(\w+)\s*=>\s*\3\.text\(\)\s*\)/gi,
         (m, q, file) => `Promise.resolve((function(){try{var x=new XMLHttpRequest();x.open("GET",${JSON.stringify(file)},false);x.send();if(x.status>=200&&x.status<300)return x.responseText}catch(e){}return null})()).then(t=>t!==null?t:fetch(${JSON.stringify(file)}).then(r=>r.text()))`);
+    // Escape Road 3 (and other GMSoft Unity games): the page makes `config` inside a
+    // function, but the game's engine file uses a global `config` as soon as it loads,
+    // so after the whole download it stopped with "config is not defined". Make it global.
+    if (/GMSOFT_SDKTYPE/.test(html)) html = html.replace(/\bvar config = \{/, "var config = window.config = {");
     // "Only run on our own site" checks: when framed by any other site, Angry
     // Birds Chrome deleted its game area every half second (black page).
     html = html.replace(/\bwindow\.self\s*!==?\s*window\.top\s*&&\s*window\.top\.location\.host\.match\(/g, m => "false && " + m);

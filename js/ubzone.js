@@ -155,6 +155,10 @@ function fixMirrorPageBugs(html) {
     // and a leftover tag at the end adds it again ("Preloader has already been declared")
     if (/\.src\s*=\s*BASE\s*\+\s*"index\.js"/.test(html))
         html = html.replace(/<script src="[^"]*\/gh\/shayderrr\/newports@[0-9a-f]{40}\/index\.js"><\/script>(?=<\/body>)/, "");
+    // 60s Burger Run (Selenite): its cheat-menu script makes 4 graphics with
+    // game.add.graphics() before the game exists ("game is not defined"). Its own
+    // initInputViewer() makes them again later, so they can start out empty.
+    html = html.replace(/var (spaceinputview|leftinputview|rightinputview|inputviewbg) = game\.add\.graphics\(0, ?0\);/g, "var $1;");
     return html;
 }
 
