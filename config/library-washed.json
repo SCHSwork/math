@@ -1,5 +1,5 @@
 {
- "washedFrom": "568ef84",
+ "washedFrom": "15de858",
  "checked": "2026-10-25",
  "games": {
   "615": {
@@ -1788,6 +1788,39 @@
     "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7"
    },
    "sha256": "f225f6bb2ef6ecf7715c9a00c0a9af44ae1a1172439d3fdf079d8fc13020caeb"
+  },
+  "906": {
+   "name": "Pokemon Emerald Quest",
+   "file": "906.html",
+   "path": "washed/906.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "3102ddfc5ad9650374a393b294a4536cc1c3e922"
+   },
+   "sha256": "d357bca0c79b671630e37f7bb835247a232dfaaff057eebb4e58582604d975b0",
+   "testing": true
+  },
+  "907": {
+   "name": "Pokemon Gaia",
+   "file": "907.html",
+   "path": "washed/907.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "bubbls/UGS-file-encryption": "39c1caeaa0bcd2073f95588c0566b818207ef9a9"
+   },
+   "sha256": "3b181c0f3e41ca718b8b0390b15c10f802c97281d3b16250378e531c75e71779",
+   "testing": true
+  },
+  "908": {
+   "name": "Rocket League",
+   "file": "908.html",
+   "path": "washed/908.html",
+   "removed": [],
+   "lockedTo": {},
+   "sha256": "c00eafc0cdacc498eb5e38433dba4f531b2f6c7deaf7b90bde27e6ceecc947dd",
+   "testing": true
   }
  }
 }
