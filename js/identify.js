@@ -410,16 +410,30 @@ html.gn-tr-flip body,html.gn-tr-mirror body,html.gn-tr-spin body,html.gn-tr-shak
         if (fs && fs.tagName === "IFRAME" && fs.contentDocument && fs.contentDocument.documentElement) {
             hostDoc = fs.contentDocument; hostEl = hostDoc.documentElement; classTarget = hostEl;
         } else if (fs && fs !== root) { hostEl = fs; classTarget = fs.firstElementChild || fs; }
+        else {
+            // A game open on the page: the game itself flips, spins, shakes... Done to the
+            // whole site, the game went black (Mirror) or blew up huge (Earthquake), and
+            // Upside down / Shrink turned around the middle of the long games list, so the
+            // screen went blank.
+            // (the game's frame stays on the page, hidden, when no game is open)
+            const open = typeof zoneViewer !== "undefined" && zoneViewer && zoneViewer.style.display === "flex";
+            const g = open ? trollGameWindows()[1] : null;
+            if (g && g.document && g.document.documentElement) classTarget = g.document.documentElement;
+        }
     } catch {}
-    const ownCss = classTarget === hostDoc.documentElement;
-    if (hostDoc !== document && !hostDoc.getElementById("gn-troll-css")) {
-        try { const c = hostDoc.createElement("style"); c.id = "gn-troll-css"; c.textContent = document.getElementById("gn-troll-css").textContent; (hostDoc.head || hostDoc.documentElement).appendChild(c); layers.push(c); } catch {}
+    const ownCss = classTarget === classTarget.ownerDocument.documentElement;
+    // On the site itself: turn around the middle of what's on screen, not of the whole page
+    if (classTarget === root) root.style.transformOrigin = `50% ${Math.round(scrollY + innerHeight / 2)}px`;
+    for (const d of new Set([hostDoc, classTarget.ownerDocument])) {
+        if (d === document || d.getElementById("gn-troll-css")) continue;
+        try { const c = d.createElement("style"); c.id = "gn-troll-css"; c.textContent = document.getElementById("gn-troll-css").textContent; (d.head || d.documentElement).appendChild(c); layers.push(c); } catch {}
     }
     const layer = css => { const el = hostDoc.createElement("div"); el.className = "gn-troll"; el.style.cssText = "position:fixed;inset:0;z-index:2147483645;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;" + css; hostEl.appendChild(el); layers.push(el); return el; };
     const done = () => {
         timers.forEach(clearTimeout);
         cleanups.splice(0).forEach(f => { try { f(); } catch {} });
         classTarget.classList.remove("gn-tr-" + t);
+        if (classTarget === root) root.style.transformOrigin = "";
         if (!ownCss) { classTarget.style.transform = ""; classTarget.style.filter = ""; classTarget.style.animation = ""; }
         layers.forEach(el => el.remove());
         if (trollUndo === done) trollUndo = null;
