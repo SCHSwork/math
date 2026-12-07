@@ -397,16 +397,21 @@ html.gn-tr-flip body,html.gn-tr-mirror body,html.gn-tr-spin body,html.gn-tr-shak
     const timers = [];
     const layers = [];
     const cleanups = [];
-    // A game in fullscreen is drawn above the site, so it gets the effect itself
+    // A game in fullscreen is drawn above the site, so it gets the effect itself.
+    // The browser keeps the fullscreen element itself from moving (transform: none
+    // !important), so Upside down, Spin, Earthquake... did nothing there. They go on
+    // the game's own page instead (the site's Fullscreen button makes the game's
+    // frame fullscreen), or on what's inside another fullscreen element.
     let fs = null;
     try { fs = document.fullscreenElement || document.webkitFullscreenElement; } catch {}
-    const classTarget = fs && fs !== root ? fs : root;
     // Where overlays go: the page, or inside a fullscreen game
-    let hostDoc = document, hostEl = document.body;
+    let hostDoc = document, hostEl = document.body, classTarget = root;
     try {
-        if (fs && fs.tagName === "IFRAME" && fs.contentDocument) { hostDoc = fs.contentDocument; hostEl = hostDoc.documentElement; }
-        else if (fs && fs !== root) hostEl = fs;
+        if (fs && fs.tagName === "IFRAME" && fs.contentDocument && fs.contentDocument.documentElement) {
+            hostDoc = fs.contentDocument; hostEl = hostDoc.documentElement; classTarget = hostEl;
+        } else if (fs && fs !== root) { hostEl = fs; classTarget = fs.firstElementChild || fs; }
     } catch {}
+    const ownCss = classTarget === hostDoc.documentElement;
     if (hostDoc !== document && !hostDoc.getElementById("gn-troll-css")) {
         try { const c = hostDoc.createElement("style"); c.id = "gn-troll-css"; c.textContent = document.getElementById("gn-troll-css").textContent; (hostDoc.head || hostDoc.documentElement).appendChild(c); layers.push(c); } catch {}
     }
@@ -415,14 +420,15 @@ html.gn-tr-flip body,html.gn-tr-mirror body,html.gn-tr-spin body,html.gn-tr-shak
         timers.forEach(clearTimeout);
         cleanups.splice(0).forEach(f => { try { f(); } catch {} });
         classTarget.classList.remove("gn-tr-" + t);
-        if (classTarget !== root) { classTarget.style.transform = ""; classTarget.style.filter = ""; classTarget.style.animation = ""; }
+        if (!ownCss) { classTarget.style.transform = ""; classTarget.style.filter = ""; classTarget.style.animation = ""; }
         layers.forEach(el => el.remove());
         if (trollUndo === done) trollUndo = null;
     };
     trollUndo = done;
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     if (["flip", "mirror", "spin", "shake", "wobble", "tiny", "colors"].includes(t)) {
-        if (classTarget === root) root.classList.add("gn-tr-" + t);
+        // The page's (or the game page's) <html>: its CSS rules do it
+        if (ownCss) classTarget.classList.add("gn-tr-" + t);
         else {
             // The page's CSS rules are for <html>; copy them onto the fullscreen game
             const css = { flip: ["rotate(180deg)"], mirror: ["scaleX(-1)"], tiny: ["scale(.3)"] }[t];
@@ -462,7 +468,7 @@ html.gn-tr-flip body,html.gn-tr-mirror body,html.gn-tr-spin body,html.gn-tr-shak
             <button type="button" style="margin-top:18px;padding:8px 22px;border:0;border-radius:999px;background:#3b82f6;color:#fff;font-size:15px;font-weight:700;cursor:pointer;">OK</button></div>`;
         box.querySelector("button").onclick = done;
     } else if (t === "gravity") {
-        cleanups.push(trollGravity());
+        cleanups.push(trollGravity(hostDoc));
     } else if (t === "bug") {
         cleanups.push(trollBug(layer("pointer-events:none;overflow:hidden;"), ms));
     } else if (t === "runaway") {
@@ -551,24 +557,29 @@ function trollRandomInputs() {
     return () => { stop = true; held.forEach(c => trollKey(win, "keyup", c)); };
 }
 // Things on the page drop to the bottom (bouncing and tilting), then float back
-function trollGravity() {
-    const H = innerHeight, picked = [];
+// (doc: the page, or a fullscreen game's own page, where the game's canvas falls)
+function trollGravity(doc = document) {
+    const win = doc.defaultView || window;
+    const H = win.innerHeight, picked = [];
     const sel = "img,button,a,h1,h2,h3,h4,p,input,select,iframe,canvas,svg,li,label,.zone-item,[class*=card]";
-    const all = [...document.body.querySelectorAll(sel)].filter(el => !el.closest(".gn-troll,.gn-identify"));
+    const all = [...(doc.body || doc.documentElement).querySelectorAll(sel)].filter(el => !el.closest(".gn-troll,.gn-identify"));
     for (const el of all) {
         if (picked.length >= 220) break;
         const r = el.getBoundingClientRect();
-        if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > H || r.right < 0 || r.left > innerWidth) continue;
+        if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > H || r.right < 0 || r.left > win.innerWidth) continue;
         if (picked.some(p => p.contains(el) || el.contains(p))) continue;
-        if (getComputedStyle(el).display === "inline" && !/^(IMG|BUTTON|INPUT|SELECT|IFRAME|CANVAS|svg)$/i.test(el.tagName)) continue;
+        if (win.getComputedStyle(el).display === "inline" && !/^(IMG|BUTTON|INPUT|SELECT|IFRAME|CANVAS|svg)$/i.test(el.tagName)) continue;
         picked.push(el);
     }
     const saved = picked.map(el => [el, el.style.transition, el.style.transform]);
     picked.forEach((el, i) => {
         const r = el.getBoundingClientRect();
-        const drop = Math.max(0, H - r.bottom - Math.random() * 30);
+        // Something that fills the screen (a fullscreen game) has nowhere to fall to,
+        // so it drops most of the way out of view instead
+        const drop = r.height > H * 0.6 ? H * (0.65 + Math.random() * 0.15) : Math.max(0, H - r.bottom - Math.random() * 30);
         el.style.transition = `transform ${0.9 + Math.random() * 0.6}s cubic-bezier(.5,0,.75,1.35) ${(i % 30) * 0.03 + Math.random() * 0.4}s`;
-        el.style.transform = `translateY(${drop}px) rotate(${(Math.random() - 0.5) * 50}deg)`;
+        // Keeps the element's own transform (games often center their canvas with one)
+        el.style.transform = `translateY(${drop}px) rotate(${(Math.random() - 0.5) * 50}deg) ${el.style.transform || ""}`.trim();
     });
     // Float back up a little before it's over
     const back = setTimeout(() => saved.forEach(([el]) => { el.style.transition = "transform 1.2s ease-in-out"; el.style.transform = ""; }), 7000);

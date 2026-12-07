@@ -1010,9 +1010,12 @@ function createZoneCard(file) {
 
     // Favorite star
     const fav = document.createElement("button");
-    fav.className = "card-fav" + (isFavorite(file.id) ? " on" : "");
-    fav.textContent = isFavorite(file.id) ? "★" : "☆";
-    fav.title = isFavorite(file.id) ? "Remove from favorites" : "Add to favorites";
+    // library.js (favorites) can load after the first cards are made (the Featured
+    // row on a fast load threw "isFavorite is not defined" and stayed empty)
+    const favOn = typeof isFavorite === "function" && isFavorite(file.id);
+    fav.className = "card-fav" + (favOn ? " on" : "");
+    fav.textContent = favOn ? "★" : "☆";
+    fav.title = favOn ? "Remove from favorites" : "Add to favorites";
     fav.setAttribute("aria-label", fav.title);
     fav.onclick = (event) => { event.stopPropagation(); toggleFavorite(file.id); };
     zoneItem.prepend(fav);
