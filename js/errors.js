@@ -268,8 +268,12 @@ function gameErrorHook() {
         // A game's service worker can never register here (its script is on
         // another site), and games run fine without it: not a reason to call a
         // game broken (Emulator.JS, coi-serviceworker in Godot games)
-        var harmless = /ServiceWorker/i.test(String(message || ""));
-        if (!harmless) { lastErr = { at: Date.now(), message: String(message || "") }; checkAfterError(); }
+        // Also harmless (the game keeps running): 60 Seconds! Reatomized's "Permissions
+        // check failed" (Chrome refusing a feature to the game frame) and games asking
+        // to lock the mouse before a click. These aren't sent to the error log either.
+        var harmless = /ServiceWorker|^Permissions check failed$|user gesture is required to request Pointer Lock/i.test(String(message || ""));
+        if (harmless) return;
+        lastErr = { at: Date.now(), message: String(message || "") }; checkAfterError();
         if (sent >= 5) return;
         sent++;
         try { if (window.parent && window.parent !== window && window.parent.__gnmathGameError) window.parent.__gnmathGameError({ kind: kind, message: String(message || "").slice(0, 500), stack: String(stack || "").slice(0, 1500) }); } catch (e) {}

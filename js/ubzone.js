@@ -155,6 +155,11 @@ function fixMirrorPageBugs(html) {
     // and a leftover tag at the end adds it again ("Preloader has already been declared")
     if (/\.src\s*=\s*BASE\s*\+\s*"index\.js"/.test(html))
         html = html.replace(/<script src="[^"]*\/gh\/shayderrr\/newports@[0-9a-f]{40}\/index\.js"><\/script>(?=<\/body>)/, "");
+    // UBZone's own ad popup (Nitro Clash, Clash Royale, Fragzone...): its script is
+    // still in the page but the ad box it shows isn't, so it threw "Cannot read
+    // properties of null (reading 'addEventListener')". Unity games catch every
+    // error on the page, so that showed as the game crashing. Take the script out.
+    html = html.replace(/<script\b[^>]*>(?:(?!<\/script>)[\s\S])*?getElementById\(\s*['"](?:ad-container|close-ad)['"]\s*\)(?:(?!<\/script>)[\s\S])*?<\/script>/gi, "");
     // 60s Burger Run (Selenite): its cheat-menu script makes 4 graphics with
     // game.add.graphics() before the game exists ("game is not defined"). Its own
     // initInputViewer() makes them again later, so they can start out empty.

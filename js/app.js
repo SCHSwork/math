@@ -461,11 +461,53 @@ function addScriptFallbacks(html) {
     if (/<!doctype[^>]*>/i.test(html)) return html.replace(/<!doctype[^>]*>/i, m => m + hook);
     return hook + html;
 }
+// Addresses a game builds while it runs aren't in the page, so avoidRefusedRepos
+// can't change them: Bendy and the Ink Machine's UnityLoader.js has
+// "https://cdn.jsdelivr.net/gh/genizy/web-port@main/bendy/Build/" written into it,
+// got "User genizy is blocked" back as its game code and stopped with
+// "Unexpected identifier 'genizy'". Inside the game, downloads from those
+// repos go to GitHub (or githack) instead.
+// Also game files that are gone from where a game looks for them, but the same
+// files are somewhere else (GAME_FILES_MOVED).
+const GAME_FILES_MOVED = [
+    // UBZone's Bendy (#300044): its UnityLoader.js asks UNBL0CKEDZ0NE/ubassets for the
+    // game code, which isn't there (404, "Invalid or unexpected token"). Same Unity
+    // build as Bendy and the Ink Machine (#215), so it uses that copy's files.
+    ["https://cdn.jsdelivr.net/gh/UNBL0CKEDZ0NE/ubassets@main/bendy/Build/", "https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/bendy/Build/"]
+];
+function refusedRepoHook(MAP, SRC, T, MOVED) {
+    try {
+        var RE = new RegExp(SRC, "i"), J = ["jsdelivr", "fastly", "gcore", "testingcf"];
+        var fix = function (u) {
+            try {
+                if (typeof u !== "string") return u;
+                for (var i = 0; i < MOVED.length; i++) if (u.indexOf(MOVED[i][0]) === 0) return MOVED[i][1] + u.slice(MOVED[i][0].length);
+                if (RE.test(u)) return MAP(u, T, J) || u;
+            } catch (e) {}
+            return u;
+        };
+        var of = window.fetch;
+        if (of) window.fetch = function (u, o) {
+            if (typeof u === "string") u = fix(u);
+            else if (u && u.url && typeof Request !== "undefined" && u instanceof Request) { var p = fix(u.url); if (p !== u.url) u = new Request(p, u); }
+            return of.call(this, u, o);
+        };
+        var xo = XMLHttpRequest.prototype.open;
+        XMLHttpRequest.prototype.open = function (m, u) { if (typeof u === "string") arguments[1] = fix(u); return xo.apply(this, arguments); };
+    } catch (e) {}
+}
 // Called on every game page before it's written into the frame
 async function adaptGameToMirrors(html) {
     if (typeof html !== "string") return html;
     html = await avoidRefusedRepos(html);
     html = addScriptFallbacks(html);
+    {
+        const t = mirrorDown.has("github") && !mirrorDown.has("githack") ? "githack" : "github";
+        const rh = `<script>(${refusedRepoHook.toString()})(${gnMirrorUrl.toString()},${JSON.stringify(JSD_REFUSED_RE.source)},${JSON.stringify(t)},${JSON.stringify(GAME_FILES_MOVED)});<\/script>`;
+        if (/<head\b[^>]*>/i.test(html)) html = html.replace(/<head\b[^>]*>/i, m => m + rh);
+        else if (/<!doctype[^>]*>/i.test(html)) html = html.replace(/<!doctype[^>]*>/i, m => m + rh);
+        else html = rh + html;
+    }
     GAME_MIRROR_URL_RE.lastIndex = 0;
     if (!GH_MIRROR_ORDER.some(m => mirrorDown.has(m))) return html;   // every source works (as far as we know)
     const target = await bestGameMirror();
@@ -2036,6 +2078,27 @@ window.gnGameNotice = function (kind) {
     else if (kind === "full") notify(`Your browser's storage is full, so ${name} can't save your progress. Deleting other sites' data in your browser settings frees space.`, { type: "error", duration: 9000 });
     else if (kind === "webgl") notify(`${name} needs 3D graphics (WebGL), which is off or not available in this browser. Turning on "Use graphics acceleration when available" in your browser's settings usually fixes it.`, { type: "error", duration: 10000 });
 };
+// Audio worklets only run files labeled as JavaScript, and GitHub labels every
+// file as plain text: Buckshot Roulette's sound engine (buckshot-roulette.audio.
+// worklet.js from raw.githubusercontent.com) failed with "MIME type mismatch".
+// When adding one fails, it's downloaded and added again with the right label.
+function audioWorkletHook() {
+    try {
+        var W = window.AudioWorklet;
+        if (!W || !W.prototype.addModule) return;
+        var add = W.prototype.addModule;
+        W.prototype.addModule = function (url, opts) {
+            var self = this;
+            return add.apply(self, arguments).catch(function (err) {
+                var abs; try { abs = new URL(url, document.baseURI).href; } catch (e) { throw err; }
+                if (/^(blob|data):/.test(abs)) throw err;
+                return fetch(abs).then(function (r) { if (!r.ok) throw err; return r.text(); }).then(function (t) {
+                    return add.call(self, URL.createObjectURL(new Blob([t], { type: "text/javascript" })), opts);
+                });
+            });
+        };
+    } catch (e) {}
+}
 function crossOriginWorkerHook() {
     var W = window.Worker;
     // Hand-patched Construct 3 copies glue the <base> address in front of an
@@ -2248,6 +2311,10 @@ function cleanGameHtml(html) {
     // function, but the game's engine file uses a global `config` as soon as it loads,
     // so after the whole download it stopped with "config is not defined". Make it global.
     if (/GMSOFT_SDKTYPE/.test(html)) html = html.replace(/\bvar config = \{/, "var config = window.config = {");
+    // Leftovers from games copied off Google Sites (Tiny Fishing): Google Sites' own
+    // start-up calls, which threw "gadgets is not defined" here
+    html = html.replace(/<script>\s*gadgets\.util\.runOnLoadHandlers\(\);?\s*<\/script>/g, "")
+        .replace(/<script>\s*window\.google\.csi\.tick\w*\(\);?\s*<\/script>/g, "");
     // "Only run on our own site" checks: when framed by any other site, Angry
     // Birds Chrome deleted its game area every half second (black page).
     html = html.replace(/\bwindow\.self\s*!==?\s*window\.top\s*&&\s*window\.top\.location\.host\.match\(/g, m => "false && " + m);
@@ -2304,6 +2371,7 @@ function cleanGameHtml(html) {
         (/YaGames/.test(html) ? `<script>(${yandexSdkStub.toString()})();<\/script>` : "") +
         (/adBreak|adConfig|adsbygoogle/.test(html) ? `<script>(${h5AdsStub.toString()})();<\/script>` : "") +
         `<script>(${crossOriginWorkerHook.toString()})();<\/script>` +
+        (/audioWorklet|AudioWorklet|\.worklet/.test(html) || /godot|\.pck\b/i.test(html) ? `<script>(${audioWorkletHook.toString()})();<\/script>` : "") +
         `<script>(${softwareDrawHook.toString()})();<\/script>` +
         `<script>(${gameStorageHook.toString()})();<\/script>` +
         (typeof gameMuteHook === "function" ? `<script>(${gameMuteHook.toString()})();<\/script>` : "") +
