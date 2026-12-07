@@ -343,8 +343,8 @@ function gnJumpscare(pic, mode) {
 // ── Pranks (just for fun; Admin Panel → Sessions, or the Pranks ability) ────
 // An admin writes identify/<session id> { k: "troll", t: which prank, x: text
 // for a message }. Everything undoes itself after a few seconds and the game
-// keeps running. Nothing flashes. Moving pranks are skipped for people who
-// asked their computer for less motion.
+// keeps running. Nothing flashes. Computers set to reduce motion get them
+// without motion (moving ones become a plain Upside down).
 // [id, button label, icon, how long (ms), what it does (shown to the admin)]
 const TROLLS = [
     ["flip",     "Upside down", "dice",  15000, "Turns their whole screen upside down for 15 seconds"],
@@ -365,13 +365,17 @@ const TROLLS = [
     ["invert",   "Inverted controls","game",25000, "Swaps left/right and up/down (arrows and WASD) in their game for 25 seconds"],
     ["random",   "Random inputs","game",  20000, "Presses random keys and clicks in their game for 20 seconds"]
 ];
-const TROLL_MOVES = ["flip", "mirror", "spin", "shake", "wobble", "tiny", "gravity", "bug", "ghostcursor"];
+const TROLL_MOVES = ["spin", "shake", "wobble", "gravity", "bug", "ghostcursor"];   // keep moving: become Upside down with "reduce motion"
 let trollUndo = null;
 function gnTroll(t, text, by) {
-    const def = TROLLS.find(x => x[0] === t);
+    let def = TROLLS.find(x => x[0] === t);
     if (!def) return;
+    // Computers set to "reduce motion" (Windows with animation effects off, which a lot
+    // of PCs, virtual machines and remote desktops are) used to skip every moving prank,
+    // so pranks sent to them did nothing. They still get one, just without motion:
+    // the ones that only move into place happen instantly, the rest become Upside down.
     const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce && TROLL_MOVES.includes(t)) return;
+    if (reduce && TROLL_MOVES.includes(t)) { t = "flip"; def = TROLLS.find(x => x[0] === t); }
     if (trollUndo) { try { trollUndo(); } catch {} trollUndo = null; }
     const ms = def[3];
     if (!document.getElementById("gn-troll-css")) {
@@ -390,6 +394,7 @@ html.gn-tr-shake{animation:gnTrShake .5s linear 12}
 html.gn-tr-wobble{animation:gnTrWobble 3s ease-in-out 5}
 html.gn-tr-tiny{transform:scale(.3);transition:transform .8s;transform-origin:50% 50%;overflow:hidden}
 html.gn-tr-colors{filter:invert(1) hue-rotate(180deg) saturate(3)}
+@media (prefers-reduced-motion:reduce){html.gn-tr-flip,html.gn-tr-mirror,html.gn-tr-tiny{transition:none}}
 html.gn-tr-flip body,html.gn-tr-mirror body,html.gn-tr-spin body,html.gn-tr-shake body,html.gn-tr-wobble body,html.gn-tr-tiny body{min-height:100vh}`;
         document.head.appendChild(st);
     }
