@@ -271,7 +271,9 @@ function gameErrorHook() {
         // Also harmless (the game keeps running): 60 Seconds! Reatomized's "Permissions
         // check failed" (Chrome refusing a feature to the game frame) and games asking
         // to lock the mouse before a click. These aren't sent to the error log either.
-        var harmless = /ServiceWorker|^Permissions check failed$|user gesture is required to request Pointer Lock/i.test(String(message || ""));
+        // "[object Event]": a file (usually a font) that didn't load, with nothing else
+        // to go on; the game carries on without it (Subway Surfers: Beijing and Monaco)
+        var harmless = /ServiceWorker|^Permissions check failed$|user gesture is required to request Pointer Lock|^\[object Event\]$|Wake Lock permission request denied/i.test(String(message || ""));
         if (harmless) return;
         lastErr = { at: Date.now(), message: String(message || "") }; checkAfterError();
         if (sent >= 5) return;

@@ -2313,7 +2313,7 @@ function cleanGameHtml(html) {
     if (/GMSOFT_SDKTYPE/.test(html)) html = html.replace(/\bvar config = \{/, "var config = window.config = {");
     // Leftovers from games copied off Google Sites (Tiny Fishing): Google Sites' own
     // start-up calls, which threw "gadgets is not defined" here
-    html = html.replace(/<script>\s*gadgets\.util\.runOnLoadHandlers\(\);?\s*<\/script>/g, "")
+    html = html.replace(/<script>\s*gadgets\.[^<]{0,400}<\/script>/g, "")
         .replace(/<script>\s*window\.google\.csi\.tick\w*\(\);?\s*<\/script>/g, "");
     // "Only run on our own site" checks: when framed by any other site, Angry
     // Birds Chrome deleted its game area every half second (black page).
@@ -2323,6 +2323,10 @@ function cleanGameHtml(html) {
     // of the page has neither, so the game crashed before its menu on most
     // computers. Give it empty, hidden ones.
     if (/fowl\/fowl\.nocache\.js/.test(html)) {
+        // Google's old payments library, over plain http (browsers block that on an
+        // https site), then google.load('payments') threw "google is not defined"
+        html = html.replace(/<script\b[^>]*\bsrc=["']https?:\/\/www\.google\.com\/jsapi["'][^>]*>\s*<\/script>/gi, "")
+            .replace(/<script\b[^>]*>\s*google\.load\(\s*['"]payments['"](?:(?!<\/script>)[\s\S])*<\/script>/gi, "");
         const missing = ["rightBannerContainer", "ytPlayerContainer"].filter(id => !new RegExp(`id=["']${id}["']`).test(html));
         if (missing.length) {
             const divs = missing.map(id => `<div id="${id}" style="${id === "rightBannerContainer" ? "display:none" : "position:absolute;width:0;height:0;overflow:hidden"}"></div>`).join("");
