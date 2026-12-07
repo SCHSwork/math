@@ -42,13 +42,24 @@ function getLiveSiteModeAt() {
         }
         // ── Find screen (identify.js) ────────────────────────────────────────
         if (/^[A-Za-z0-9]{20}$/.test(sid) && typeof gnShowIdentify === "function") {
-            let shownAt = 0;
+            let shownAt = 0, first = true;
             cloudDb.collection("identify").doc(sid).onSnapshot(snap => {
                 count(1);
+                // The first answer is what was already there when the page opened; after
+                // that, every change was just sent by an admin
+                const live = !first && !snap.metadata.fromCache;
+                first = false;
                 const d = snap.exists ? snap.data() || {} : null;
-                const at = d ? ms(d.at) : 0, until = d ? ms(d.until) : 0;
-                if (!d || until <= Date.now()) { gnHideIdentify(); return; }
+                const at = d ? ms(d.at) : 0;
+                let until = d ? ms(d.until) : 0;
+                if (!d) { gnHideIdentify(); return; }
                 if (at && at <= shownAt) return;
+                // "until" is the sending computer's clock + how long it lasts. If that
+                // computer's clock was behind (Chromebooks set theirs themselves, a PC may
+                // not), it already looked over here, so pranks, jumpscares and Find screen
+                // sent from it never showed. Something that just arrived starts now.
+                if (live) until = Date.now() + ({ find: 30000, scare: 15000, troll: 60000 }[d.k || "find"] || 30000);
+                else if (until <= Date.now()) { gnHideIdentify(); return; }
                 shownAt = at || Date.now();
                 if (d.k === "troll") { if (typeof gnTroll === "function") gnTroll(String(d.t || ""), typeof d.x === "string" ? d.x : "", String(d.by || "")); return; }
                 if (d.k === "scare") { if (typeof gnJumpscare === "function") gnJumpscare(typeof d.u === "string" ? d.u : "", d.m === "instant" ? "instant" : "buildup"); return; }
