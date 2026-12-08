@@ -2336,6 +2336,11 @@ function cleanGameHtml(html) {
             html = /<\/body\s*>/i.test(html) ? html.replace(/<\/body\s*>/i, m => divs + m) : html + divs;
         }
     }
+    // Moto X3M (1 and 2) pages have no <!DOCTYPE>, so they run in quirks mode, where
+    // the page's height grows with the game. The game sizes itself from that height,
+    // so it kept growing past the bottom of the window and looked zoomed in (only
+    // the top of it showed). With a doctype it fits the window like it should.
+    if (!/^\s*(<!--[\s\S]*?-->\s*)*<!doctype/i.test(html) && /motox3m|\/m3m\/m3m\.min\.js|\/moto\d*\//i.test(html)) html = "<!DOCTYPE html>" + html;
     let removed = 0;
     // The real Yandex SDK replaces the stand-in above and then never finishes starting
     if (/YaGames/.test(html)) html = html.replace(/<script\b[^>]*\bsrc\s*=\s*["']?[^"'\s>]*(?:yandex-sdk\.js|yandex\.ru\/games\/sdk|\/sdk\.js|^sdk\.js)[^>]*>\s*<\/script\s*>/gi, () => { removed++; return ""; });
