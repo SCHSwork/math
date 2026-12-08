@@ -343,8 +343,7 @@ function gnJumpscare(pic, mode) {
 // ── Pranks (just for fun; Admin Panel → Sessions, or the Pranks ability) ────
 // An admin writes identify/<session id> { k: "troll", t: which prank, x: text
 // for a message }. Everything undoes itself after a few seconds and the game
-// keeps running. Nothing flashes. Computers set to reduce motion get them
-// without motion (moving ones become a plain Upside down).
+// keeps running. Nothing flashes.
 // [id, button label, icon, how long (ms), what it does (shown to the admin)]
 const TROLLS = [
     ["flip",     "Upside down", "dice",  15000, "Turns their whole screen upside down for 15 seconds"],
@@ -365,17 +364,13 @@ const TROLLS = [
     ["invert",   "Inverted controls","game",25000, "Swaps left/right and up/down (arrows and WASD) in their game for 25 seconds"],
     ["random",   "Random inputs","game",  20000, "Presses random keys and clicks in their game for 20 seconds"]
 ];
-const TROLL_MOVES = ["spin", "shake", "wobble", "gravity", "bug", "ghostcursor"];   // keep moving: become Upside down with "reduce motion"
 let trollUndo = null;
 function gnTroll(t, text, by) {
-    let def = TROLLS.find(x => x[0] === t);
+    const def = TROLLS.find(x => x[0] === t);
     if (!def) return;
-    // Computers set to "reduce motion" (Windows with animation effects off, which a lot
-    // of PCs, virtual machines and remote desktops are) used to skip every moving prank,
-    // so pranks sent to them did nothing. They still get one, just without motion:
-    // the ones that only move into place happen instantly, the rest become Upside down.
-    const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce && TROLL_MOVES.includes(t)) { t = "flip"; def = TROLLS.find(x => x[0] === t); }
+    // Every prank does what was picked. (Computers set to "reduce motion", which
+    // most school Chromebooks, VMs and remote desktops are, used to get Upside down
+    // in place of every moving prank, so most pranks came out as Upside down.)
     if (trollUndo) { try { trollUndo(); } catch {} trollUndo = null; }
     const ms = def[3];
     if (!document.getElementById("gn-troll-css")) {
