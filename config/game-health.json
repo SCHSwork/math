@@ -57,13 +57,13 @@
   },
   "11": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:13:44.145Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:43:50.876Z",
    "why": "The game froze the test browser (it may still work for players)",
    "errors": [
-    "HTTP 403 https://cdn.jsdelivr.net/gh/taskmaster773/google-class@cd06df26d3c4d9f73c8151fc13f7b2dc27f3adda/stickman-hook/",
     "HTTP 404 https://cdn.jsdelivr.net/gh/taskmaster773/google-class@cd06df26d3c4d9f73c8151fc13f7b2dc27f3adda/stickman-hook/prebid4.12.0.js",
-    "Failed https://cdn.jsdelivr.net/gh/taskmaster773/google-class@cd06df26d3c4d9f73c8151fc13f7b2dc27f3adda/stickman-hook/prebid4.12.0.js"
+    "Failed https://cdn.jsdelivr.net/gh/taskmaster773/google-class@cd06df26d3c4d9f73c8151fc13f7b2dc27f3adda/stickman-hook/prebid4.12.0.js",
+    "HTTP 403 https://cdn.jsdelivr.net/gh/taskmaster773/google-class@cd06df26d3c4d9f73c8151fc13f7b2dc27f3adda/stickman-hook/"
    ],
    "since": "2026-11-10"
   },
@@ -639,8 +639,8 @@
   },
   "130": {
    "s": "broken",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:14:12.298Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:44:03.008Z",
    "why": "The game couldn't start: Cannot set properties of null (setting 'innerText')",
    "errors": [
     "HTTP 404 https://cdn.jsdelivr.net/gh/MartinMMCyt/osu@65e500d1cb100306acbfeffb310c84294da933c4/undefined/pages/home.html",
@@ -690,8 +690,8 @@
   },
   "154": {
    "s": "ok",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:01:04.245Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:03:00.123Z"
   },
   "155": {
    "s": "ok",
@@ -1240,12 +1240,12 @@
   },
   "267": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:15:24.669Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:45:05.955Z",
    "why": "The test server couldn't download this game's files (it usually works for players)",
    "errors": [
-    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/pizza-tower/runner.js",
-    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/pizza-tower/index.js"
+    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/pizza-tower/index.js",
+    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/pizza-tower/runner.js"
    ],
    "since": "2026-12-04"
   },
@@ -1291,8 +1291,8 @@
   },
   "276": {
    "s": "broken",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:15:21.652Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:45:13.764Z",
    "why": "Blank page",
    "since": "2026-12-04"
   },
@@ -1673,8 +1673,8 @@
   },
   "354": {
    "s": "ok",
-   "at": "2026-12-05",
-   "t": "2026-12-05T18:21:46.922Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:03:13.940Z"
   },
   "355": {
    "s": "ok",
@@ -1908,8 +1908,8 @@
   },
   "401": {
    "s": "broken",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:15:55.445Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:45:35.088Z",
    "why": "The game couldn't start: StartUnityInstance is not a function",
    "errors": [
     "Script error: StartUnityInstance is not a function"
@@ -1978,8 +1978,8 @@
   },
   "415": {
    "s": "broken",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:16:26.327Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:45:48.987Z",
    "why": "The game couldn't start: StartUnityInstance is not a function",
    "errors": [
     "Script error: StartUnityInstance is not a function"
@@ -2028,8 +2028,8 @@
   },
   "426": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:17:39.285Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:46:47.156Z",
    "why": "The test server couldn't download this game's files (it usually works for players)",
    "errors": [
     "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/andys-apple-farm/index.js",
@@ -2184,12 +2184,12 @@
   },
   "456": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:18:07.024Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:47:01.591Z",
    "why": "The test server couldn't download this game's files (it usually works for players)",
    "errors": [
-    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/undertale-yellow/runner.js",
-    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/undertale-yellow/index.js"
+    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/undertale-yellow/index.js",
+    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/undertale-yellow/runner.js"
    ],
    "since": "2026-12-05"
   },
@@ -2204,14 +2204,9 @@
    "t": "2026-12-05T18:37:56.808Z"
   },
   "459": {
-   "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:18:51.191Z",
-   "why": "The test server couldn't download this game's files (it usually works for players)",
-   "errors": [
-    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/the-man-in-the-window/Build/build.framework."
-   ],
-   "since": "2026-12-05"
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:48:21.337Z"
   },
   "460": {
    "s": "ok",
@@ -2240,12 +2235,9 @@
   },
   "465": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:19:22.029Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:48:16.596Z",
    "why": "The game froze the test browser (it may still work for players)",
-   "errors": [
-    "Script error: Failed to execute 'decodeAudioData' on 'BaseAudioContext': Unable to decode audio data"
-   ],
    "since": "2026-11-25"
   },
   "466": {
@@ -2330,14 +2322,14 @@
   },
   "482": {
    "s": "broken",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:20:03.077Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:49:36.749Z",
    "why": "The game couldn't start: Uncaught ReferenceError: effekseer is not defined",
    "errors": [
-    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/human-expenditure-program/js/rmmz_scenes.js",
-    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/human-expenditure-program/js/rmmz_core.js",
-    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/human-expenditure-program/js/rmmz_managers.j",
-    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/human-expenditure-program/js/rmmz_objects.js"
+    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/human-expenditure-program/js/libs/pako.min.j",
+    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/human-expenditure-program/js/libs/pixi.js",
+    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/human-expenditure-program/js/libs/localforag",
+    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/human-expenditure-program/js/libs/vorbisdeco"
    ],
    "since": "2026-11-30"
   },
@@ -2483,14 +2475,14 @@
   },
   "511": {
    "s": "broken",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:22:08.538Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:49:42.577Z",
    "why": "The game couldn't start: Script error.",
    "errors": [
     "Script error: consolelog is not defined",
-    "HTTP 404 http://127.0.0.1:8080/img/empty.png",
     "HTTP 404 https://cdn.jsdelivr.net/gh/Nailington/3kh0-assets@aeb371b7e88542fd5e61eeed9e967a446d84fe1b/DogeMiner/css/sunny/images/ui-bg_highlight-soft_100_feeebd_1x100.png",
-    "HTTP 404 https://cdn.jsdelivr.net/gh/Nailington/3kh0-assets@aeb371b7e88542fd5e61eeed9e967a446d84fe1b/DogeMiner/css/sunny/images/ui-icons_d19405_256x240.png"
+    "HTTP 404 https://cdn.jsdelivr.net/gh/Nailington/3kh0-assets@aeb371b7e88542fd5e61eeed9e967a446d84fe1b/DogeMiner/css/sunny/images/ui-icons_d19405_256x240.png",
+    "HTTP 404 http://127.0.0.1:8080/img/empty.png"
    ],
    "since": "2026-12-05"
   },
@@ -2551,8 +2543,8 @@
   },
   "523": {
    "s": "broken",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:22:16.902Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:50:06.557Z",
    "why": "The game couldn't start: Uncaught ReferenceError: createEasyRpgPlayer is not defined",
    "errors": [
     "HTTP 404 https://cdn.jsdelivr.net/gh/aukak/gameports@main/touhou%20mother/index.js",
@@ -2678,8 +2670,8 @@
   },
   "547": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:23:31.910Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:50:57.588Z",
    "why": "The game froze the test browser (it may still work for players)",
    "errors": [
     "Failed https://hb-vntsm-com.global.ssl.fastly.net/v4/srv/g.txt",
@@ -2691,14 +2683,14 @@
   },
   "548": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:24:10.771Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:51:21.569Z",
    "why": "The game froze the test browser (it may still work for players)",
    "errors": [
     "Failed https://hb-vntsm-com.global.ssl.fastly.net/v4/srv/g.txt",
     "Script error: Failed to fetch",
-    "Failed https://hb.vntsm.com/v4/live/srv/g.txt",
-    "HTTP 403 https://hb.vntsm.io/content.html"
+    "HTTP 403 https://hb.vntsm.io/content.html",
+    "Failed https://hb.vntsm.com/v4/live/srv/g.txt"
    ],
    "since": "2026-11-26"
   },
@@ -2764,8 +2756,8 @@
   },
   "561": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:24:52.110Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:52:20.328Z",
    "why": "The game froze the test browser (it may still work for players)",
    "errors": [
     "HTTP 404 https://cdn.jsdelivr.net/gh/bubblfan/cg-rip@151f9126d2ccb6b81dc0f93155e305900d423d5c/bit-gun-io/Build/9beab804395830ecf57a828380aefc6a.wasm.part5",
@@ -2779,16 +2771,9 @@
    "t": "2026-12-05T19:04:17.230Z"
   },
   "563": {
-   "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:25:30.905Z",
-   "why": "The game froze the test browser (it may still work for players)",
-   "errors": [
-    "HTTP 404 https://cdn.jsdelivr.net/gh/bubblfan/cg-rip@151f9126d2ccb6b81dc0f93155e305900d423d5c/cg-fc-24/Build/3f1ec9a1f19163366700494e4591a438.wasm.part4",
-    "HTTP 404 https://cdn.jsdelivr.net/gh/bubblfan/cg-rip@151f9126d2ccb6b81dc0f93155e305900d423d5c/cg-fc-24/Build/c5595ebba9fbc374c3f8e1984b91c2d1.data.part4",
-    "Failed https://script.google.com/macros/s/AKfycbyP1xF6DIkqJQStBCvZSy-VRbDBT5AyWu1Fa-A43PKXTY7GCby5QxfSeiNtTgrMLUs/exec?key=1twiUWKLJ7JLXFzoZxf0UerGp8ZKHA-eDJGo5G2-cR5k"
-   ],
-   "since": "2026-12-05"
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:51:54.031Z"
   },
   "564": {
    "s": "ok",
@@ -2957,23 +2942,15 @@
   },
   "599": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:03:57.182Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:53:09.041Z",
    "why": "The game froze the test browser (it may still work for players)",
    "since": "2026-12-06"
   },
   "600": {
-   "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:04:17.237Z",
-   "why": "The game froze the test browser (it may still work for players)",
-   "errors": [
-    "HTTP 404 https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@073b2f4f1e5bf5ad0b7ef794498f7fd025729694/hypno-v2/flixel/fonts/nokiafc22.woff",
-    "Failed https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@073b2f4f1e5bf5ad0b7ef794498f7fd025729694/hypno-v2/flixel/fonts/nokiafc22.woff",
-    "HTTP 404 https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@073b2f4f1e5bf5ad0b7ef794498f7fd025729694/hypno-v2/flixel/fonts/monsterrat.woff",
-    "Failed https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@073b2f4f1e5bf5ad0b7ef794498f7fd025729694/hypno-v2/flixel/fonts/monsterrat.woff"
-   ],
-   "since": "2026-12-06"
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:53:05.659Z"
   },
   "601": {
    "s": "ok",
@@ -3057,8 +3034,8 @@
   },
   "617": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:08:17.032Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:54:20.670Z",
    "why": "The game froze the test browser (it may still work for players)",
    "since": "2026-12-06"
   },
@@ -3104,8 +3081,8 @@
   },
   "626": {
    "s": "broken",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:10:20.271Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:53:42.472Z",
    "why": "The game couldn't start: Script error.",
    "errors": [
     "HTTP 404 https://cdn.jsdelivr.net/gh/web-ports/doom-3@master/demo_bootstrap.data",
@@ -3219,14 +3196,11 @@
    "t": "2026-12-06T18:14:48.182Z"
   },
   "648": {
-   "s": "broken",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:17:00.808Z",
-   "why": "Script error: Cannot read properties of undefined (reading 'Yj')",
-   "errors": [
-    "Script error: Cannot read properties of undefined (reading 'Yj')"
-   ],
-   "since": "2026-12-06"
+   "s": "slow",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:54:57.482Z",
+   "why": "The game froze the test browser (it may still work for players)",
+   "since": "2026-12-07"
   },
   "649": {
    "s": "ok",
@@ -3500,8 +3474,8 @@
   },
   "704": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:28:25.773Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:55:40.088Z",
    "why": "The game froze the test browser (it may still work for players)",
    "since": "2026-11-26"
   },
@@ -3567,12 +3541,9 @@
   },
   "717": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:32:01.912Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:56:17.017Z",
    "why": "The game froze the test browser (it may still work for players)",
-   "errors": [
-    "Script error: Failed to execute 'decodeAudioData' on 'BaseAudioContext': Unable to decode audio data"
-   ],
    "since": "2026-12-06"
   },
   "718": {
@@ -3696,11 +3667,9 @@
    "t": "2026-12-06T18:38:52.469Z"
   },
   "742": {
-   "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:39:06.814Z",
-   "why": "The game froze the test browser (it may still work for players)",
-   "since": "2026-12-06"
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:56:33.830Z"
   },
   "743": {
    "s": "ok",
@@ -3774,14 +3743,14 @@
   },
   "757": {
    "s": "broken",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:42:16.128Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:57:05.369Z",
    "why": "The game couldn't start: Uncaught ReferenceError: Engine is not defined",
    "errors": [
+    "HTTP 404 https://cdn.jsdelivr.net/gh/shartshrek/ultrapoolwebport-nothreads@main/index2.png",
     "HTTP 404 https://cdn.jsdelivr.net/gh/shartshrek/ultrapoolwebport-nothreads@main/main.js",
     "Failed https://cdn.jsdelivr.net/gh/shartshrek/ultrapoolwebport-nothreads@main/main.js",
-    "HTTP 404 https://fastly.jsdelivr.net/gh/shartshrek/ultrapoolwebport-nothreads@main/main.js",
-    "HTTP 404 https://gcore.jsdelivr.net/gh/shartshrek/ultrapoolwebport-nothreads@main/main.js"
+    "HTTP 404 https://fastly.jsdelivr.net/gh/shartshrek/ultrapoolwebport-nothreads@main/main.js"
    ],
    "since": "2026-12-06"
   },
@@ -3856,15 +3825,9 @@
    "t": "2026-12-06T18:46:14.796Z"
   },
   "772": {
-   "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:46:25.981Z",
-   "why": "The game froze the test browser (it may still work for players)",
-   "errors": [
-    "Failed https://cdp.cloud.unity3d.com/v1/events",
-    "Failed https://raw.githubusercontent.com/freebuisness/html/48c0631289237dd2e9e202fde532edfae4ed2acf/772-fix.html"
-   ],
-   "since": "2026-12-06"
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:56:48.355Z"
   },
   "773": {
    "s": "ok",
@@ -3897,14 +3860,9 @@
    "t": "2026-12-06T18:47:17.786Z"
   },
   "779": {
-   "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:48:16.425Z",
-   "why": "The game froze the test browser (it may still work for players)",
-   "errors": [
-    "Failed https://cdn.jsdelivr.net/gh/freebuisness/html@48c0631289237dd2e9e202fde532edfae4ed2acf/779-fix.html"
-   ],
-   "since": "2026-12-06"
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:57:23.755Z"
   },
   "780": {
    "s": "ok",
@@ -3918,12 +3876,9 @@
   },
   "782": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:49:14.124Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:58:20.381Z",
    "why": "The game froze the test browser (it may still work for players)",
-   "errors": [
-    "Failed https://api2.amplitude.com/2/httpapi"
-   ],
    "since": "2026-12-06"
   },
   "783": {
@@ -4027,11 +3982,9 @@
    "t": "2026-12-06T18:54:00.394Z"
   },
   "803": {
-   "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:55:15.404Z",
-   "why": "The game froze the test browser (it may still work for players)",
-   "since": "2026-11-27"
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:57:52.587Z"
   },
   "804": {
    "s": "ok",
@@ -4045,14 +3998,11 @@
   },
   "806": {
    "s": "broken",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:56:02.132Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:58:46.958Z",
    "why": "The game couldn't start: Uncaught TypeError: Cannot read properties of undefined (reading 'instantiate')",
    "errors": [
-    "Script error: Cannot read properties of undefined (reading 'instantiate')",
-    "Failed https://cdn.jsdelivr.net/gh/selenite-cc/selenite-old@9c743188888af0986c8c7b293dbac8f9e421a4ee/robots.txt",
-    "Failed https://cdn.jsdelivr.net/gh/s0n-1m-cr1n3/sc13nc3@3096333fcce4d7a42ce18f59725abb62d5811116/assets/data.json",
-    "Failed https://cdn.jsdelivr.net/gh/tw31122007/BCHS-Unblocked-Games@e2ea1c96e22e2620a7955400f8b78571a858bf6a/README.md"
+    "Script error: Cannot read properties of undefined (reading 'instantiate')"
    ],
    "since": "2026-12-06"
   },
@@ -4207,17 +4157,9 @@
    "t": "2026-12-06T19:03:17.135Z"
   },
   "837": {
-   "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:04:15.380Z",
-   "why": "The game froze the test browser (it may still work for players)",
-   "errors": [
-    "Failed https://cdn.jsdelivr.net/gh/deformed-steve/yohohoio@a061e74b3d6b7e674589c5897995357d029e4645/img/coins_m.png",
-    "HTTP 404 http://127.0.0.1:8080/$1",
-    "Failed http://server.cpmstar.com/adviewas3.swf?contentspotid=7754Q01CC8A07",
-    "Failed http://core.mochibot.com/my/core.swf"
-   ],
-   "since": "2026-12-06"
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:58:48.772Z"
   },
   "838": {
    "s": "ok",
@@ -4261,20 +4203,15 @@
   },
   "846": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:06:31.309Z",
+   "at": "2026-12-07",
+   "t": "2026-12-08T00:00:02.017Z",
    "why": "The game froze the test browser (it may still work for players)",
    "since": "2026-11-27"
   },
   "847": {
-   "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:06:32.621Z",
-   "why": "The game froze the test browser (it may still work for players)",
-   "errors": [
-    "Failed https://cdn.jsdelivr.net/gh/freebuisness/html@48c0631289237dd2e9e202fde532edfae4ed2acf/847.html"
-   ],
-   "since": "2026-12-06"
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:59:35.229Z"
   },
   "848": {
    "s": "ok",
@@ -4308,8 +4245,8 @@
   },
   "854": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:09:12.050Z",
+   "at": "2026-12-07",
+   "t": "2026-12-08T00:00:50.238Z",
    "why": "The game froze the test browser (it may still work for players)",
    "since": "2026-12-06"
   },
@@ -4359,17 +4296,9 @@
    "t": "2026-12-06T19:11:47.775Z"
   },
   "864": {
-   "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:12:25.500Z",
-   "why": "The game froze the test browser (it may still work for players)",
-   "errors": [
-    "HTTP 404 https://cdn.jsdelivr.net/gh/samtheskeleton/fnf-mods-v2@66fa4d72a20e17b7bee679d705869ab087033f15/Vs.%20Seek's%20Cool%20Deltarune%20Mod/assets/fonts/pixelated-win",
-    "Failed https://cdn.jsdelivr.net/gh/samtheskeleton/fnf-mods-v2@66fa4d72a20e17b7bee679d705869ab087033f15/Vs.%20Seek's%20Cool%20Deltarune%20Mod/assets/fonts/pixelated-win",
-    "HTTP 404 https://cdn.jsdelivr.net/gh/samtheskeleton/fnf-mods-v2@66fa4d72a20e17b7bee679d705869ab087033f15/Vs.%20Seek's%20Cool%20Deltarune%20Mod/assets/fonts/pixel.otf",
-    "Failed https://cdn.jsdelivr.net/gh/samtheskeleton/fnf-mods-v2@66fa4d72a20e17b7bee679d705869ab087033f15/Vs.%20Seek's%20Cool%20Deltarune%20Mod/assets/fonts/pixel.otf"
-   ],
-   "since": "2026-12-06"
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-08T00:00:54.134Z"
   },
   "865": {
    "s": "ok",
@@ -4377,1276 +4306,1420 @@
    "t": "2026-12-06T19:12:59.405Z"
   },
   "866": {
-   "s": "ok",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:26:27.780Z"
+   "s": "slow",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:04:43.238Z",
+   "why": "The game froze the test browser (it may still work for players)",
+   "since": "2026-12-07"
   },
   "867": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:37:17.091Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:04:55.119Z"
   },
   "868": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:37:25.011Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:04:59.297Z"
   },
   "869": {
-   "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T18:29:49.406Z"
+   "s": "slow",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:06:10.134Z",
+   "why": "The game froze the test browser (it may still work for players)",
+   "errors": [
+    "HTTP 404 https://cdn.jsdelivr.net/gh/web-ports/fnaf-into-the-pit@df6e074be181d4d2fb419241a25138bb8acbb928/progress-bar-empty-dark.png",
+    "HTTP 404 https://cdn.jsdelivr.net/gh/web-ports/fnaf-into-the-pit@df6e074be181d4d2fb419241a25138bb8acbb928/unity-logo-dark.png",
+    "HTTP 403 https://cdn.jsdelivr.net/gh/web-ports/fnaf-into-the-pit@df6e074be181d4d2fb419241a25138bb8acbb928/progress-bar-full-dark.png",
+    "Script error: Failed to execute 'decodeAudioData' on 'BaseAudioContext': Unable to decode audio data"
+   ],
+   "since": "2026-12-07"
   },
   "870": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:37:57.327Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:05:58.869Z"
   },
   "871": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:27:13.440Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:07:13.882Z",
    "why": "The game froze the test browser (it may still work for players)",
+   "errors": [
+    "Failed https://cdn.jsdelivr.net/gh/SCHSwork/math@main/washed/871.html"
+   ],
    "since": "2026-11-27"
   },
   "872": {
-   "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:39:49.274Z"
+   "s": "slow",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:07:31.564Z",
+   "why": "The game froze the test browser (it may still work for players)",
+   "since": "2026-12-07"
   },
   "873": {
-   "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:40:15.724Z"
+   "s": "slow",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:08:34.716Z",
+   "why": "The game froze the test browser (it may still work for players)",
+   "since": "2026-12-07"
   },
   "874": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:40:03.478Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:07:47.882Z"
   },
   "875": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:40:30.056Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:08:15.021Z"
   },
   "876": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:41:38.112Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:09:40.325Z"
   },
   "877": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:40:59.376Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:09:12.424Z"
   },
   "878": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:41:05.395Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:09:18.709Z"
   },
   "879": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:41:09.877Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:09:22.722Z"
   },
   "880": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:41:13.852Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:09:26.752Z"
   },
   "881": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:41:45.546Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:10:16.822Z"
   },
   "882": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:41:47.519Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:09:57.194Z"
+  },
+  "883": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:10:10.838Z"
+  },
+  "884": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:10:37.377Z"
+  },
+  "885": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:11:10.748Z"
+  },
+  "886": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:11:00.948Z"
+  },
+  "887": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:11:24.062Z"
+  },
+  "888": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:11:32.342Z"
+  },
+  "889": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:11:47.889Z"
+  },
+  "890": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:11:57.601Z"
+  },
+  "891": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:12:09.743Z"
+  },
+  "892": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:12:19.849Z"
+  },
+  "893": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:12:38.076Z"
+  },
+  "894": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:12:48.930Z"
+  },
+  "895": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:13:06.716Z"
+  },
+  "896": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:13:11.996Z"
+  },
+  "897": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:13:29.456Z"
+  },
+  "898": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:13:20.589Z"
+  },
+  "899": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:13:43.692Z"
+  },
+  "900": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:13:51.512Z"
+  },
+  "901": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:14:25.044Z"
+  },
+  "902": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:14:14.501Z"
+  },
+  "903": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:14:35.184Z"
+  },
+  "904": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:14:48.059Z"
+  },
+  "905": {
+   "s": "ok",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:14:57.275Z"
   },
   "100002": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:41:59.086Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:14:57.095Z"
   },
   "100003": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:42:01.676Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:15:07.179Z"
   },
   "100004": {
-   "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:42:05.675Z"
+   "s": "slow",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:16:12.285Z",
+   "why": "The game froze the test browser (it may still work for players)",
+   "since": "2026-12-07"
   },
   "100005": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:42:07.730Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:15:15.205Z"
   },
   "100006": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:42:12.423Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:15:25.972Z"
   },
   "100007": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:42:15.221Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:15:51.556Z"
   },
   "100008": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:42:28.928Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:16:03.243Z"
   },
   "100009": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:42:20.204Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:16:16.575Z"
   },
   "100010": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:42:40.731Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:16:39.154Z"
   },
   "100011": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:42:52.462Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:17:32.332Z"
   },
   "100012": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:42:57.775Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:16:46.827Z"
   },
   "100013": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:43:03.484Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:17:19.244Z"
   },
   "100014": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:43:12.834Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:17:24.318Z"
   },
   "100015": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:43:21.903Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:17:29.368Z"
   },
   "100016": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:43:33.364Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:17:49.926Z"
   },
   "100017": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:43:45.052Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:17:53.290Z"
   },
   "100018": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:43:56.470Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:18:10.490Z"
   },
   "100019": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:44:08.066Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:18:13.916Z"
   },
   "100020": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:44:02.692Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:18:22.993Z"
   },
   "100021": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:44:37.571Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:18:46.331Z"
   },
   "100022": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:44:33.595Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:18:46.640Z"
   },
   "100023": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:44:38.615Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:18:54.389Z"
   },
   "100024": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:44:44.568Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:18:53.309Z"
   },
   "100025": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:45:03.140Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:19:00.428Z"
   },
   "100026": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:44:50.382Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:19:03.136Z"
   },
   "100027": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:45:10.875Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:19:23.023Z"
   },
   "100028": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:45:17.158Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:19:33.621Z"
   },
   "100029": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:45:26.866Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:19:50.832Z"
   },
   "100030": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:46:26.957Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:19:54.213Z"
   },
   "100031": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:45:50.898Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:20:12.320Z"
   },
   "100032": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:46:05.512Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:20:00.778Z"
   },
   "100033": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:46:50.550Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:20:52.505Z"
   },
   "100034": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:46:32.664Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:20:18.200Z"
   },
   "100035": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:46:38.170Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:20:22.802Z"
   },
   "100036": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:46:45.162Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:20:29.753Z"
   },
   "100037": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:46:54.443Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:20:49.968Z"
   },
   "100038": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:46:57.040Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:21:04.501Z"
   },
   "100039": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:47:04.444Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:21:14.430Z"
   },
   "100040": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:47:04.533Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:21:14.988Z"
   },
   "100041": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:47:08.934Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:21:31.549Z"
   },
   "100042": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:47:25.573Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:21:41.396Z"
   },
   "100043": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:47:31.448Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:21:36.976Z"
   },
   "100044": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:47:40.209Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:21:59.593Z"
   },
   "100045": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:47:51.638Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:21:59.986Z"
   },
   "100046": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:48:02.288Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:22:20.536Z"
   },
   "100047": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:27:42.788Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:23:15.002Z",
    "why": "The game froze the test browser (it may still work for players)",
    "errors": [
-    "HTTP 404 https://cdn.jsdelivr.net/gh/SCHSwork/GN-originals@main/games/i-spy-a-ghost/src/Assets/fonts/patagonia-webfont.woff2",
-    "Failed https://cdn.jsdelivr.net/gh/SCHSwork/GN-originals@main/games/i-spy-a-ghost/src/Assets/fonts/patagonia-webfont.woff2",
-    "HTTP 404 https://cdn.jsdelivr.net/gh/SCHSwork/GN-originals@main/games/i-spy-a-ghost/src/Assets/fonts/patagonia-webfont.woff",
-    "Failed https://cdn.jsdelivr.net/gh/SCHSwork/GN-originals@main/games/i-spy-a-ghost/src/Assets/fonts/patagonia-webfont.woff"
+    "Failed https://cdn.jsdelivr.net/gh/SCHSwork/GN-originals@main/games/i-spy-a-ghost/index.html",
+    "Failed https://rawcdn.githack.com/SCHSwork/GN-originals/main/games/i-spy-a-ghost/src/Assets/fonts/patagonia-webfont.woff2",
+    "Failed https://rawcdn.githack.com/SCHSwork/GN-originals/main/games/i-spy-a-ghost/src/Assets/fonts/patagonia-webfont.woff",
+    "Failed https://rawcdn.githack.com/SCHSwork/GN-originals/main/games/i-spy-a-ghost/src/Assets/fonts/patagonia-webfont.ttf"
    ],
    "since": "2026-11-27"
   },
   "100048": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:48:22.872Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:22:41.359Z"
   },
   "100049": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:48:49.632Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:23:02.617Z"
   },
   "100050": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:49:34.471Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:23:57.959Z"
   },
   "100051": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:49:29.640Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:23:38.319Z"
   },
   "100052": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:28:32.100Z",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:24:53.339Z",
    "why": "The game froze the test browser (it may still work for players)",
    "since": "2026-11-27"
   },
   "100053": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:50:13.155Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:24:12.958Z"
   },
   "100054": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:50:25.358Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:24:31.628Z"
   },
   "100055": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:50:41.038Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:24:50.078Z"
   },
   "100056": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:50:54.462Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:25:01.452Z"
   },
   "100057": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:51:06.372Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:25:10.746Z"
   },
   "100058": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:51:24.484Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:25:21.421Z"
   },
   "100059": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:51:49.076Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:25:25.291Z"
   },
   "100060": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:52:26.099Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:26:06.664Z"
   },
   "100061": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:52:00.280Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:25:30.340Z"
   },
   "100062": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:52:08.804Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:25:35.895Z"
   },
   "100063": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:52:18.826Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:25:40.478Z"
   },
   "100064": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:52:31.352Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:25:47.059Z"
   },
   "100065": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:52:36.155Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:26:06.151Z"
   },
   "100066": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:52:52.492Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:26:15.051Z"
   },
   "100067": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:52:42.140Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:26:19.062Z"
   },
   "100069": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:52:54.985Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:26:28.141Z"
   },
   "100070": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:52:56.976Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:26:25.520Z"
   },
   "100071": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:53:00.182Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:26:30.157Z"
   },
   "100072": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:53:17.547Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:26:49.541Z"
   },
   "100073": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:53:05.674Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:26:44.745Z"
   },
   "100074": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:53:16.599Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:27:12.705Z"
   },
   "100075": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:53:30.112Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:26:57.292Z"
   },
   "100076": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:53:31.654Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:27:05.923Z"
   },
   "100077": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:53:41.111Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:27:12.476Z"
   },
   "100078": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:53:42.941Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:27:20.557Z"
   },
   "100079": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:53:49.077Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:27:39.171Z"
   },
   "100080": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:53:50.079Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:27:28.687Z"
   },
   "100081": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:53:54.566Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:27:34.378Z"
   },
   "100082": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:53:54.090Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:27:48.564Z"
   },
   "100083": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:54:01.121Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:27:43.273Z"
   },
   "100084": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:54:18.278Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:28:03.928Z"
   },
   "100085": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:54:05.375Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:27:55.088Z"
   },
   "100086": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:54:11.949Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:28:00.127Z"
   },
   "100087": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:54:16.440Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:28:06.701Z"
   },
   "100088": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:54:25.553Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:28:12.304Z"
   },
   "100089": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:54:31.803Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:28:11.251Z"
   },
   "100090": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:54:36.050Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:28:16.329Z"
   },
   "100091": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:54:37.072Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:28:21.656Z"
   },
   "100092": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:54:59.052Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:28:38.834Z"
   },
   "100093": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:54:43.060Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:28:26.268Z"
   },
   "100094": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:54:48.032Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:28:40.830Z"
   },
   "100095": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:54:52.512Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:28:43.628Z"
   },
   "100096": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:55:15.092Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:29:01.824Z"
   },
   "100097": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:55:19.557Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:29:11.134Z"
   },
   "100098": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:55:21.124Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:29:07.366Z"
   },
   "100099": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:55:29.231Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:29:13.141Z"
   },
   "100100": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:55:31.149Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:29:18.814Z"
   },
   "100101": {
-   "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:55:51.324Z"
+   "s": "slow",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:30:28.149Z",
+   "why": "The game froze the test browser (it may still work for players)",
+   "errors": [
+    "Failed http://127.0.0.1:8080/",
+    "Failed https://cdn.jsdelivr.net/gh/SCHSwork/GN-originals@main/games/js13k/a-dogs-adventure/blockImg.png",
+    "Failed https://cdn.jsdelivr.net/gh/SCHSwork/GN-originals@main/games/js13k/a-dogs-adventure/jumboFrame1.png",
+    "Failed http://127.0.0.1:8080/js/lazy.js?v=a6017baa93"
+   ],
+   "since": "2026-12-07"
   },
   "100102": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:55:47.872Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:29:25.963Z"
   },
   "100103": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:55:56.588Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:29:30.071Z"
   },
   "100104": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:55:55.310Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:29:34.182Z"
   },
   "100106": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:56:02.099Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:29:39.815Z"
   },
   "100107": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:56:08.747Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:29:44.432Z"
   },
   "100108": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:56:12.460Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:29:51.040Z"
   },
   "100109": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:56:15.011Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:30:05.523Z"
   },
   "100111": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:56:23.759Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:30:14.897Z"
   },
   "100112": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:56:36.871Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:30:35.485Z"
   },
   "100113": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:56:46.678Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:30:55.378Z"
   },
   "100114": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:56:41.346Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:30:44.341Z"
   },
   "100115": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:56:46.122Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:31:00.026Z"
   },
   "100116": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:56:50.616Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:31:00.880Z"
   },
   "100117": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:56:51.172Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:31:06.297Z"
   },
   "100118": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:56:59.606Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:31:12.413Z"
   },
   "100121": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:56:56.161Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:31:11.793Z"
   },
   "100122": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:57:11.025Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:31:17.530Z"
   },
   "100123": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:57:07.111Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:31:17.331Z"
   },
   "100124": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:57:20.296Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:31:25.411Z"
   },
   "100125": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:57:16.776Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:31:32.894Z"
   },
   "100126": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:57:38.403Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:32:01.639Z"
   },
   "100127": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:57:27.931Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:31:38.308Z"
   },
   "100128": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:57:44.941Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:31:55.471Z"
   },
   "100129": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:57:44.277Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:32:00.593Z"
   },
   "100130": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:57:50.749Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:32:04.679Z"
   },
   "100131": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:58:05.443Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:32:22.206Z"
   },
   "100132": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:58:00.723Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:32:11.209Z"
   },
   "100133": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:58:07.721Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:32:15.228Z"
   },
   "100134": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:58:11.454Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:32:24.095Z"
   },
   "100135": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:58:15.738Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:32:26.394Z"
   },
   "100136": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:58:20.619Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:32:44.301Z"
   },
   "100137": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:58:28.633Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:32:43.019Z"
   },
   "100138": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:58:29.268Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:32:47.994Z"
   },
   "100139": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:58:39.966Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:33:05.983Z"
   },
   "100141": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:58:34.759Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:32:53.191Z"
   },
   "100142": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:58:46.966Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:32:58.770Z"
   },
   "100143": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:58:47.030Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:33:03.302Z"
   },
   "100144": {
    "s": "ok",
-   "at": "2026-11-27",
-   "t": "2026-11-27T19:58:52.658Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:33:08.873Z"
   },
   "100145": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:40:30.692Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:33:39.479Z"
   },
   "100148": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:40:24.612Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:33:12.976Z"
   },
   "100149": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:40:34.299Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:33:20.134Z"
   },
   "100150": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:40:39.079Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:33:37.744Z"
   },
   "100151": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:40:53.988Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:33:47.800Z"
   },
   "100152": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:40:46.807Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:33:46.762Z"
   },
   "100153": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:40:54.355Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:33:50.863Z"
   },
   "100154": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:41:02.260Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:33:54.172Z"
   },
   "100155": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:41:00.375Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:33:56.426Z"
   },
   "100156": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:41:08.418Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:34:02.804Z"
   },
   "100157": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:41:13.315Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:34:00.512Z"
   },
   "100158": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:41:12.405Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:34:08.189Z"
   },
   "100159": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:41:18.995Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:34:09.770Z"
   },
   "100160": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:41:27.853Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:34:16.738Z"
   },
   "100162": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:41:43.974Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:34:37.871Z"
   },
   "100164": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:41:34.011Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:34:20.805Z"
   },
   "100166": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:41:38.497Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:34:26.315Z"
   },
   "100167": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:41:43.985Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:34:41.040Z"
   },
   "100169": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:41:49.799Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:34:43.794Z"
   },
   "100170": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:41:48.983Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:34:45.425Z"
   },
   "100171": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:41:55.001Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:34:48.036Z"
   },
   "100172": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:41:54.787Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:34:51.438Z"
   },
   "100173": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:42:15.321Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:35:08.643Z"
   },
   "100174": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:42:01.007Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:34:57.470Z"
   },
   "100175": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:42:06.504Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:35:01.754Z"
   },
   "100176": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:42:20.317Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:35:07.780Z"
   },
   "100177": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:42:23.325Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:35:18.801Z"
   },
   "100178": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:42:27.534Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:35:16.223Z"
   },
   "100179": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:42:35.813Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:35:22.345Z"
   },
   "100180": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:42:50.067Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:35:40.397Z"
   },
   "100182": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:42:42.090Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:35:31.690Z"
   },
   "100184": {
-   "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:43:46.361Z"
+   "s": "slow",
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:36:46.697Z",
+   "why": "The game froze the test browser (it may still work for players)",
+   "since": "2026-12-07"
   },
   "100185": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:43:00.060Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:35:54.211Z"
   },
   "100186": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:43:20.563Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:36:15.279Z"
   },
   "100187": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:43:41.083Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:36:36.025Z"
   },
   "100188": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:43:47.592Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:36:40.571Z"
   },
   "100189": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:44:10.639Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:37:01.154Z"
   },
   "100190": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:43:58.511Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:37:06.957Z"
   },
   "100191": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:44:03.208Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:37:04.983Z"
   },
   "100192": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:44:09.227Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:37:10.547Z"
   },
   "100193": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:44:29.733Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:37:28.486Z"
   },
   "100194": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:44:34.390Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:37:31.101Z"
   },
   "100195": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:44:38.279Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:37:35.136Z"
   },
   "100196": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:44:40.683Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:37:43.804Z"
   },
   "100197": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:44:42.813Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:37:39.700Z"
   },
   "100198": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:44:44.760Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:37:48.753Z"
   },
   "100199": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:45:05.836Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:38:04.711Z"
   },
   "100200": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:44:51.798Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:37:52.768Z"
   },
   "100201": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:45:14.944Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:38:13.332Z"
   },
   "100202": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:45:09.915Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:38:13.878Z"
   },
   "100203": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:45:24.378Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:38:22.477Z"
   },
   "100204": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:45:23.508Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:38:20.376Z"
   },
   "100205": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:45:45.107Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:38:43.005Z"
   },
   "100206": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:45:31.688Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:38:36.559Z"
   },
   "100207": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:45:35.680Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:38:41.981Z"
   },
   "100208": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:45:40.694Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:38:47.118Z"
   },
   "100209": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:45:48.258Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:38:48.097Z"
   },
   "100210": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:46:06.723Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:39:08.270Z"
   },
   "100211": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:45:52.749Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:38:52.698Z"
   },
   "100212": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:45:57.288Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:38:57.315Z"
   },
   "100213": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:46:02.831Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:39:10.349Z"
   },
   "100214": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:46:27.313Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:39:28.832Z"
   },
   "100215": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:46:19.075Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:39:14.749Z"
   },
   "100218": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:46:47.584Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:40:03.414Z"
   },
   "100219": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:46:34.596Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:39:34.905Z"
   },
   "100220": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:46:40.601Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:39:44.720Z"
   },
   "100221": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:47:01.131Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:40:05.824Z"
   },
   "100222": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:46:54.078Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:40:17.205Z"
   },
   "100223": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:46:59.582Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:40:18.601Z"
   },
   "100224": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:47:06.617Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:40:27.873Z"
   },
   "100225": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:47:08.621Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:40:23.723Z"
   },
   "100226": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:47:18.358Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:40:28.576Z"
   },
   "100227": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:47:15.662Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:40:33.985Z"
   },
   "100228": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:47:37.397Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:40:51.443Z"
   },
   "100229": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:47:23.373Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:40:39.191Z"
   },
   "100230": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:47:30.413Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:40:45.213Z"
   },
   "100231": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:47:42.801Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:41:00.608Z"
   },
   "100232": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:47:45.451Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:40:56.487Z"
   },
   "100233": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:47:49.002Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:41:02.876Z"
   },
   "100234": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:47:53.731Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:41:06.509Z"
   },
   "100235": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:47:54.643Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:41:11.020Z"
   },
   "100236": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:48:03.955Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:41:12.146Z"
   },
   "100237": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:48:02.469Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:41:16.653Z"
   },
   "100238": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:48:06.513Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:41:21.162Z"
   },
   "100240": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:48:09.465Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:41:33.062Z"
   },
   "100241": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:48:12.515Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:41:31.761Z"
   },
   "100242": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:48:13.851Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:41:38.782Z"
   },
   "100243": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:48:19.527Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:41:40.389Z"
   },
   "100244": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:48:20.954Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:41:43.654Z"
   },
   "100245": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:48:41.531Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:42:04.159Z"
   },
   "100246": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:48:42.488Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:42:04.741Z"
   },
   "100247": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:48:50.029Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:42:10.731Z"
   },
   "100248": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:48:55.176Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:42:20.463Z"
   },
   "100250": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:48:57.075Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:42:15.870Z"
   },
   "100251": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:49:00.025Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:42:23.395Z"
   },
   "100252": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:49:04.014Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:42:25.066Z"
   },
   "100254": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:49:21.525Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:42:44.107Z"
   },
   "100256": {
    "s": "ok",
-   "at": "2026-11-28",
-   "t": "2026-11-28T17:49:11.601Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:42:35.868Z"
   },
   "100257": {
    "s": "ok",
@@ -6915,10 +6988,11 @@
   },
   "100540": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:29:01.844Z",
+   "at": "2026-12-07",
+   "t": "2026-12-08T00:02:09.149Z",
    "why": "The game froze the test browser (it may still work for players)",
    "errors": [
+    "HTTP 404 https://raw.githubusercontent.com/s0n-1m-cr1n3/sc13nc3/3096333fcce4d7a42ce18f59725abb62d5811116/assets/img/main/minus3remastred.png",
     "Script error: exit is not defined"
    ],
    "since": "2026-11-08"
@@ -7000,8 +7074,8 @@
   },
   "100556": {
    "s": "ok",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:00:54.020Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:03:24.191Z"
   },
   "100557": {
    "s": "ok",
@@ -8055,8 +8129,8 @@
   },
   "100788": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:29:50.453Z",
+   "at": "2026-12-07",
+   "t": "2026-12-08T00:02:12.864Z",
    "why": "The game froze the test browser (it may still work for players)",
    "since": "2026-11-30"
   },
@@ -8077,8 +8151,8 @@
   },
   "100793": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:30:20.400Z",
+   "at": "2026-12-07",
+   "t": "2026-12-08T00:03:28.307Z",
    "why": "The game froze the test browser (it may still work for players)",
    "since": "2026-11-30"
   },
@@ -9049,8 +9123,8 @@
   },
   "300031": {
    "s": "broken",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:31:03.029Z",
+   "at": "2026-12-07",
+   "t": "2026-12-08T00:03:29.070Z",
    "why": "Blank page",
    "since": "2026-12-02"
   },
@@ -9186,8 +9260,8 @@
   },
   "300059": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:31:43.213Z",
+   "at": "2026-12-07",
+   "t": "2026-12-08T00:04:44.082Z",
    "why": "The game froze the test browser (it may still work for players)",
    "errors": [
     "HTTP 404 https://cdn.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/gorilla/Build/vb.data.part2"
@@ -9261,8 +9335,8 @@
   },
   "300073": {
    "s": "ok",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:01:38.656Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:04:13.507Z"
   },
   "300074": {
    "s": "ok",
@@ -9271,8 +9345,8 @@
   },
   "300075": {
    "s": "ok",
-   "at": "2026-12-06",
-   "t": "2026-12-06T18:01:10.405Z"
+   "at": "2026-12-07",
+   "t": "2026-12-07T23:03:28.233Z"
   },
   "300076": {
    "s": "ok",
@@ -9666,8 +9740,8 @@
   },
   "400075": {
    "s": "broken",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:32:12.700Z",
+   "at": "2026-12-07",
+   "t": "2026-12-08T00:04:57.690Z",
    "why": "Blank page",
    "since": "2026-12-02"
   },
@@ -11818,15 +11892,15 @@
   },
   "990183": {
    "s": "slow",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:33:02.679Z",
+   "at": "2026-12-07",
+   "t": "2026-12-08T00:06:06.622Z",
    "why": "The game froze the test browser (it may still work for players)",
    "since": "2026-11-10"
   },
   "990185": {
    "s": "broken",
-   "at": "2026-12-06",
-   "t": "2026-12-06T19:33:22.089Z",
+   "at": "2026-12-07",
+   "t": "2026-12-08T00:06:08.598Z",
    "why": "Blank page",
    "since": "2026-12-03"
   },
@@ -11886,12 +11960,12 @@
    "t": "2026-12-03T12:14:38.698Z"
   }
  },
- "next": 836,
- "updated": "2026-12-06T19:33:22.420Z",
+ "next": 1111,
+ "updated": "2026-12-08T00:06:10.869Z",
  "total": 2354,
  "counts": {
-  "ok": 2284,
-  "slow": 33,
-  "broken": 14
+  "ok": 2310,
+  "slow": 31,
+  "broken": 13
  }
 }
