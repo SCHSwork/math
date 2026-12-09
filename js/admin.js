@@ -9,6 +9,21 @@ let adminData = null;   // { profiles, admins:Set, bans:Map, subs:Map uid→coun
 // sign in (js/accounts.js claimLegacyUsername); this catches the ones that
 // haven't. Runs at most once a day per admin device, and never hands a name
 // to one of two accounts that both use it (an admin decides those).
+// The real time, from the time GitHub's server sends with this page (a computer's own
+// clock can be minutes off). Boots, pranks and Find screen are stamped with it: a
+// boot sent from a computer whose clock was behind ended early or never took effect.
+let serverClockOffset = 0;
+(async () => {
+    try {
+        const t0 = Date.now();
+        const r = await fetch(location.pathname + "?clock=" + t0, { method: "HEAD", cache: "no-store" });
+        const d = Date.parse(r.headers.get("date") || "");
+        // (the header is to the second; under 2 seconds off doesn't matter)
+        if (d) { const off = d + 500 - (t0 + Date.now()) / 2; if (Math.abs(off) > 2000) serverClockOffset = off; }
+    } catch (e) {}
+})();
+function serverNow() { return Date.now() + serverClockOffset; }
+
 async function backfillUsernames() {
     const KEY = "gnmath-usernames-backfilled";
     try { if (Date.now() - Number(localStorage.getItem(KEY) || 0) < 86400000) return; } catch {}
@@ -277,6 +292,22 @@ async function renderGameCheck(force) {
         ${slow.length ? `<details class="gc-slow"><summary>Couldn't tell (${slow.length})</summary>${slow.map(row).join("")}</details>` : ""}
         ${fixedList.length ? `<details class="gc-slow"><summary>Marked fixed (${fixedList.length})</summary><p class="admin-footnote">These come back if a later nightly check finds them failing again.</p>${fixedList.map(row).join("")}</details>` : ""}`;
     box.querySelector("#gc-refresh").onclick = () => renderGameCheck(true);
+    // Weekly source scan (tools/source_scan.mjs): what it changed by itself, and game
+    // files that are missing where the game downloads them from
+    try {
+        const sc = await fetch("config/source-scan.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null);
+        if (sc && box.isConnected) {
+            const acted = [...(sc.addedOwners || []).map(o => `jsDelivr blocked the account <b>${escapeHtmlText(o)}</b>: its games now download from GitHub`),
+                ...(sc.addedRepos || []).map(r => `jsDelivr refuses <b>${escapeHtmlText(r)}</b>: its games now download from GitHub`),
+                ...(sc.deleted || []).map(r => `Deleted from GitHub: <b>${escapeHtmlText(r)}</b>`),
+                ...(sc.gone || []).map(r => `Deleted from GitHub: <b>${escapeHtmlText(r)}</b> (the GN 2.0 Server keeps files as players ask for them)`)];
+            const miss = (sc.missing || []).filter(m => typeof zoneById !== "function" || zoneById(m.id));
+            box.insertAdjacentHTML("beforeend", `<h4 class="gc-h">Weekly source scan</h4>
+                <p class="admin-footnote">Every Sunday the game sources are checked: repos jsDelivr starts refusing are switched to GitHub by themselves, and repos deleted from GitHub are added to the GN 2.0 Server's rescue list. Last scan ${escapeHtmlText(timeAgo(sc.updated))}, ${Number(sc.repos || 0)} repos.</p>
+                ${acted.length ? `<ul class="gc-scan">${acted.map(x => `<li>${x}</li>`).join("")}</ul>` : `<p>Nothing needed changing.</p>`}
+                ${miss.length ? `<details class="gc-slow"><summary>Games with missing files (${miss.length})</summary><p class="admin-footnote">These files aren't at the game's source any more (HTTP 404). Often it's only a sound or picture and the game still runs; a missing game file means it needs a new source.</p>${miss.map(m => `<div class="gc-row" data-id="${escapeHtmlText(m.id)}"><div class="gc-main"><b>${escapeHtmlText(m.name)}</b> <small>#${escapeHtmlText(m.id)}</small><details class="gc-errs"><summary>${m.files.length} missing</summary>${m.files.map(f => `<div>${escapeHtmlText(f)}</div>`).join("")}</details><div class="gc-actions"><button type="button" class="finder-chip gc-open">Open</button></div></div></div>`).join("")}</details>` : ""}`);
+        }
+    } catch (e) {}
     box.querySelectorAll(".gc-row").forEach(r => {
         const id = r.dataset.id;
         const op = r.querySelector(".gc-open");
@@ -449,7 +480,7 @@ function findScreenButton(id, name) {
         btn.disabled = true;
         try {
             await cloudDb.collection("identify").doc(id).set({
-                k: "find", c, n, until: firebase.firestore.Timestamp.fromMillis(Date.now() + IDENTIFY_MS),
+                k: "find", c, n, until: firebase.firestore.Timestamp.fromMillis(serverNow() + IDENTIFY_MS),
                 by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp()
             });
             const [cname, hex] = IDENTIFY_COLORS[c];
@@ -478,7 +509,7 @@ function findScreenButton(id, name) {
             const pic = pool.length ? pool[Math.floor(Math.random() * pool.length)] : "";
             await cloudDb.collection("identify").doc(id).set({
                 ...(pic ? { u: pic } : {}),
-                m: getScareStyle(), k: "scare", c: "red", n: 1, until: firebase.firestore.Timestamp.fromMillis(Date.now() + 15000),
+                m: getScareStyle(), k: "scare", c: "red", n: 1, until: firebase.firestore.Timestamp.fromMillis(serverNow() + 15000),
                 by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp()
             });
             notify(`Jumpscared ${name}.`, { type: "success" });
@@ -514,7 +545,7 @@ function trollPicker(name, send) {
         try {
             await send({
                 k: "troll", t, ...(t === "msg" ? { x } : {}), c: "purple", n: 1,
-                until: firebase.firestore.Timestamp.fromMillis(Date.now() + 60000),
+                until: firebase.firestore.Timestamp.fromMillis(serverNow() + 60000),
                 by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp()
             });
             const label = TROLLS.find(z => z[0] === t)[1];
@@ -636,7 +667,7 @@ async function renderSessions() {
                 go.disabled = true;
                 try {
                     const data = {
-                        until: firebase.firestore.Timestamp.fromMillis(Date.now() + dur), reason: why,
+                        until: firebase.firestore.Timestamp.fromMillis(serverNow() + dur), reason: why,
                         by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp(),
                         name: String(name).slice(0, 40), info: String(info || "").slice(0, 200)
                     };
@@ -840,7 +871,13 @@ async function renderErrorLog(force) {
             const body = document.createElement("div");
             body.className = "admin-actions err-body";
             const l = e.last || {};
+            // Which kinds of device it happened on (counted by the GN 2.0 Server): one
+            // computer's problem or everyone's
+            const devs = Object.entries(e.devices || {}).sort((a, b) => b[1] - a[1]);
+            const devText = devs.map(([k, n]) => `${n}× ${k.replace(/_/g, ".")}`).join(", ");
+            if (devs.length) { const dm = document.createElement("small"); dm.className = "err-devices"; dm.textContent = devs.length === 1 ? `Only on ${devs[0][0].replace(/_/g, ".")}` : `On ${devs.length} kinds of device`; sum.appendChild(dm); }
             const facts = [
+                ["Devices", devText],
                 ["Where", e.where], ["Game", e.gameName ? `${e.gameName} (#${e.gameId})` : ""], ["Detail", l.detail],
                 ["Browser", l.browser], ["Screen", l.screen], ["Device memory", l.memory ? l.memory + " GB" : ""],
                 ["Online", l.online === false ? "No" : ""], ["Blocked sources", l.blockedSources], ["On the page for", l.secondsOnPage != null ? l.secondsOnPage + "s" : ""],
@@ -1299,7 +1336,7 @@ async function renderPerkSessions() {
             const keys = Object.keys(IDENTIFY_COLORS);
             const c = keys[Math.floor(Math.random() * keys.length)], n = 10 + Math.floor(Math.random() * 90);
             await usePerk("find", b => b.set(cloudDb.collection("identify").doc(p.id), {
-                k: "find", c, n, until: firebase.firestore.Timestamp.fromMillis(Date.now() + IDENTIFY_MS),
+                k: "find", c, n, until: firebase.firestore.Timestamp.fromMillis(serverNow() + IDENTIFY_MS),
                 by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp()
             }));
             const [cname, hex] = IDENTIFY_COLORS[c];
@@ -1313,7 +1350,7 @@ async function renderPerkSessions() {
             const pic = pool.length ? pool[Math.floor(Math.random() * pool.length)] : "";
             await usePerk("scare", b => b.set(cloudDb.collection("identify").doc(p.id), {
                 ...(pic ? { u: pic } : {}),
-                m: getScareStyle(), k: "scare", c: "red", n: 1, until: firebase.firestore.Timestamp.fromMillis(Date.now() + 15000),
+                m: getScareStyle(), k: "scare", c: "red", n: 1, until: firebase.firestore.Timestamp.fromMillis(serverNow() + 15000),
                 by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp()
             }));
             notify(`Jumpscared ${name}.`, { type: "success" });
@@ -1336,7 +1373,7 @@ async function renderPerkSessions() {
                 const mins = Number(time.value), tl = PERK_BOOT_TIMES.find(x => x[0] === mins)[1];
                 if (!(await askConfirm(`${name} will be removed from the site for ${tl}. Their progress is saved first. You can boot someone again in ${cooldownText(perks.boot)}.`, { title: "Boot?", confirmText: "Boot", danger: true }))) return;
                 const data = {
-                    until: firebase.firestore.Timestamp.fromMillis(Date.now() + mins * 60000), reason: "",
+                    until: firebase.firestore.Timestamp.fromMillis(serverNow() + mins * 60000), reason: "",
                     by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp(),
                     name: String(name).slice(0, 40), info: ""
                 };

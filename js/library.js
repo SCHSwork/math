@@ -277,7 +277,14 @@ document.getElementById("sortOptions")?.addEventListener("change", updateFilterD
 document.getElementById("filterOptions")?.addEventListener("change", updateFilterDot);
 
 // ── Favorites ───────────────────────────────────────────────────────────────
-function getFavorites() { const f = readJson(LIB_KEYS.favorites, []); return Array.isArray(f) ? f.map(String) : []; }
+// A favorite or recent game that's a hidden duplicate (SAME_GAMES in js/app.js)
+// shows as its main copy, once each
+function mainIds(list) {
+    const out = [];
+    for (const id of list.map(String)) { const m = (typeof sameGameMain === "function" && sameGameMain(id)) || id; if (!out.includes(m)) out.push(m); }
+    return out;
+}
+function getFavorites() { const f = readJson(LIB_KEYS.favorites, []); return Array.isArray(f) ? mainIds(f) : []; }
 function isFavorite(id) { return cardCached("favorites", () => new Set(getFavorites())).has(String(id)); }
 function toggleFavorite(id) {
     const favs = getFavorites();
@@ -289,7 +296,7 @@ function toggleFavorite(id) {
 }
 
 // ── Recently played ─────────────────────────────────────────────────────────
-function getRecent() { const r = readJson(LIB_KEYS.recent, []); return Array.isArray(r) ? r.map(String) : []; }
+function getRecent() { const r = readJson(LIB_KEYS.recent, []); return Array.isArray(r) ? mainIds(r) : []; }
 function addRecentZone(id) {
     const key = String(id);
     const list = [key, ...getRecent().filter(x => x !== key)].slice(0, RECENT_MAX);
@@ -468,9 +475,18 @@ async function resetMyStats() {
 }
 
 // ── Loading screen ──────────────────────────────────────────────────────────
+// Big games (measured by the nightly game check, js/game-extras.js) say so while
+// they load, so nobody closes one thinking it's stuck
+const BIG_GAME_KB = 60 * 1024;
+function bigGameNote(file) {
+    const kb = typeof gameSizeKb === "function" ? gameSizeKb(file) : null;
+    if (!kb || kb < BIG_GAME_KB) return "";
+    return `This is a big game (${formatGameSize(kb)}), so it can take a minute to load. It's not stuck.`;
+}
 function gameLoadingScreenHtml(file) {
     const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const cover = coverSources(file.cover)[0] || "";
+    const bigNote = bigGameNote(file);
     // The site's accent color, so the screen matches the style in use
     let accent = "#fc2651";
     try { const c = getComputedStyle(document.body).getPropertyValue("--primary").trim(); if (/^(#[0-9a-f]{3,8}|rgba?\([\d.,\s%]+\)|hsla?\([\d.,\s%deg]+\))$/i.test(c)) accent = c; } catch {}
@@ -489,12 +505,14 @@ function gameLoadingScreenHtml(file) {
         #gn-load-fill.ind{width:35%;animation:slide 1.1s ease-in-out infinite}
         @keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
         #gn-load-status{margin:0;color:#94a3b8;font-size:14px;min-height:1.3em;max-width:90vw}
+        .big{margin:0;color:#cbd5e1;font-size:13px;max-width:min(360px,90vw);opacity:.85}
         @media (prefers-reduced-motion:reduce){.cv img,.cv::after{animation:none}#gn-load-fill.ind{animation-duration:3s}}
     </style></head><body>
         ${cover ? `<div class="cv"><img src="${esc(cover)}" alt=""></div>` : ""}
         <h1>${esc(file.name)}</h1>
         <div class="bar"><div id="gn-load-fill" class="ind"></div></div>
         <p id="gn-load-status">Finding the fastest source…</p>
+        ${bigNote ? `<p class="big">${esc(bigNote)}</p>` : ""}
     </body></html>`;
 }
 

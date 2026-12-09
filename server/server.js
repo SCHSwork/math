@@ -706,8 +706,12 @@ app.post("/api/errors", express.json({ limit: "64kb" }), (req, res) => {
         sample.online = s.online !== false;
         sample.secondsOnPage = Math.max(0, Math.min(1e7, Number(s.secondsOnPage) || 0));
         const entry = { sig: e.sig, source: shortStr(e.source, 20), message: shortStr(e.message, 200), where: shortStr(e.where, 160), gameId: shortStr(e.gameId, 12), gameName: shortStr(e.gameName, 80) };
-        const p = pendingErrors.get(e.sig) || { entry, n: 0 };
+        const p = pendingErrors.get(e.sig) || { entry, n: 0, devices: {} };
         p.n++; p.last = sample; p.lastAt = Date.now();
+        // Which kinds of device it happens on ("Chrome/131 · ChromeOS": 12), so the
+        // Admin Panel shows whether it's one computer or everyone's
+        const dev = String(sample.browser || "?").replace(/[^\w .·\/-]/g, "").replace(/\./g, "_").slice(0, 40) || "?";
+        p.devices[dev] = (p.devices[dev] || 0) + 1;
         pendingErrors.set(e.sig, p);
         d.total++;
         d.sources[entry.source || "?"] = (d.sources[entry.source || "?"] || 0) + 1;
@@ -732,10 +736,11 @@ async function flushErrors() {
     for (const p of batch) {
         const ref = db.collection("errorLogs").doc("e" + p.entry.sig);
         try {
-            await ref.update({ count: FV.increment(p.n), lastAt: now, last: p.last, status: "open" });
+            const devs = Object.entries(p.devices || {}).slice(0, 20).flatMap(([k, n]) => [new admin.firestore.FieldPath("devices", k), FV.increment(n)]);
+            await ref.update("count", FV.increment(p.n), "lastAt", now, "last", p.last, "status", "open", ...devs);
         } catch (e) {
             if (e.code === 5 || /NOT_FOUND|No document/i.test(e.message)) {
-                await ref.set({ ...p.entry, count: p.n, firstAt: now, lastAt: now, last: p.last, status: "open" }).catch(err => log("error log write", err.message));
+                await ref.set({ ...p.entry, count: p.n, firstAt: now, lastAt: now, last: p.last, status: "open", devices: p.devices || {} }).catch(err => log("error log write", err.message));
             } else { log("error log write", e.message); const q = pendingErrors.get(p.entry.sig); if (!q) pendingErrors.set(p.entry.sig, p); }
         }
     }

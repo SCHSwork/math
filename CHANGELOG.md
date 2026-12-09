@@ -2,6 +2,68 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 9, 2026 — Catching broken games sooner
+
+### Added
+- **Weekly source scan** (`tools/source_scan.mjs`, `.github/workflows/source-scan.yml`, Sundays): goes through every repo the games download from. A repo or account jsDelivr starts refusing is added to `JSD_REFUSED_REPOS` / `JSD_REFUSED_OWNERS` in `js/app.js` by itself (and stamped), so those games switch to GitHub; repos deleted from GitHub get their files added to `config/rescue-files.json` for the GN 2.0 Server; game files missing at their source are listed. Results in `config/source-scan.json` and in the Admin Panel under **Game check → Weekly source scan**.
+- The nightly game check notes which repos each game downloads from (at which commit) and which of its files come back 404: `config/game-sources.json`.
+- **Duplicates merged** (`SAME_GAMES` in `js/app.js`): Cut the Rope #212 (the same page as #85), Pokemon Crystal #500100 (the same ROM as #887) and UBZone's Bendy #300044 (the same build as Bendy and the Ink Machine #215) are hidden while the main copy is on. Their `?play=` links open the main copy, and favorites and recents of them show as the main copy. Checked by their files: the other same-name games (Tetris Game Boy and NES, the two Sonic.EXE games, the two Match 3 games, Crazy Cattle's Unity and Godot versions) are different games and stay.
+- **Big games say so** while they load: games over 60 MB (measured by the game check) show "This is a big game (166 MB), so it can take a minute to load. It's not stuck." on the loading screen and in a notice over the game, once per visit (`bigGameNote` in `js/library.js`).
+- Admin Panel → Errors: each error shows which kinds of device it happened on ("Only on Chrome/131 · ChromeOS" or "On 4 kinds of device", with counts under Devices). Counted by the GN 2.0 Server (`devices` on each `errorLogs` entry).
+
+### Changed
+- **Nightly game check** (`tools/check_games.mjs`): a game counts as broken when the site says it crashed or stopped responding, not only when it couldn't start, and when a script failed and, once everything downloaded, the screen is frozen and blank or still on a loading screen. Before, a game passed as soon as anything showed (often just its loading bar). It waits up to 3 minutes for big downloads (was 90 seconds).
+- **Boots, pranks, jumpscares and Find screen** are stamped with the real time, from the time GitHub's server sends with the page (`serverNow` in `js/admin.js`), not the sending computer's clock. A boot sent from a computer whose clock was behind ended early or never took effect.
+
+## December 8, 2026
+
+### Changed
+- Pranks: every prank does what was picked on computers set to reduce motion too. (December 7 had them turn moving pranks into Upside down there, so most pranks came out as Upside down.)
+
+### Fixed
+- Moto X3M and Moto X3M 2: fit the window instead of looking zoomed in (the page had no doctype).
+
+## December 7, 2026 — Game errors and pranks
+
+### Fixed
+- **Bendy and the Ink Machine**: crashed while loading. Its own loader asks jsDelivr for files from an account jsDelivr blocks, so it got "User genizy is blocked" for its game code. Downloads a game makes while it runs now avoid refused repos too (`refusedRepoHook`).
+- **Bendy (UBZone)**: its loader asked for files that aren't in UBZone's repo; it now uses the library copy's files (`GAME_FILES_MOVED`).
+- **Nitro Clash, Clash Royale, Fragzone** (UBZone): showed "crashed". UBZone's ad-popup script was still in the page without its ad box, and Unity treats any error on the page as its own. The script is taken out.
+- **Buckshot Roulette**: no sound. Its audio worklet comes from GitHub, which labels it plain text; it's now loaded with the right type (`audioWorkletHook`).
+- **Escape Road 3**: an error from its add-on SDK ("config is not defined") made the site show "couldn't start"; the setting it needs is made global.
+- **Angry Birds Chrome**: Google's old payments library (plain http, blocked by browsers) is taken out.
+- **60s Burger Run, Tiny Fishing, Super Mario Bros**: leftover lines (Google Sites start-up calls, a cheat menu made before the game) threw errors; taken out.
+- **Pranks**: Upside down, Mirror, Spin, Earthquake, Shrink, Wobble and Gravity did nothing in fullscreen (the browser won't move a fullscreen element) and, with a game open, went on the whole site (blank screen, black game, giant game). They now go on the game's own page; on the game list they turn around the middle of the screen. Gravity drops a full-screen game most of the way out of view.
+- Pranks, jumpscares and Find screen that arrive while the player is on the site start right away, without trusting the sender's clock.
+- The Featured row could fail to show when the site loaded quickly ("isFavorite is not defined").
+- The bot check counted the mouse move Chrome sends by itself when a page loads (headless bots too) as a person; moves that don't move are ignored now.
+
+### Changed
+- Errors that don't affect the game aren't logged and don't show the crash box: service workers, "Permissions check failed", mouse lock before a click, "[object Event]" (a font that didn't load) and Wake Lock refusals.
+- The status page (SCHSwork/Homework-) shows names for every collection's games, not "Game 300094".
+
+### Added
+- New library games to test: Pokemon Emerald Quest, Pokemon Gaia, Rocket League.
+
+## December 5, 2026
+
+### Added
+- Rescue list: the 6 deleted repos that had no backup (Dice a Million, Cut the Rope, Clustertruck, Azahar, PEAK, Trombone Champ) plus Slither.io's files jsDelivr lists, recorded by opening each game (`tools/build_rescue_list.mjs`).
+- Rescue from a game's official site: `config/rescue-files.json` `fallback` names a site per repo@commit, and the server fetches files gone from jsDelivr from there once (Slither.io's 26 images).
+
+## December 4, 2026
+
+### Fixed
+- **nitro.car**: Create Party works again. Its party servers refuse older releases, so the page reads nitro.car's current release from its latest.json (falling back to a checked one), still only from nitrocargit/files and still without the ad script.
+
+### Changed
+- Library pins: Kindergarten 3 to 5499207 ("fix softlock"; reviewed).
+
+## December 3, 2026 — Server outage log
+
+### Added
+- The GN 2.0 Server records its own outages with exact times (`state/outages.json`, in `/api/status`): it saves the time every 30 seconds and logs a gap of 3+ minutes on start (PC/VM off or restarting), checks its own `/health` through Cloudflare every 2 minutes (tunnel or internet down), and notes GN Craft going quiet. Older outages are filled in from gaps in saved history.
+
 ## December 3, 2026 — Gamble Zone
 
 ### Added

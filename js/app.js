@@ -813,7 +813,8 @@ async function listZones() {
             }
         }
         // Links from "Copy link to this game" (?play=<id>): open that game once
-        const playId = search.get('play');
+        let playId = search.get('play');
+        if (playId && sameGameMain(playId)) playId = sameGameMain(playId);
         if (playId && !embed) {
             const zone = zones.find(z => String(z.id) === String(playId));
             if (zone && (zone.inPlayer || !String(zone.url || "").startsWith("http"))) setTimeout(() => openZone(zone), 0);
@@ -2543,6 +2544,15 @@ function openZone(file) {
         zoneFrame.contentDocument.open();
         zoneFrame.contentDocument.write(gameLoadingScreenHtml(file));
         zoneFrame.contentDocument.close();
+        // A big game's own loader replaces the loading screen (and its note) quickly, so
+        // say it once more on top, once per game per visit
+        try {
+            const note = typeof bigGameNote === "function" ? bigGameNote(file) : "";
+            if (note && !(openZone.bigNoted ||= new Set()).has(String(file.id))) {
+                openZone.bigNoted.add(String(file.id));
+                setTimeout(() => { if (typeof currentGameId !== "undefined" && currentGameId === String(file.id) && zoneViewer.style.display === "flex") notify(note, { type: "info", duration: 9000 }); }, 4000);
+            }
+        } catch {}
         // Off the card behind the game now, so Space or Enter can't open it again
         if (typeof gnGameKeysAfterWrite === "function") gnGameKeysAfterWrite();
         startGameScrollTidy();
@@ -2959,8 +2969,27 @@ const HIDDEN_GAMES = {
     "300041": "Where's Baldi: game files gone everywhere"
 };
 
+// The same game listed twice (from two collections, or twice in the library),
+// checked by hand: the same game files, not just the same name. The extra copy is
+// hidden while the main one is on the site and turned on, and its links and
+// favorites go to the main one. UBZone's Bendy was a broken second copy of Bendy
+// and the Ink Machine. Add a line to merge another pair: "extra id": "main id".
+const SAME_GAMES = {
+    "212": "85",        // Cut the Rope: the same page
+    "500100": "887",    // Pokemon Crystal (55GMS): the same ROM as the library's
+    "300044": "215"     // Bendy (UBZone): the same Unity build as Bendy and the Ink Machine
+};
+// The main copy to use instead of this one, or null if this one should show
+function sameGameMain(zoneId) {
+    const main = SAME_GAMES[String(zoneId)];
+    if (!main || typeof zones === "undefined" || !zones.some(z => String(z.id) === main)) return null;
+    if (HIDDEN_GAMES[main] || takedownRemovedIds.has(main) || cardCached("disabled", getDisabledZoneIds).has(main)) return null;
+    return main;
+}
+
 function isZoneDisabled(zoneId) {
     if (HIDDEN_GAMES[String(zoneId)]) return true;
+    if (sameGameMain(zoneId)) return true;
     return takedownRemovedIds.has(String(zoneId)) || cardCached("disabled", getDisabledZoneIds).has(String(zoneId));
 }
 

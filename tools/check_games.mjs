@@ -39,11 +39,26 @@ const started = Date.now();
 
 const health = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, "utf8")) : { games: {}, next: 0 };
 health.games ||= {};
+// Where each game's files come from (GitHub repos) and which of its files are
+// missing at the source; tools/source_scan.mjs goes through these every week
+const SOURCES_OUT = new URL("../config/game-sources.json", import.meta.url);
+const sources = fs.existsSync(SOURCES_OUT) ? JSON.parse(fs.readFileSync(SOURCES_OUT, "utf8")) : {};
+sources.repos ||= {}; sources.missing ||= {};
+// owner/repo@ref (ref: a commit or branch; "" when the link has none)
+const REPO_RES = [
+    /^https?:\/\/(?:cdn|fastly|gcore|testingcf)\.jsdelivr\.net\/gh\/([\w.-]+\/[\w.-]+)(?:@([^/]+))?\//i,
+    /^https?:\/\/raw\.githubusercontent\.com\/([\w.-]+\/[\w.-]+)\/([^/]+)\//i,
+    /^https?:\/\/(?:rawcdn|raw)\.githack\.com\/([\w.-]+\/[\w.-]+)\/([^/]+)\//i,
+    /^https?:\/\/data\.learnresearch\.org\/gh\/([\w.-]+\/[\w.-]+)(?:@([^/]+))?\//i
+];
+const repoOf = u => { for (const re of REPO_RES) { const m = re.exec(u); if (m) return m[1] + "@" + (m[2] || ""); } return ""; };
 const sizes = fs.existsSync(SIZES_OUT) ? JSON.parse(fs.readFileSync(SIZES_OUT, "utf8")) : {};
 sizes.kb ||= {};
 // After a game shows up, keep counting until its downloads stop (a Unity game
 // shows its loading bar long before its 100 MB of files are in)
-const QUIET_MS = 3000, SIZE_WAIT_MS = 90000;
+// (up to 3 minutes: Escape Road 3 is 162 MB, and it only crashed once all of it was
+// in, so a shorter wait called it working)
+const QUIET_MS = 3000, SIZE_WAIT_MS = 180000;
 
 const NOISE = /firestore|favicon|sha\.txt|api\.github|googletagmanager|google-analytics|data\.jsdelivr|^Failed to load resource|gameanalytics|fonts\.(googleapis|gstatic)|google\.com\/jsapi/i;
 
@@ -121,11 +136,14 @@ const cdnRefused = new Set();
 
 async function makePage(browser) {
     const ctx = await newContext(browser);
-    const st = { errors: [], bytes: 0, counting: false, inflight: new Set(), lastNet: 0 };
+    const st = { errors: [], late: [], shownAt: 0, repos: new Set(), missing: new Set(), bytes: 0, counting: false, inflight: new Set(), lastNet: 0 };
     await ctx.route(JSD_GH, route => viaGitHub(route, st));
     const page = await ctx.newPage();
     const gameReq = rq => { try { return rq.frame() !== page.mainFrame() || /^(fetch|xhr)$/.test(rq.resourceType()); } catch (e) { return false; } };
-    page.on("request", rq => { if (st.counting && gameReq(rq)) { st.inflight.add(rq); st.lastNet = Date.now(); } });
+    page.on("request", rq => {
+        if (st.counting && gameReq(rq)) { st.inflight.add(rq); st.lastNet = Date.now(); }
+        if (st.counting) { const r = repoOf(rq.url()); if (r) st.repos.add(r); }
+    });
     const done = rq => { if (st.inflight.delete(rq)) st.lastNet = Date.now(); };
     page.on("requestfailed", done);
     page.on("requestfinished", async rq => {
@@ -134,8 +152,18 @@ async function makePage(browser) {
         try { const s = await rq.sizes(); countBytes(st, rq, s.responseBodySize > 0 ? s.responseBodySize : 0); } catch (e) {}
     });
     // (Offline-cache helpers can't start inside the game window; that's harmless)
-    page.on("pageerror", e => { const m = String(e.message); if (!/ServiceWorker|serviceWorker|ResizeObserver/.test(m)) st.errors.push("Script error: " + m.slice(0, 160)); });
-    page.on("response", res => { if (res.status() >= 400 && !NOISE.test(res.url())) st.errors.push(`HTTP ${res.status()} ${res.url().slice(0, 160)}`); });
+    page.on("pageerror", e => {
+        const m = String(e.message);
+        if (/ServiceWorker|serviceWorker|ResizeObserver/.test(m)) return;
+        st.errors.push("Script error: " + m.slice(0, 160));
+        // Errors after the game first showed something (see check())
+        if (st.shownAt) st.late.push(m.slice(0, 160));
+    });
+    page.on("response", res => {
+        if (res.status() >= 400 && !NOISE.test(res.url())) st.errors.push(`HTTP ${res.status()} ${res.url().slice(0, 160)}`);
+        // A game file that isn't there at its source (not jsDelivr turning the test away)
+        if (st.counting && res.status() === 404 && repoOf(res.url()) && !NOISE.test(res.url())) st.missing.add(res.url().split(/[?#]/)[0].slice(0, 300));
+    });
     page.on("requestfailed", rq => { const u = rq.url(); if (!NOISE.test(u) && !BLOCK.test(new URL(u).hostname)) st.errors.push(`Failed ${u.slice(0, 160)}`); });
     // Quiet the first-visit extras (tips, celebrations) so they don't get in the way
     await page.addInitScript(() => { try { localStorage.setItem("gnmath-playnext-off", "1"); localStorage.setItem("gnmath-achievements", JSON.stringify({ v: 1, init: 1, days: [], tried: {}, gotd: [], weekendDays: [], unlocked: {}, level: 99 })); } catch (e) {} });
@@ -188,16 +216,22 @@ const measure = () => {
 
 async function check(w, z, waitMs) {
     const { page, st } = w;
-    st.errors.length = 0;
+    st.errors.length = 0; st.late.length = 0; st.shownAt = 0; st.repos.clear(); st.missing.clear();
     st.bytes = 0; st.inflight.clear(); st.counting = true; st.lastNet = Date.now();
     cdnRefused.clear();
-    // Note when the site itself says the game "couldn't start" (js/game-error.js)
+    // Note when the site itself says the game "couldn't start", "crashed" or "isn't
+    // responding" (js/game-error.js). Only "couldn't start" used to count, so a game
+    // whose loading bar showed and then crashed (Escape Road 3, Bendy) passed.
+    // "Lost its graphics" doesn't count: the test browser has no real graphics card.
     await page.evaluate(() => {
-        window.__testStartError = "";
+        window.__testStartError = ""; window.__testFatalKind = "";
         if (window.__testWrapped || typeof window.__gnmathGameFatal !== "function") return;
         window.__testWrapped = true;
         const real = window.__gnmathGameFatal;
-        window.__gnmathGameFatal = ev => { if (ev && ev.kind === "start") window.__testStartError = String(ev.message || "no message"); real(ev); };
+        window.__gnmathGameFatal = ev => {
+            if (ev && /^(start|crash|stopped)$/.test(ev.kind) && !window.__testStartError) { window.__testStartError = String(ev.message || "no message"); window.__testFatalKind = ev.kind; }
+            real(ev);
+        };
     });
     await page.evaluate(id => openZone(zones.find(x => String(x.id) === id)), String(z.id));
     let m = null;
@@ -208,7 +242,7 @@ async function check(w, z, waitMs) {
     while (Date.now() < until) {
         await page.waitForTimeout(2500);
         m = await page.evaluate(measure).catch(() => null);
-        if (m && (m.surface > 0.05 || m.other)) break;       // a game is showing
+        if (m && (m.surface > 0.05 || m.other)) { st.shownAt = Date.now(); break; }       // a game is showing
         if (m && m.text !== lastText) { lastText = m.text; changedAt = Date.now(); }
         // Still downloading and making progress: give it a bit longer
         if (m && Date.now() >= until - 2500 && until < hardEnd && LOADING_RE.test(m.text) && Date.now() - changedAt < 15000)
@@ -225,13 +259,36 @@ async function check(w, z, waitMs) {
     // A loading screen can look like a running game. If a script failed, give
     // the site a moment to find out whether the game ever starts.
     if (st.errors.some(e => e.startsWith("Script error"))) await page.waitForFunction(() => window.__testStartError, null, { timeout: 15000 }).catch(() => {});
-    const startError = await page.evaluate(() => window.__testStartError).catch(() => "");
+    // A game can crash right after its downloads finish (a missing engine setting), so
+    // give it a few seconds to run before calling it working
+    if (sizeKb !== null && !st.errors.some(e => e.startsWith("Script error"))) {
+        await page.waitForFunction(() => window.__testStartError, null, { timeout: 6000 }).catch(() => {});
+    }
+    let startError = await page.evaluate(() => window.__testStartError).catch(() => "");
+    let fatalKind = await page.evaluate(() => window.__testFatalKind).catch(() => "");
+    // A script failed and, with everything downloaded, the screen is frozen and still
+    // a loading screen or blank: the game crashed after loading. (Escape Road 3's
+    // engine failed early; once its 162 MB were in, the screen just stayed black.)
+    if (!startError && sizeKb !== null && st.errors.some(e => e.startsWith("Script error"))) {
+        const m2 = await page.evaluate(measure).catch(() => null);
+        const box = await page.locator("#zoneFrame").boundingBox().catch(() => null);
+        if (m2 && box && box.width > 50 && box.height > 50) {
+            const shot = () => page.screenshot({ clip: box, timeout: 15000 }).catch(() => null);
+            const a = await shot(); await page.waitForTimeout(4000); const b = await shot();
+            // One flat color compresses to almost nothing
+            const blank = a && a.length < 6000 + box.width * box.height / 400;
+            if (a && b && a.equals(b) && (blank || LOADING_RE.test(m2.text || ""))) {
+                startError = (st.late[0] || st.errors.find(e => e.startsWith("Script error")).replace(/^Script error: /, ""));
+                fatalKind = "crash";
+            }
+        }
+    }
     try { await page.evaluate(() => closeZone()); await page.waitForTimeout(400); } catch (e) {}
     const errors = [...new Set(st.errors)].slice(0, 4);
     // The most telling error: a script crash, or a game file that's missing
     const pickWhy = () => errors.find(e => e.startsWith("Script error")) || errors.find(e => /\.(js|wasm|data|unityweb|pck|swf|html?|json)(\?|$)/i.test(e)) || errors[0];
     if (!m) return { s: "broken", why: "The test browser crashed on this game", errors };
-    if (startError) return { s: "broken", why: `The game couldn't start: ${startError.slice(0, 120)}`, errors };
+    if (startError) return { s: "broken", why: `${{ crash: "The game crashed", stopped: "The game stopped responding" }[fatalKind] || "The game couldn't start"}: ${startError.slice(0, 120)}`, errors };
     if (m.surface > 0.05 || m.other) return { s: "ok", sizeKb };
     const loading = LOADING_RE.test(m.text);
     if (m.textLen > 40 && !errors.some(e => e.startsWith("Script error"))) return { s: "ok", note: "page without a game canvas (menus or text)", sizeKb };
@@ -258,7 +315,8 @@ async function check(w, z, waitMs) {
 // gets a time limit, and a stuck page is thrown away.
 const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error(what), { stuck: true })), ms))]);
 const closeCtx = ctx => withTimeout(ctx.close(), 15000, "close").catch(() => {});
-const GAME_LIMIT_MS = { [WAIT_MS]: 75000, [CONFIRM_WAIT_MS]: 110000 + LOADING_EXTRA_MS };
+// (room for SIZE_WAIT_MS: a big game still downloading isn't a frozen one)
+const GAME_LIMIT_MS = { [WAIT_MS]: 75000 + SIZE_WAIT_MS, [CONFIRM_WAIT_MS]: 110000 + LOADING_EXTRA_MS + SIZE_WAIT_MS };
 
 // A frozen or crashing game can take its whole browser down with it, so every
 // worker has its own browser and starts a new one when that happens.
@@ -333,6 +391,9 @@ function saveHealth(final) {
     if (final) { const ids = new Set(all.map(z => z.id)); for (const id of Object.keys(sizes.kb)) if (!ids.has(id)) delete sizes.kb[id]; }
     sizes.updated = new Date().toISOString();
     fs.writeFileSync(SIZES_OUT, JSON.stringify(sizes) + "\n");
+    if (final) { const ids = new Set(all.map(z => z.id)); for (const k of ["repos", "missing"]) for (const id of Object.keys(sources[k])) if (!ids.has(id)) delete sources[k][id]; }
+    sources.updated = new Date().toISOString();
+    fs.writeFileSync(SOURCES_OUT, JSON.stringify(sources) + "\n");
     return health.counts;
 }
 const queue = [...list];
@@ -358,6 +419,11 @@ async function worker() {
         // Only a game that worked was measured properly; a cut-off measurement (0) isn't kept
         if (r.s === "ok" && r.sizeKb > 0) sizes.kb[z.id] = r.sizeKb;
         delete r.sizeKb;
+        // Sources and missing files, from the last try (the site's own repo doesn't count)
+        const repos = [...w.st.repos].filter(r => !/^schswork\/math@/i.test(r)).sort();
+        if (repos.length) sources.repos[z.id] = repos; else delete sources.repos[z.id];
+        const missing = [...w.st.missing].slice(0, 8);
+        if (missing.length) sources.missing[z.id] = missing; else delete sources.missing[z.id];
         const prev = health.games[z.id];
         health.games[z.id] = { s: r.s, at: today, t: new Date().toISOString(), ...(r.why ? { why: r.why } : {}), ...(r.errors && r.errors.length ? { errors: r.errors } : {}),
             ...(r.s !== "ok" ? { since: prev && prev.s === r.s && prev.since ? prev.since : today } : {}) };

@@ -1,0 +1,41 @@
+# Weekly source scan (tools/source_scan.mjs): finds game repos jsDelivr started
+# refusing (adds them to js/app.js so those files come from GitHub instead),
+# repos deleted from GitHub (adds their files to the GN 2.0 Server's rescue
+# list) and game files missing at their source (shown in the Admin Panel under
+# "Game check"). Uses what the nightly game check noted (config/game-sources.json).
+name: Weekly source scan
+on:
+  schedule:
+    - cron: "41 10 * * 0"    # Sundays, about 3:40 AM Denver time, after the nightly check
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: source-scan
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Scan
+        run: |
+          [ -f config/game-sources.json ] || { echo "No game-sources.json yet (the nightly game check makes it)"; exit 0; }
+          node tools/source_scan.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Save the results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898888+github-actions[bot]@users.noreply.github.com"
+          # A push from here doesn't start "Stamp asset versions", so stamp here when
+          # js/app.js changed (or players would keep the old copy)
+          git diff --quiet js/app.js || python3 tools/stamp_versions.py
+          git add index.html js/app.js config/rescue-files.json config/source-scan.json 2>/dev/null || true
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git commit -m "chore: weekly source scan"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done

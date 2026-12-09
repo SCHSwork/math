@@ -20,7 +20,7 @@ Most games come from the community-run gn-math library on jsDelivr. GN Originals
 - **Keyboard shortcuts** (press **?**) and full keyboard / screen-reader support
 - **Keys go to the game**: the game gets the keyboard as soon as it opens and after you click a button above it (`js/game-keys.js`); emulator games show which key is which console button
 - **My Stats** (Settings): total play time, games tried, % of the library explored and your most-played games
-- **Loading bar** with real progress, size and time left for big games
+- **Loading bar** with real progress, size and time left for big games; games over 60 MB also say "this is a big game, it can take a minute to load" so nobody closes one thinking it's stuck
 - Fullscreen, **mute** (🔊, or Alt+M), rate and close from the game's top bar; a **⋯ More** menu holds favorite, restart, game info, **save backups**, **copy link to this game**, open in new tab, download, report broken and **clear this game's data** (only that game's saves are removed; other games aren't touched)
 - **Save backups** (`js/game-extras.js`): each time a game closes, its progress is copied into the browser's `gnmath-backups` database (the last 3 different ones per game, plus copies made before clearing or restoring). ⋯ More → Save backups restores one, backs up now, or saves/loads a backup file. Backups only cover what the site saw the game save, the same list "Clear this game's data" uses, and they're left out of cloud saves.
 - **Download sizes**: games over 5 MB show their size on the card, and Show → **⚡ Quick to load** lists games under 10 MB. The nightly game check (`tools/check_games.mjs`) measures what each working game downloads while it starts and saves it to `config/game-sizes.json` (kilobytes per game id). js13k and WASM-4 games are always small, so they count as quick without being measured.
@@ -66,6 +66,11 @@ Most games come from the community-run gn-math library on jsDelivr. GN Originals
 
 **Reliable**
 - Every game-library file has three sources (jsDelivr → GitHub → githack). Failed or filtered sources are skipped automatically, and the last game list is kept as an offline backup. When the source a game uses is down or blocked, its links move to one that's been checked and works (jsDelivr's backup addresses, then githack, then GitHub), both in the page and for files the game asks for while it runs (`adaptGameToMirrors` / `gameMirrorHook` in js/app.js). When GitHub is the only source left, scripts and stylesheets are loaded from it as local copies, since browsers won't run them straight from GitHub.
+- Downloads a game makes while it runs also avoid repos jsDelivr refuses (`refusedRepoHook` in `js/app.js`): Bendy and the Ink Machine's own loader asked for files from an account jsDelivr blocks, and crashed. Files that moved go to their new place (`GAME_FILES_MOVED`).
+- **Nightly game check** (`tools/check_games.mjs`, GitHub Actions): opens games in a test browser and marks the ones that don't start, crash or freeze. It waits for big games to finish downloading and counts a game as crashed if a script fails and the screen is left blank or stuck on loading. Results are in the Admin Panel under **Game check** (`config/game-health.json`).
+- **Weekly source scan** (`tools/source_scan.mjs`, Sundays): goes through every repo the games download from (`config/game-sources.json`, noted by the nightly check). Repos and accounts jsDelivr starts refusing are added to the site's list by themselves, so those games switch to GitHub before anyone notices; repos deleted from GitHub get their files added to the GN 2.0 Server's rescue list; game files missing at their source are listed under Game check. Results: `config/source-scan.json`.
+- **Duplicates**: when two collections have the same game (checked by its files, not just the name), the extra copy is hidden and its links and favorites go to the main one (`SAME_GAMES` in `js/app.js`; add `"extra id": "main id"` to merge another pair).
+- **Error log** (Admin Panel → Errors): errors players run into are sent automatically (`js/errors.js`), added up by the GN 2.0 Server, with which kinds of device each happens on. A resolved error opens again if it comes back. Errors that don't affect the game (service workers, mouse lock before a click, missing fonts, Wake Lock) aren't logged.
 
 **Clean games**
 - Ad loaders, ad banners and Google Analytics are stripped from every library and GN Originals game before it runs, and known ad and tracking hosts are blocked as a backup.
@@ -101,6 +106,8 @@ From the panel you can:
 - see every account (username, joined, last seen, ratings/reports/submissions), with search and filters
 - make or remove **game admins** and **trusted reporters**, **suspend** accounts (with a reason), remove an account's ratings and reports, or delete its submissions
 - the first game admin is added once in the Firebase console (`admins/<account id>`); after that, admins add others from the panel
+- **Sessions**: everyone on the site now, with Find screen, jumpscares, **pranks** (they work in fullscreen and on the game itself) and **boots**. These are stamped with the real time, not the sending computer's clock, so a computer with a wrong clock can still send them.
+- **Errors** and **Game check** (see Reliable above)
 
 Owner Panel also lets you:
 - review **game submissions** sent with "Submit a game": approve, mark added, reject (with a note) or delete. This needs a one-time admin setup: in the Firebase console, add a document `admins/<your account id>` (the panel shows the id), and publish the latest `config/firestore.rules`
@@ -160,6 +167,10 @@ config/
   partner-games.json   the html5games.com partner games (may contain ads)
 tools/
   smoke_test.mjs       quick browser test of the site, run on every push
+  check_games.mjs      the nightly game check (config/game-health.json, game-sizes.json,
+                       game-sources.json)
+  source_scan.mjs      the weekly source scan (config/source-scan.json, rescue-files.json,
+                       and the jsDelivr lists in js/app.js)
   stamp_versions.py    run after editing css/ or js/ (including css/skins/) so browsers load the new version
 ```
 
