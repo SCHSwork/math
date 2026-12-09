@@ -13,6 +13,7 @@ All the changes to GN 2.0, newest first.
 
 ### Changed
 - **Nightly game check** (`tools/check_games.mjs`): a game counts as broken when the site says it crashed or stopped responding, not only when it couldn't start, and when a script failed and, once everything downloaded, the screen is frozen and blank or still on a loading screen. Before, a game passed as soon as anything showed (often just its loading bar). It waits up to 3 minutes for big downloads (was 90 seconds).
+- Games with no cover (SAS: Zombie Assault 3) show their name picture; their card asked for a picture at "undefined", which also failed the smoke test's search step.
 - **Boots, pranks, jumpscares and Find screen** are stamped with the real time, from the time GitHub's server sends with the page (`serverNow` in `js/admin.js`), not the sending computer's clock. A boot sent from a computer whose clock was behind ended early or never took effect.
 
 ## December 8, 2026

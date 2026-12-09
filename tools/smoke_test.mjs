@@ -24,7 +24,9 @@ async function step(name, fn) {
         console.log(`ok    ${name}`);
     } catch (e) {
         failed++;
-        console.log(`FAIL  ${name}\n    ${String(e.message).split("\nCall log")[0]}`);
+        // (with the start of Playwright's call log, which says what blocked a click)
+        const [msg, log = ""] = String(e.message).split("\nCall log");
+        console.log(`FAIL  ${name}\n    ${msg}${log ? "\n    " + log.split("\n").filter(Boolean).slice(1, 7).join("\n    ") : ""}`);
     }
 }
 const wait = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 60000 });

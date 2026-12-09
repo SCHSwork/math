@@ -620,7 +620,9 @@ function coverSources(cover) {
 }
 function setCoverImage(img, cover, lazy) {
     const list = coverSources(cover);
-    if (!list.length) return;
+    // No cover at all (SAS: Zombie Assault 3 from BCHS): the name picture, if the card
+    // has one, instead of asking for "undefined"
+    if (!list.length) { if (img.dataset.placeholder) { if (lazy) img.dataset.src = img.dataset.placeholder; else img.src = img.dataset.placeholder; } return; }
     // Partner game covers come from Famobi, which doesn't allow CORS image loads
     if (!/^https:\/\/(img\.cdn\.famobi\.com|static\.playgama\.com)\//.test(list[0])) img.crossOrigin = "anonymous";
     img.dataset.fallbacks = JSON.stringify(list.slice(1));
@@ -994,7 +996,7 @@ function createZoneCard(file) {
     zoneItem.addEventListener("pointerleave", () => clearTimeout(hoverTimer));
 
     const img = document.createElement("img");
-    if (typeof isPartnerZone === "function" && isPartnerZone(file)) img.dataset.placeholder = coverPlaceholder(file.name);
+    if ((typeof isPartnerZone === "function" && isPartnerZone(file)) || !file.cover) img.dataset.placeholder = coverPlaceholder(file.name);
     setCoverImage(img, file.cover, true);
     img.alt = file.name;
     img.loading = "lazy";
