@@ -73,6 +73,69 @@ for (const [file, fn, args] of [["feedback", "openFeedback", []], ["submit", "op
     });
 }
 
+// Every prank (js/identify.js TROLLS) does what it says, on the game list and on a
+// game, then cleans up. Pranks broke quietly more than once (fullscreen, the game
+// going black, inverted keys never reaching the game).
+const PRANK_LOOK = t => {
+    const open = document.getElementById("zoneViewer").style.display === "flex";
+    let gdoc = null; try { gdoc = zoneFrame.contentDocument; } catch (e) {}
+    const doc = open && gdoc ? gdoc : document, cs = doc.defaultView.getComputedStyle(doc.documentElement);
+    const layers = [...document.querySelectorAll(".gn-troll"), ...(gdoc ? gdoc.querySelectorAll(".gn-troll") : [])];
+    const fell = [...doc.querySelectorAll("canvas,iframe,img,button,a,.zone-item,h1,h2,p,div")].concat([...document.querySelectorAll("iframe,img,button,.zone-item")])
+        .filter(e => /translateY/.test(e.style.transform || "")).length;
+    return { transform: cs.transform, anim: cs.animationName, filter: cs.filter, layers: layers.length,
+        bits: layers.reduce((n, l) => n + l.querySelectorAll("i").length, 0), moving: layers.some(l => l.querySelector("div[style*=translate]")),
+        text: layers.map(l => l.innerText || "").join(" "), fell, sounds: window.__prankSounds || 0 };
+};
+const PRANK_WORKS = {
+    flip: s => s.transform !== "none", mirror: s => s.transform !== "none", tiny: s => s.transform !== "none",
+    spin: s => s.anim.startsWith("gnTr"), shake: s => s.anim.startsWith("gnTr"), wobble: s => s.anim.startsWith("gnTr"),
+    colors: s => s.filter.includes("invert"), fart: s => s.sounds > 0, confetti: s => s.bits > 50,
+    update: s => s.text.includes("Working on updates"), msg: s => s.text.includes("Smoke test"), gravity: s => s.fell > 0,
+    bug: s => s.moving, runaway: s => s.text.includes("Click to keep playing"), ghostcursor: s => s.moving,
+    invert: () => true, random: () => true
+};
+for (const where of ["the game list", "a game"]) {
+    await step(`every prank works on ${where}`, async () => {
+        await page.evaluate(() => {
+            if (!window.__prankSounds) { const A = window.AudioContext; if (A) { const o = A.prototype.createOscillator; A.prototype.createOscillator = function () { window.__prankSounds = (window.__prankSounds || 0) + 1; return o.apply(this, arguments); }; } window.__prankSounds = 0; }
+        });
+        if (where === "a game") {
+            // A small game page of our own in the game frame, so this doesn't depend on
+            // downloading a game
+            await page.evaluate(() => {
+                zoneViewer.style.display = "flex";
+                replaceZoneFrame();
+                const d = zoneFrame.contentDocument;
+                d.open(); d.write('<!doctype html><html><body style="margin:0;background:#123"><canvas width="640" height="360" style="width:100vw;height:100vh;display:block"></canvas><button>Play</button></body></html>'); d.close();
+            });
+            await page.evaluate(() => { const w = zoneFrame.contentWindow; w.__keys = []; w.document.addEventListener("keydown", e => w.__keys.push(e.code)); });
+        }
+        const names = await page.evaluate(async () => { await gnTroll("confetti"); trollUndo && trollUndo(); return TROLLS.map(x => x[0]); });
+        const broken = [];
+        for (const t of names) {
+            await page.evaluate(t => gnTroll(t, "Smoke test", "Smoke test"), t);
+            await page.waitForTimeout(t === "gravity" ? 2200 : 700);
+            let ok = PRANK_WORKS[t] ? PRANK_WORKS[t](await page.evaluate(PRANK_LOOK, t)) : true;
+            if (where === "a game" && (t === "invert" || t === "random")) {
+                await page.evaluate(() => { zoneFrame.contentWindow.__keys.length = 0; });
+                if (t === "invert") { await page.keyboard.press("ArrowLeft"); await page.waitForTimeout(150); }
+                else await page.waitForTimeout(2500);
+                const keys = await page.evaluate(() => zoneFrame.contentWindow.__keys.slice());
+                ok = t === "invert" ? keys[0] === "ArrowRight" : keys.length > 0;
+            }
+            await page.evaluate(() => trollUndo && trollUndo());
+            await page.waitForTimeout(300);
+            const after = await page.evaluate(PRANK_LOOK, t);
+            const clean = after.layers === 0 && after.transform === "none" && !after.anim.startsWith("gnTr") && !after.filter.includes("invert") && after.fell === 0;
+            if (!ok) broken.push(`${t} didn't happen`);
+            if (!clean) broken.push(`${t} left something behind`);
+        }
+        if (where === "a game") { await page.evaluate(() => closeZone()); errors.length = 0; }   // the game's own errors
+        if (broken.length) throw new Error(broken.join(", "));
+    });
+}
+
 await step("the Owner Panel draws", async () => {
     const before = await page.evaluate(() => document.body.innerHTML.length);
     if (!await page.evaluate(() => typeof renderOwnerPanel === "function")) throw new Error("renderOwnerPanel has no stand-in in js/lazy.js");

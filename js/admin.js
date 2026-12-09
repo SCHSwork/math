@@ -524,6 +524,7 @@ function findScreenButton(id, name) {
 // After sending a prank or jumpscare: the player's browser writes back a receipt
 // (js/realtime.js), so say whether it got there instead of just "sent"
 function watchReceipt(sid, name, label) {
+    const Name = String(name).charAt(0).toUpperCase() + String(name).slice(1);
     let finished = false, stop = null, waiting = false;
     const ms = v => v && v.toMillis ? v.toMillis() : 0;
     const finish = () => { finished = true; try { stop && stop(); } catch {} };
@@ -533,14 +534,14 @@ function watchReceipt(sid, name, label) {
             const d = snap.data() || {};
             if (!d.got || !d.at || ms(d.got) < ms(d.at)) return;   // not a receipt for this one yet
             if (d.r === "hidden") {
-                if (!waiting) notify(`${name} isn't looking at the site right now. The ${label} will play when they come back (up to 10 minutes).`, { type: "info", duration: 8000 });
+                if (!waiting) notify(`${Name} isn't looking at the site right now. The ${label} will play when they come back (up to 10 minutes).`, { type: "info", duration: 8000 });
                 waiting = true;
                 return;
             }
             finish();
-            if (d.r === "locked") notify(`${name} got it, but their game is from another site, so ${label} can't change its controls.`, { type: "info", duration: 8000 });
-            else if (d.r === "failed") notify(`${name}'s browser got the ${label} but couldn't load the prank. Their connection may be dropping; try again.`, { type: "error", duration: 8000 });
-            else notify(`${name} got the ${label}.`, { type: "success" });
+            if (d.r === "locked") notify(`${Name} got it, but their game is from another site, so ${label} can't change its controls.`, { type: "info", duration: 8000 });
+            else if (d.r === "failed") notify(`${name === "you" ? "Your" : Name + "'s"} browser got the ${label} but couldn't load the prank. Their connection may be dropping; try again.`, { type: "error", duration: 8000 });
+            else notify(`${Name} got the ${label}.`, { type: "success" });
         }, () => finish());
         if (typeof fbCount === "function") fbCount(1, 0);
     } catch { return; }
@@ -549,7 +550,7 @@ function watchReceipt(sid, name, label) {
         if (finished) return;
         if (waiting) { setTimeout(finish, 10 * 60000); return; }
         finish();
-        notify(`${name} didn't get the ${label}. They may have closed the site or their computer is asleep, they're on GN Light, or their network blocks live updates. Try again when they're active.`, { type: "error", duration: 10000 });
+        notify(`${Name} didn't get the ${label}. They may have closed the site or their computer is asleep, they're on GN Light, or their network blocks live updates. Try again when they're active.`, { type: "error", duration: 10000 });
     }, 15000);
 }
 // Prank picker (js/identify.js TROLLS): pick one, type the text for a
@@ -663,7 +664,7 @@ async function renderSessions() {
         } else if (id === mine) {
             const line = document.createElement("small");
             line.className = "admin-id";
-            line.textContent = "This is you.";
+            line.textContent = "This is you. Try a prank, jumpscare or Find screen on yourself: it goes through Firebase like a real one, and you'll see whether it came back.";
             box2.appendChild(line);
         } else {
             const reason = document.createElement("input");
@@ -711,7 +712,7 @@ async function renderSessions() {
             };
             box2.append(reason, time, custom, go);
         }
-        if (!b && live.some(p => p.id === id)) box2.prepend(findScreenButton(id, name));
+        if (!b && live.some(p => p.id === id && p.s !== "light")) box2.prepend(findScreenButton(id, id === mine ? "you" : name));
         row.appendChild(box2);
     };
 
@@ -758,7 +759,14 @@ async function renderSessions() {
         more.innerHTML = `<dl class="admin-session-info">${lines.map(([k, v]) => `<dt>${escapeHtmlText(k)}</dt><dd>${escapeHtmlText(v)}</dd>`).join("")}</dl>` +
             (!details.has(p.id) ? `<p class="admin-footnote">No session details yet (they opened the site before this was added, or on GN Light).</p>` : "");
         row.appendChild(more);
-        if (p.s !== "light") bootControls(row, p.id, name, info);
+        // GN Light checks for a boot each time it says "still here" (every 2 minutes)
+        bootControls(row, p.id, name, info);
+        if (p.s === "light" && !bootMap.has(p.id)) {
+            const note = document.createElement("small");
+            note.className = "admin-footnote";
+            note.textContent = "On GN Light a boot takes effect within 2 minutes. Pranks, jumpscares and Find screen don't reach GN Light.";
+            row.appendChild(note);
+        }
         list.appendChild(row);
     }
     const bl = document.getElementById("sessions-booted");

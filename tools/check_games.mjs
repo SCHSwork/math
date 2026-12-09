@@ -142,7 +142,8 @@ async function makePage(browser) {
     const gameReq = rq => { try { return rq.frame() !== page.mainFrame() || /^(fetch|xhr)$/.test(rq.resourceType()); } catch (e) { return false; } };
     page.on("request", rq => {
         if (st.counting && gameReq(rq)) { st.inflight.add(rq); st.lastNet = Date.now(); }
-        if (st.counting) { const r = repoOf(rq.url()); if (r) st.repos.add(r); }
+        // Only what the game itself downloads (its frame), not the site's own lists and covers
+        if (st.counting && rq.frame() !== page.mainFrame()) { const r = repoOf(rq.url()); if (r) st.repos.add(r); }
     });
     const done = rq => { if (st.inflight.delete(rq)) st.lastNet = Date.now(); };
     page.on("requestfailed", done);
@@ -162,7 +163,7 @@ async function makePage(browser) {
     page.on("response", res => {
         if (res.status() >= 400 && !NOISE.test(res.url())) st.errors.push(`HTTP ${res.status()} ${res.url().slice(0, 160)}`);
         // A game file that isn't there at its source (not jsDelivr turning the test away)
-        if (st.counting && res.status() === 404 && repoOf(res.url()) && !NOISE.test(res.url())) st.missing.add(res.url().split(/[?#]/)[0].slice(0, 300));
+        if (st.counting && res.status() === 404 && res.frame() !== page.mainFrame() && repoOf(res.url()) && !NOISE.test(res.url())) st.missing.add(res.url().split(/[?#]/)[0].slice(0, 300));
     });
     page.on("requestfailed", rq => { const u = rq.url(); if (!NOISE.test(u) && !BLOCK.test(new URL(u).hostname)) st.errors.push(`Failed ${u.slice(0, 160)}`); });
     // Quiet the first-visit extras (tips, celebrations) so they don't get in the way
@@ -367,6 +368,11 @@ if (process.argv.includes("--reported")) {
 } else if (only) {
     const want = new Set(only.split(","));
     list = all.filter(z => want.has(z.id));
+} else if (arg("shard")) {
+    // One share of every game (.github/workflows/game-check-all.yml runs all shares at
+    // once on separate machines, then tools/merge_game_checks.mjs puts them together)
+    const [i, n] = arg("shard").split("/").map(Number);
+    list = all.filter((z, k) => k % n === i);
 } else {
     const start = (health.next || 0) % Math.max(1, all.length);
     batchStart = start;
@@ -398,6 +404,9 @@ function saveHealth(final) {
 }
 const queue = [...list];
 const today = new Date().toISOString().slice(0, 10);
+// A shard's own results, for merging: config/game-check-shard.json
+const shardOut = arg("shard") ? { health: {}, sizes: {}, repos: {}, missing: {} } : null;
+const saveShard = () => { if (shardOut) fs.writeFileSync(new URL("../config/game-check-shard.json", import.meta.url), JSON.stringify(shardOut) + "\n"); };
 async function worker() {
     let w = await openSite(), n = 0;
     const fresh = async () => { w = await openSite(w); n = 0; };
@@ -428,6 +437,13 @@ async function worker() {
         health.games[z.id] = { s: r.s, at: today, t: new Date().toISOString(), ...(r.why ? { why: r.why } : {}), ...(r.errors && r.errors.length ? { errors: r.errors } : {}),
             ...(r.s !== "ok" ? { since: prev && prev.s === r.s && prev.since ? prev.since : today } : {}) };
         console.log(`${z.id} ${z.name}: ${r.s}${r.why ? " - " + r.why : ""}`);
+        if (shardOut) {
+            shardOut.health[z.id] = health.games[z.id];
+            if (sizes.kb[z.id]) shardOut.sizes[z.id] = sizes.kb[z.id];
+            shardOut.repos[z.id] = sources.repos[z.id] || null;
+            shardOut.missing[z.id] = sources.missing[z.id] || null;
+            saveShard();
+        }
         checkedIds.add(z.id);
         if (batch.length) advanceNext();
         saveHealth(false);

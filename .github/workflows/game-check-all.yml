@@ -1,0 +1,76 @@
+# Checks every game at once (the nightly check does about 275 a night, so a full
+# round takes about a week). The games are split across 9 machines that run at the
+# same time, then tools/merge_game_checks.mjs puts their results together. Run by
+# hand from the Actions tab when you want every game checked now, e.g. so the
+# weekly source scan has every game's sources.
+name: Check every game
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: game-check-all
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install the test browser
+        run: |
+          npm init -y >/dev/null
+          npm i --no-save playwright@1.48.2
+          npx playwright install --with-deps chromium
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 >/dev/null 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8080/index.html >/dev/null && break; sleep 1; done
+      - name: Check this share of the games
+        timeout-minutes: 160
+        continue-on-error: true
+        env:
+          SITE_URL: http://127.0.0.1:8080/
+        run: node tools/check_games.mjs --shard=${{ matrix.shard }}/9 --minutes=150
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: config/game-check-shard.json
+          if-no-files-found: ignore
+          retention-days: 3
+  save:
+    needs: check
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/download-artifact@v4
+        with:
+          path: shards
+      - name: Put the results together and save them
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898888+github-actions[bot]@users.noreply.github.com"
+          # Onto the newest files (the nightly check may have saved meanwhile)
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            node tools/merge_game_checks.mjs shards
+            git add config/game-health.json config/game-sizes.json config/game-sources.json
+            git diff --cached --quiet && { echo "No changes"; exit 0; }
+            git commit -q -m "chore: full game check"
+            git push -q origin HEAD:main && exit 0
+            sleep 10
+          done
+          exit 1
