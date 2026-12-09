@@ -513,16 +513,48 @@ function findScreenButton(id, name) {
                 by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp()
             });
             notify(`Jumpscared ${name}.`, { type: "success" });
+            watchReceipt(id, name, "jumpscare");
         } catch (e) { notify("That didn't work: " + (e.message || e), { type: "error" }); }
         setTimeout(() => { boo.disabled = false; }, 3000);
     };
-    const troll = trollPicker(name, doc => cloudDb.collection("identify").doc(id).set(doc));
+    const troll = trollPicker(name, doc => cloudDb.collection("identify").doc(id).set(doc), id);
     wrap.append(btn, tag, boo, troll);
     return wrap;
 }
+// After sending a prank or jumpscare: the player's browser writes back a receipt
+// (js/realtime.js), so say whether it got there instead of just "sent"
+function watchReceipt(sid, name, label) {
+    let finished = false, stop = null, waiting = false;
+    const ms = v => v && v.toMillis ? v.toMillis() : 0;
+    const finish = () => { finished = true; try { stop && stop(); } catch {} };
+    try {
+        stop = cloudDb.collection("identify").doc(sid).onSnapshot(snap => {
+            if (finished) return;
+            const d = snap.data() || {};
+            if (!d.got || !d.at || ms(d.got) < ms(d.at)) return;   // not a receipt for this one yet
+            if (d.r === "hidden") {
+                if (!waiting) notify(`${name} isn't looking at the site right now. The ${label} will play when they come back (up to 10 minutes).`, { type: "info", duration: 8000 });
+                waiting = true;
+                return;
+            }
+            finish();
+            if (d.r === "locked") notify(`${name} got it, but their game is from another site, so ${label} can't change its controls.`, { type: "info", duration: 8000 });
+            else if (d.r === "failed") notify(`${name}'s browser got the ${label} but couldn't load the prank. Their connection may be dropping; try again.`, { type: "error", duration: 8000 });
+            else notify(`${name} got the ${label}.`, { type: "success" });
+        }, () => finish());
+        if (typeof fbCount === "function") fbCount(1, 0);
+    } catch { return; }
+    // No receipt: their page isn't listening (closed, asleep, GN Light, or live updates blocked)
+    setTimeout(() => {
+        if (finished) return;
+        if (waiting) { setTimeout(finish, 10 * 60000); return; }
+        finish();
+        notify(`${name} didn't get the ${label}. They may have closed the site or their computer is asleep, they're on GN Light, or their network blocks live updates. Try again when they're active.`, { type: "error", duration: 10000 });
+    }, 15000);
+}
 // Prank picker (js/identify.js TROLLS): pick one, type the text for a
 // message, then Send. send(doc) does the write and returns when it's done.
-function trollPicker(name, send) {
+function trollPicker(name, send, sid) {
     const wrap = document.createElement("span");
     wrap.className = "troll-picker";
     const pick = document.createElement("select");
@@ -550,6 +582,7 @@ function trollPicker(name, send) {
             });
             const label = TROLLS.find(z => z[0] === t)[1];
             notify(`${label} sent to ${name}.`, { type: "success" });
+            if (sid) watchReceipt(sid, name, label);
             if (t === "msg") text.value = "";
         } catch (e) { notify("That didn't work: " + (e.message || e), { type: "error" }); }
         delete go.dataset.busy;
@@ -1354,11 +1387,12 @@ async function renderPerkSessions() {
                 by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp()
             }));
             notify(`Jumpscared ${name}.`, { type: "success" });
+            watchReceipt(p.id, name, "jumpscare");
         });
         if ("troll" in perks) {
             const tp = trollPicker(name, async doc => {
                 await usePerk("troll", b => b.set(cloudDb.collection("identify").doc(p.id), doc));
-            });
+            }, p.id);
             tp.button.dataset.perkBtn = "troll";
             tp.button.disabled = perkReadyAt("troll") > Date.now();
             acts.appendChild(tp);

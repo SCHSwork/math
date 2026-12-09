@@ -40,33 +40,8 @@ function getLiveSiteModeAt() {
                 else window.gnBoot.lift();
             }, () => { window.gnBoot.listenFailed && window.gnBoot.listenFailed(); });
         }
-        // ── Find screen (identify.js) ────────────────────────────────────────
-        if (/^[A-Za-z0-9]{20}$/.test(sid) && typeof gnShowIdentify === "function") {
-            let shownAt = 0, first = true;
-            cloudDb.collection("identify").doc(sid).onSnapshot(snap => {
-                count(1);
-                // The first answer is what was already there when the page opened; after
-                // that, every change was just sent by an admin
-                const live = !first && !snap.metadata.fromCache;
-                first = false;
-                const d = snap.exists ? snap.data() || {} : null;
-                const at = d ? ms(d.at) : 0;
-                let until = d ? ms(d.until) : 0;
-                if (!d) { gnHideIdentify(); return; }
-                if (at && at <= shownAt) return;
-                // "until" is the sending computer's clock + how long it lasts. If that
-                // computer's clock was behind (Chromebooks set theirs themselves, a PC may
-                // not), it already looked over here, so pranks, jumpscares and Find screen
-                // sent from it never showed. Something that just arrived starts now.
-                if (live) until = Date.now() + ({ find: 30000, scare: 15000, troll: 60000 }[d.k || "find"] || 30000);
-                else if (until <= Date.now()) { gnHideIdentify(); return; }
-                shownAt = at || Date.now();
-                if (d.k === "troll") { if (typeof gnTroll === "function") gnTroll(String(d.t || ""), typeof d.x === "string" ? d.x : "", String(d.by || "")); return; }
-                if (d.k === "scare") { if (typeof gnJumpscare === "function") gnJumpscare(typeof d.u === "string" ? d.u : "", d.m === "instant" ? "instant" : "buildup"); return; }
-                gnShowIdentify({ c: String(d.c || ""), n: Number(d.n), until });
-            }, () => {});
-        }
-
+        // ── Find screen, jumpscares and pranks (identify.js) ─────────────────
+        if (/^[A-Za-z0-9]{20}$/.test(sid) && typeof gnShowIdentify === "function") listenIdentify(sid);
         // ── Site mode ────────────────────────────────────────────────────────
         cloudDb.collection("site").doc("mode").onSnapshot(snap => {
             count(1);
@@ -89,6 +64,77 @@ function getLiveSiteModeAt() {
             } catch {}
             if (typeof applyOwnerSiteMode === "function") applyOwnerSiteMode();
         }, () => {});
+    }
+
+    // identify/<session id>: Find screen, jumpscares and pranks sent by an admin.
+    // Every tab of this browser has the same session id, so they all hear it: the tab
+    // the player is looking at plays it; if none is showing, it waits (up to 10
+    // minutes) until one is. A prank played to a tab nobody was looking at was gone
+    // by the time they came back. The player's browser writes back a receipt (got,
+    // r: "ok", "hidden" (waiting for them to come back), "locked" (a controls prank
+    // couldn't reach a game from another site) or "failed" (the prank code didn't
+    // load)), which the Admin Panel shows.
+    // If the live connection fails, it connects again (it used to stop for good).
+    const PLAYED_KEY = "gnmath-identify-played";   // the "at" of the last one played, shared by tabs
+    function listenIdentify(sid) {
+        const ref = cloudDb.collection("identify").doc(sid);
+        let shownAt = 0, first = true, retry = 0, unsub = null;
+        const played = at => { try { return Number(localStorage.getItem(PLAYED_KEY)) === at; } catch { return false; } };
+        const markPlayed = at => { try { localStorage.setItem(PLAYED_KEY, String(at)); } catch {} };
+        const receipt = r => {
+            try { ref.update({ got: firebase.firestore.FieldValue.serverTimestamp(), r }).then(() => { try { if (typeof fbCount === "function") fbCount(0, 1); } catch {} }).catch(() => {}); } catch {}
+        };
+        const play = (d, at, until) => {
+            if (at) { if (played(at)) return; markPlayed(at); }
+            let r = "ok";
+            if (d.k === "troll") { if (typeof gnTroll === "function") r = gnTroll(String(d.t || ""), typeof d.x === "string" ? d.x : "", String(d.by || "")) || "ok"; }
+            else if (d.k === "scare") { if (typeof gnJumpscare === "function") gnJumpscare(typeof d.u === "string" ? d.u : "", d.m === "instant" ? "instant" : "buildup"); }
+            else { gnShowIdentify({ c: String(d.c || ""), n: Number(d.n), until }); return; }
+            // (lazy-loaded prank code answers with a promise the first time)
+            // (nothing back: the prank code couldn't load, e.g. a dropped connection)
+            Promise.resolve(r).then(x => receipt(x === "locked" ? "locked" : x === "ok" ? "ok" : "failed"), () => receipt("failed"));
+        };
+        const subscribe = () => {
+            first = true;
+            unsub = ref.onSnapshot(snap => {
+                count(1);
+                retry = 0;
+                // The first answer is what was already there when the page opened (or
+                // reconnected); after that, every change was just sent by an admin
+                const live = !first && !snap.metadata.fromCache;
+                first = false;
+                const d = snap.exists ? snap.data() || {} : null;
+                const at = d ? ms(d.at) : 0;
+                let until = d ? ms(d.until) : 0;
+                if (!d) { gnHideIdentify(); return; }
+                if (at && at <= shownAt) return;
+                // "until" is the sender's time + how long it lasts; something that just
+                // arrived starts now, whatever the clocks say
+                if (live) until = Date.now() + ({ find: 30000, scare: 15000, troll: 60000 }[d.k || "find"] || 30000);
+                else if (until <= Date.now()) { gnHideIdentify(); return; }
+                shownAt = at || Date.now();
+                if (d.k !== "troll" && d.k !== "scare") { play(d, at, until); return; }
+                if (!document.hidden) { play(d, at, until); return; }
+                // Not being looked at: give a tab that is a moment to play it, then wait
+                setTimeout(() => {
+                    if (at && played(at)) return;
+                    receipt("hidden");
+                    const giveUp = Date.now() + 10 * 60000;
+                    const onShow = () => {
+                        if (document.hidden) return;
+                        document.removeEventListener("visibilitychange", onShow);
+                        if (Date.now() < giveUp && shownAt === (at || shownAt)) play(d, at, until);
+                    };
+                    document.addEventListener("visibilitychange", onShow);
+                }, 1500);
+            }, () => {
+                // Lost the live connection (network, Firebase busy): connect again
+                try { unsub && unsub(); } catch {}
+                const wait = Math.min(120000, 3000 * 2 ** retry++);
+                setTimeout(subscribe, wait);
+            });
+        };
+        subscribe();
     }
 
     // Wait for accounts.js to set up Firebase (it loads right after the page)

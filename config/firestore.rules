@@ -295,6 +295,12 @@ service cloud.firestore {
         && request.resource.data.until is timestamp && request.resource.data.until > request.time
         && request.resource.data.until < request.time + duration.value(2, 'm')
         && shortText(request.resource.data.by, 40) && request.resource.data.at == request.time;
+      // The player's browser says it got it (js/realtime.js): only the receipt changes,
+      // stamped with the server's time. Shown in the Admin Panel after sending.
+      allow update: if id.matches('[A-Za-z0-9]{20}')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['got', 'r'])
+        && request.resource.data.got == request.time
+        && request.resource.data.r in ['ok', 'hidden', 'locked', 'failed'];
       allow delete: if isAdmin();
     }
     // "N playing now" and "Top 10 this week" (js/live.js). Every 5 minutes one

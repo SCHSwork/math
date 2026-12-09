@@ -365,9 +365,10 @@ const TROLLS = [
     ["random",   "Random inputs","game",  20000, "Presses random keys and clicks in their game for 20 seconds"]
 ];
 let trollUndo = null;
+// Returns "ok", or "locked" when a controls prank can't reach the game (from another site)
 function gnTroll(t, text, by) {
     const def = TROLLS.find(x => x[0] === t);
-    if (!def) return;
+    if (!def) return "ok";
     // Every prank does what was picked. (Computers set to "reduce motion", which
     // most school Chromebooks, VMs and remote desktops are, used to get Upside down
     // in place of every moving prank, so most pranks came out as Upside down.)
@@ -404,6 +405,18 @@ html.gn-tr-flip body,html.gn-tr-mirror body,html.gn-tr-spin body,html.gn-tr-shak
     // frame fullscreen), or on what's inside another fullscreen element.
     let fs = null;
     try { fs = document.fullscreenElement || document.webkitFullscreenElement; } catch {}
+    // A game from another site (partner games, multiplayer games on the GN 2.0 Server's
+    // address) can't be changed from here. In fullscreen nothing could move it, so
+    // pranks that move the screen take it out of fullscreen first; on the page, its
+    // frame itself moves. Controls pranks can't reach it: reported as "locked".
+    const gameOpen = typeof zoneViewer !== "undefined" && zoneViewer && zoneViewer.style.display === "flex";
+    const lockedGame = gameOpen && typeof zoneFrame !== "undefined" && zoneFrame && trollGameWindows().length < 2;
+    let result = "ok";
+    if (lockedGame && fs && ["flip", "mirror", "spin", "shake", "wobble", "tiny", "colors", "gravity"].includes(t)) {
+        try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch {}
+        fs = null;
+    }
+    if (lockedGame && (t === "invert" || t === "random")) result = "locked";
     // Where overlays go: the page, or inside a fullscreen game
     let hostDoc = document, hostEl = document.body, classTarget = root;
     try {
@@ -416,9 +429,9 @@ html.gn-tr-flip body,html.gn-tr-mirror body,html.gn-tr-spin body,html.gn-tr-shak
             // Upside down / Shrink turned around the middle of the long games list, so the
             // screen went blank.
             // (the game's frame stays on the page, hidden, when no game is open)
-            const open = typeof zoneViewer !== "undefined" && zoneViewer && zoneViewer.style.display === "flex";
-            const g = open ? trollGameWindows()[1] : null;
+            const g = gameOpen ? trollGameWindows()[1] : null;
             if (g && g.document && g.document.documentElement) classTarget = g.document.documentElement;
+            else if (lockedGame) classTarget = zoneFrame;
         }
     } catch {}
     const ownCss = classTarget === classTarget.ownerDocument.documentElement;
@@ -474,7 +487,7 @@ html.gn-tr-flip body,html.gn-tr-mirror body,html.gn-tr-spin body,html.gn-tr-shak
         timers.push(setTimeout(() => { box.innerHTML = `<div style="font-size:64px;font-weight:900;">just kidding 😜</div><div style="font-size:17px;opacity:.85;">Nothing happened to your computer. Back to your game!</div>`; box.style.cursor = "default"; }, ms - 2500));
     } else if (t === "msg") {
         const words = String(text || "").trim().slice(0, 140);
-        if (!words) { done(); return; }
+        if (!words) { done(); return result; }
         const box = layer("background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;");
         box.innerHTML = `<div role="alertdialog" aria-live="assertive" style="max-width:min(520px,88vw);background:#111827;color:#fff;border-radius:18px;padding:22px 26px;box-shadow:0 20px 60px rgba(0,0,0,.6);text-align:center;">
             <div style="font-size:13px;opacity:.7;margin-bottom:8px;">Message from ${esc(String(by || "an admin").slice(0, 40))}</div>
@@ -493,6 +506,7 @@ html.gn-tr-flip body,html.gn-tr-mirror body,html.gn-tr-spin body,html.gn-tr-shak
         cleanups.push(t === "invert" ? trollInvertKeys() : trollRandomInputs());
     }
     timers.push(setTimeout(done, ms));
+    return result;
 }
 
 // The open game's window (same site, so its keys can be caught), if any
