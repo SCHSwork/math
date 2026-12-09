@@ -129,6 +129,72 @@ app.use((req, res, next) => gameProxy(req, res, next));
 
 app.get("/health", (req, res) => { res.set("Cache-Control", "no-store"); res.json({ ok: true, time: Date.now() }); });
 
+// ── Live link for GN Light: /api/live/<session id> ─────────────────────────
+// GN Light has no Firebase of its own, so pranks, jumpscares, Find screen and boots
+// reach it over one open connection to this server (Server-Sent Events) instead of
+// it checking Firebase. One listener here watches for new ones (it reads only when
+// an admin sends something) and passes each to the browser it's for. The main site
+// still gets them from Firebase directly (js/realtime.js).
+const liveClients = new Map();   // session id → open connections
+const LIVE_MAX = 3000;
+let liveCount = 0;
+app.get("/api/live/:sid", (req, res) => {
+    const sid = String(req.params.sid || "");
+    if (!/^[A-Za-z0-9]{20}$/.test(sid)) return res.sendStatus(400);
+    if (liveCount >= LIVE_MAX) return res.sendStatus(503);
+    res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Accel-Buffering": "no", "Connection": "keep-alive" });
+    res.flushHeaders();
+    res.write("retry: 15000\n\n");
+    if (!liveClients.has(sid)) liveClients.set(sid, new Set());
+    liveClients.get(sid).add(res); liveCount++;
+    // Cloudflare closes a connection that's quiet for 100 seconds
+    const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch {} }, 25000);
+    req.on("close", () => {
+        clearInterval(ping);
+        const set = liveClients.get(sid);
+        if (set) { set.delete(res); if (!set.size) liveClients.delete(sid); }
+        liveCount--;
+    });
+});
+function livePush(sid, event, data) {
+    const set = liveClients.get(sid);
+    if (!set) return;
+    const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+    for (const res of set) { try { res.write(msg); } catch {} }
+}
+const tsMs = v => (v && typeof v.toMillis === "function" ? v.toMillis() : 0);
+function startLiveListeners() {
+    if (!db) return;
+    const since = admin.firestore.Timestamp.now();
+    let retry = 0;
+    const again = fn => setTimeout(fn, Math.min(300000, 5000 * 2 ** retry++));
+    // New Find screens, jumpscares and pranks (a receipt written back isn't a new one)
+    const watchIdentify = () => db.collection("identify").where("at", ">", since).onSnapshot(snap => {
+        retry = 0;
+        for (const ch of snap.docChanges()) {
+            if (ch.type === "removed" || !liveClients.has(ch.doc.id)) continue;
+            const d = ch.doc.data() || {}, at = tsMs(d.at);
+            if (!at || tsMs(d.got) >= at) continue;
+            livePush(ch.doc.id, "identify", { k: d.k || "find", t: d.t || "", x: typeof d.x === "string" ? d.x : "", by: d.by || "",
+                u: typeof d.u === "string" ? d.u : "", m: d.m || "", c: d.c || "", n: Number(d.n) || 0, at });
+        }
+    }, e => { log("live identify listener", e.message); again(watchIdentify); });
+    // Boots: put in place, changed or lifted
+    let firstBoots = true;
+    const watchBoots = () => db.collection("boots").onSnapshot(snap => {
+        retry = 0;
+        if (firstBoots) { firstBoots = false; return; }   // the ones that were already there
+        for (const ch of snap.docChanges()) {
+            if (!liveClients.has(ch.doc.id)) continue;
+            const d = ch.doc.data() || {};
+            if (ch.type === "removed") livePush(ch.doc.id, "unboot", {});
+            else livePush(ch.doc.id, "boot", { until: tsMs(d.until), reason: typeof d.reason === "string" ? d.reason.slice(0, 200) : "" });
+        }
+    }, e => { log("live boots listener", e.message); firstBoots = true; again(watchBoots); });
+    watchIdentify(); watchBoots();
+}
+startLiveListeners();
+
 // ── Backup game-file source: /gh/owner/repo@ref/path ────────────────────────
 const TYPES = { ".wasm": "application/wasm", ".js": "text/javascript", ".mjs": "text/javascript", ".gz": "application/octet-stream", ".br": "application/octet-stream",
     ".unityweb": "application/octet-stream", ".data": "application/octet-stream", ".pck": "application/octet-stream", ".mem": "application/octet-stream" };
@@ -2165,6 +2231,7 @@ app.get("/api/status", async (req, res) => {
     const last = history[history.length - 1] || null;
     res.json({
         ok: true, version: VERSION, uptime: Math.round(process.uptime()), now: Date.now(),   // process.uptime ignores clock changes
+        live: liveCount,   // GN Light browsers on the live link (/api/live)
         cacheFiles: cacheStats.files, cacheBytes: cacheStats.bytes,
         players: saves.length, saveBytes, playsToday: Object.values(plays[today()] || {}).reduce((a, b) => a + b, 0),
         online: live.online, onlineHere: [...presence.values()].filter(p => p.t > Date.now() - ONLINE_MS).length, onlineFirestore: fsSessions.filter(p => p.t > Date.now() - ONLINE_MS).length,

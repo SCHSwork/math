@@ -712,7 +712,7 @@ async function renderSessions() {
             };
             box2.append(reason, time, custom, go);
         }
-        if (!b && live.some(p => p.id === id && p.s !== "light")) box2.prepend(findScreenButton(id, id === mine ? "you" : name));
+        if (!b && live.some(p => p.id === id)) box2.prepend(findScreenButton(id, id === mine ? "you" : name));
         row.appendChild(box2);
     };
 
@@ -759,12 +759,12 @@ async function renderSessions() {
         more.innerHTML = `<dl class="admin-session-info">${lines.map(([k, v]) => `<dt>${escapeHtmlText(k)}</dt><dd>${escapeHtmlText(v)}</dd>`).join("")}</dl>` +
             (!details.has(p.id) ? `<p class="admin-footnote">No session details yet (they opened the site before this was added, or on GN Light).</p>` : "");
         row.appendChild(more);
-        // GN Light checks for a boot each time it says "still here" (every 2 minutes)
+        // GN Light: everything comes over its live link (/api/live on the GN 2.0 Server)
         bootControls(row, p.id, name, info);
         if (p.s === "light" && !bootMap.has(p.id)) {
             const note = document.createElement("small");
             note.className = "admin-footnote";
-            note.textContent = "On GN Light a boot takes effect within 2 minutes. Pranks, jumpscares and Find screen don't reach GN Light.";
+            note.textContent = "GN Light gets pranks, jumpscares, Find screen and boots over its live link to the GN 2.0 Server, so they need the server to be up. If it's down, a boot still takes effect within 2 minutes.";
             row.appendChild(note);
         }
         list.appendChild(row);
@@ -1328,7 +1328,7 @@ async function renderPerkSessions() {
     const perks = myPerks() || {};
     let live = [], bySid = new Map();
     try {
-        live = (await onlineSessions()).filter(p => p.s !== "light");
+        live = await onlineSessions();
         for (let i = 0; i < live.length; i += 30) {
             const snap = await cloudDb.collection("profiles").where("sid", "in", live.slice(i, i + 30).map(x => x.id)).get();
             bySid = new Map([...bySid, ...accountsBySession([...bySid.values(), ...snap.docs.map(d => ({ uid: d.id, ...(d.data() || {}) }))], live)]);

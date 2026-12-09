@@ -2,6 +2,13 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 9, 2026 — GN Light gets the live link
+
+### Added
+- **GN Light gets pranks, jumpscares and Find screen**, and boots land instantly. It keeps one open connection to the GN 2.0 Server (`/api/live/<session id>`, Server-Sent Events) instead of checking Firebase: the server watches for new ones with one listener (it only reads when an admin sends something) and passes each to the browser it's for. The prank code (`js/identify.js`) only downloads on GN Light when the first one arrives. Receipts work the same as on GN 2.0. If the link is down, GN Light checks for a boot with each "still here" as before.
+- Admin Panel → Sessions shows the prank, jumpscare and Find screen buttons for GN Light sessions again, and abilities (perks) can be used on them.
+- `/api/status` shows how many GN Light browsers are on the live link (`live`).
+
 ## December 9, 2026 — Keeping pranks working
 
 ### Added
