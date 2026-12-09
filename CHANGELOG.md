@@ -7,9 +7,13 @@ All the changes to GN 2.0, newest first.
 ### Added
 - **Receipts for pranks and jumpscares**: the player's browser writes back when it gets one (`got`, `r` on `identify/<session id>`; new rule in `config/firestore.rules`), and the Admin Panel says what happened: "got the Upside down", "isn't looking at the site right now, it will play when they come back", "their game is from another site, so it can't change its controls", or, with no receipt in 15 seconds, that their page isn't listening (closed, asleep, GN Light, or live updates blocked). `watchReceipt` in `js/admin.js`.
 
+### Changed
+- Prank text without emojis: the fake update ends with "Just kidding. Nothing was installed." (was "just kidding 😜 … Back to your game!"), and the running button closes when it's caught (no "gotcha 😜").
+
 ### Fixed
 - A prank or jumpscare sent to a tab the player wasn't looking at played to nobody. Every tab of a browser shares one session, so now the tab being looked at plays it, and if none is, it waits (up to 10 minutes) until they come back; it never plays twice. `listenIdentify` in `js/realtime.js`.
 - If the live connection failed once, the page stopped hearing Find screen, jumpscares and pranks until it was reloaded. It connects again now (3 seconds, then longer, up to 2 minutes).
+- Inverted controls: arrows and WASD pressed while the site had the keyboard (after clicking the game's top bar) were swapped but sent to the site, so the game never got them. They go into the game now.
 - Games from another site (partner games, the multiplayer games): in fullscreen no prank could move them, so moving pranks take the game out of fullscreen first and move its frame. Controls pranks can't reach them and say so.
 
 ## December 9, 2026 — Catching broken games sooner

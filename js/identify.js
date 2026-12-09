@@ -355,7 +355,7 @@ const TROLLS = [
     ["colors",   "Weird colors","palette",20000, "Swaps every color on their screen for 20 seconds"],
     ["fart",     "Fart sound",  "ghost",   1500, "Plays a fart sound"],
     ["confetti", "Confetti",    "bulb",   4000, "Drops confetti on their screen"],
-    ["update",   "Fake update", "download",12000, "A fake \"installing updates\" screen for about 12 seconds, then \"just kidding\""],
+    ["update",   "Fake update", "download",12000, "A fake \"installing updates\" screen for about 12 seconds, then \"Just kidding.\""],
     ["msg",      "Message",     "bulb",  15000, "Pops up a message you type (140 letters max)"],
     ["gravity",  "Gravity",     "bolt",   9000, "Everything on their screen falls down and piles up, then floats back"],
     ["bug",      "Bug crawl",   "ghost", 16000, "A bug crawls across their screen (they can click it to squish it)"],
@@ -484,7 +484,7 @@ html.gn-tr-flip body,html.gn-tr-mirror body,html.gn-tr-spin body,html.gn-tr-shak
         const start = Date.now();
         const tick = () => { const p = Math.min(100, Math.floor((Date.now() - start) / (ms - 2500) * 100)); pct.textContent = p; if (p < 100) timers.push(setTimeout(tick, 120 + Math.random() * 400)); };
         tick();
-        timers.push(setTimeout(() => { box.innerHTML = `<div style="font-size:64px;font-weight:900;">just kidding 😜</div><div style="font-size:17px;opacity:.85;">Nothing happened to your computer. Back to your game!</div>`; box.style.cursor = "default"; }, ms - 2500));
+        timers.push(setTimeout(() => { box.innerHTML = `<div style="font-size:40px;font-weight:300;">Just kidding.</div><div style="font-size:17px;opacity:.85;">Nothing was installed.</div>`; box.style.cursor = "default"; }, ms - 2500));
     } else if (t === "msg") {
         const words = String(text || "").trim().slice(0, 140);
         if (!words) { done(); return result; }
@@ -545,6 +545,11 @@ function trollInvertKeys() {
             const tg = e.target;
             if (win === window && tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
             e.stopImmediatePropagation(); e.preventDefault();
+            // Pressed while the site had the keyboard (after clicking the game's top bar,
+            // say): the swapped key goes into the game, which gets the keyboard back.
+            // Sent to the site, it never reached the game.
+            const game = win === window ? trollGameWindows()[1] : null;
+            if (game) { trollKey(game, e.type, swap[e.code]); try { zoneFrame.focus(); game.focus(); } catch {} return; }
             trollKey(win, e.type, swap[e.code], tg);
         };
         try {
@@ -682,8 +687,7 @@ function trollRunaway(box, done) {
     btn.addEventListener("pointerdown", e => { if (dodges > 0) { e.preventDefault(); dodges--; move(); } });
     btn.addEventListener("click", () => {
         if (dodges > 0) return;
-        card.innerHTML = `<div style="font-size:26px;">gotcha 😜</div>`;
-        setTimeout(done, 900);
+        done();
     });
 }
 // A second mouse pointer that drifts around and "clicks" now and then
