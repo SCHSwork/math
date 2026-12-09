@@ -1,5 +1,5 @@
 {
- "washedFrom": "15de858",
+ "washedFrom": "e85b03e",
  "checked": "2026-10-25",
  "games": {
   "615": {
@@ -1798,8 +1798,7 @@
     "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
     "ap-math-class/exams": "3102ddfc5ad9650374a393b294a4536cc1c3e922"
    },
-   "sha256": "d357bca0c79b671630e37f7bb835247a232dfaaff057eebb4e58582604d975b0",
-   "testing": true
+   "sha256": "d357bca0c79b671630e37f7bb835247a232dfaaff057eebb4e58582604d975b0"
   },
   "907": {
    "name": "Pokemon Gaia",
@@ -1810,8 +1809,7 @@
     "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
     "bubbls/UGS-file-encryption": "39c1caeaa0bcd2073f95588c0566b818207ef9a9"
    },
-   "sha256": "3b181c0f3e41ca718b8b0390b15c10f802c97281d3b16250378e531c75e71779",
-   "testing": true
+   "sha256": "3b181c0f3e41ca718b8b0390b15c10f802c97281d3b16250378e531c75e71779"
   },
   "908": {
    "name": "Rocket League",
@@ -1819,8 +1817,213 @@
    "path": "washed/908.html",
    "removed": [],
    "lockedTo": {},
-   "sha256": "c00eafc0cdacc498eb5e38433dba4f531b2f6c7deaf7b90bde27e6ceecc947dd",
-   "testing": true
+   "sha256": "c00eafc0cdacc498eb5e38433dba4f531b2f6c7deaf7b90bde27e6ceecc947dd"
+  },
+  "909": {
+   "name": "Street Fighter 3 - 3rd Strike",
+   "file": "909.html",
+   "path": "washed/909.html",
+   "removed": [],
+   "lockedTo": {
+    "Ray52511/Emujsgames": "adca375813bcf3a2998d032da2282cb493346ce6",
+    "ap-math-class/exams": "5147e77951b78f9778a9e0d6612c1fc4ccd136f3",
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d"
+   },
+   "sha256": "e9cd013c30ee586aea4c4637a228566db98afdeaae8bae4acfae0747a34ad642"
+  },
+  "910": {
+   "name": "Famidash B-Sides",
+   "file": "910.html",
+   "path": "washed/910.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "5147e77951b78f9778a9e0d6612c1fc4ccd136f3"
+   },
+   "sha256": "9299847b3f7e3f1f04202038c05dd1737d843e6a9344df988a8c5a7d0a176930"
+  },
+  "911": {
+   "name": "Famidash C-Sides",
+   "file": "911.html",
+   "path": "washed/911.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "5147e77951b78f9778a9e0d6612c1fc4ccd136f3"
+   },
+   "sha256": "ad89e82a8498c83fefa244dc65feaf0b6e784a5069759d68d03a2899a83d675e"
+  },
+  "912": {
+   "name": "Super Mario All Stars NES",
+   "file": "912.html",
+   "path": "washed/912.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "bubbls/UGS-file-encryption": "ecba59cfe8a80084ba36c5baef464ecacff9daf2",
+    "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7"
+   },
+   "sha256": "ee84d64780633edadf5df19a96dfa1e6afdac8ee294a2ca1de45558c06549db6"
+  },
+  "913": {
+   "name": "Super Mario Bros 3mix",
+   "file": "913.html",
+   "path": "washed/913.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "5147e77951b78f9778a9e0d6612c1fc4ccd136f3",
+    "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7"
+   },
+   "sha256": "4b238d0b8fd42949f32eb81565983d4be8b86ce5007d58f29faaa0596a1b49a6"
+  },
+  "914": {
+   "name": "Metroid",
+   "file": "914.html",
+   "path": "washed/914.html",
+   "removed": [],
+   "lockedTo": {
+    "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7",
+    "bubbls/UGS-file-encryption": "f7ffaffeb92d3d9b8a6c7f4043d6aabf69760473"
+   },
+   "sha256": "a52a6b808b0aeb376469775532bd2c28cfde6701edc573fd7c7313481db34e4e"
+  },
+  "915": {
+   "name": "Famidash D-Sides",
+   "file": "911.html",
+   "path": "washed/915.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "5147e77951b78f9778a9e0d6612c1fc4ccd136f3"
+   },
+   "sha256": "d076d15ef329caf80bf3e8f0fcb530d024c921c2306c461d7ef029d91258c451",
+   "edited": "The library pointed this at the C-Sides ROM (911.html); switched to Famidash.D.Sides.v1.2.8.nes from the same checked commit."
+  },
+  "916": {
+   "name": "Sonic 3 Complete",
+   "file": "916.html",
+   "path": "washed/916.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "bubbls/UGS-file-encryption": "5e878653172bfb698c2ec188fac2f3bb62809c03",
+    "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7"
+   },
+   "sha256": "e9582e19be7e3d43a70d8158e4858f25f670519288d5221d9d965f645193c21e"
+  },
+  "917": {
+   "name": "Super Mario World",
+   "file": "917.html",
+   "path": "washed/917.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "5147e77951b78f9778a9e0d6612c1fc4ccd136f3",
+    "meineas/peeppwa": "15925083bbfa0297bdbd1aae2907caf13ec542e9",
+    "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7"
+   },
+   "sha256": "cb126cb868d0bb8a935929135b1b8d7d81d477ded526e27f29df729b1346b051"
+  },
+  "918": {
+   "name": "Iron Snout",
+   "file": "918.html",
+   "path": "washed/918.html",
+   "removed": [],
+   "lockedTo": {
+    "bubbls/UGS-Assets": "5374d57e9cee53129e2a4b730a63b8a6322e81de"
+   },
+   "sha256": "1d463cc0b15ec0a6b517405d402dc399542df680e76982b8e7d46038def880cb"
+  },
+  "919": {
+   "name": "Pokemon Emerald Crest",
+   "file": "919.html",
+   "path": "washed/919.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "5147e77951b78f9778a9e0d6612c1fc4ccd136f3"
+   },
+   "sha256": "8c349f70af9e9520b08bc447cc7fcdf598a32164e1afc4096377d092be0e7c03"
+  },
+  "920": {
+   "name": "Castlevania Circle of the Moon",
+   "file": "920.html",
+   "path": "washed/920.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "bubbls/pokemonhacker": "089de9f10d9c9f69d82ff286246138bd0015f31c"
+   },
+   "sha256": "bbe7e6fa001eb20ce63092c9d48fef08ecde756d330a1fdc49c59a159a0621b4"
+  },
+  "921": {
+   "name": "Castlevania Aria of Sorrow",
+   "file": "921.html",
+   "path": "washed/921.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "bubbls/UGS-file-encryption": "89e5ea50f529bf45f2975a5a4c91aadcbe41daa2",
+    "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7"
+   },
+   "sha256": "fce9bf14185fa0fd8ea9cf9a90d5ab8b8b7080da25c59042370ffe86616b3cfe"
+  },
+  "922": {
+   "name": "Castlevania Harmony of Dissonance",
+   "file": "922.html",
+   "path": "washed/922.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "5147e77951b78f9778a9e0d6612c1fc4ccd136f3"
+   },
+   "sha256": "66b9922db35229399c2b0458c01fa7a7b7247d500a49e3c64e75a26b6fdb3218"
+  },
+  "923": {
+   "name": "Castlevania Dawn of Sorrow",
+   "file": "923.html",
+   "path": "washed/923.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9",
+    "ap-math-class/exams": "5147e77951b78f9778a9e0d6612c1fc4ccd136f3",
+    "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7"
+   },
+   "sha256": "be2a3513325068eba09b3406ab482cd4f1a7c4f60d3a091c4400a01d6e715bbf"
+  },
+  "924": {
+   "name": "Scribblenauts",
+   "file": "924.html",
+   "path": "washed/924.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9",
+    "ap-math-class/exams": "5147e77951b78f9778a9e0d6612c1fc4ccd136f3"
+   },
+   "sha256": "14d12b3ddb88cff1340870fe100d688b44120bd170666a4ab9d4f7f86ce3cbd2"
+  },
+  "925": {
+   "name": "Exit Path",
+   "file": "925.html",
+   "path": "washed/925.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "5147e77951b78f9778a9e0d6612c1fc4ccd136f3"
+   },
+   "sha256": "51284cb8041aaf8b3190d00a35798d1b39715c9beab8e5e700e0c78ba8b9713a"
+  },
+  "926": {
+   "name": "Super Mario World 100 Rooms of Enemies",
+   "file": "926.html",
+   "path": "washed/926.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "5147e77951b78f9778a9e0d6612c1fc4ccd136f3",
+    "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7"
+   },
+   "sha256": "b4da5eb6b885615be1239cd62abb14edf6593f80862ce211264645897e34669a"
   }
  }
 }
