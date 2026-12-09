@@ -26,7 +26,7 @@ async function step(name, fn) {
         failed++;
         // (with the start of Playwright's call log, which says what blocked a click)
         const [msg, log = ""] = String(e.message).split("\nCall log");
-        console.log(`FAIL  ${name}\n    ${msg}${log ? "\n    " + log.split("\n").filter(Boolean).slice(1, 7).join("\n    ") : ""}`);
+        console.log(`FAIL  ${name}\n    ${msg}${log ? "\n    " + log.split("\n").filter(Boolean).slice(1, 12).join("\n    ") : ""}`);
     }
 }
 const wait = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 60000 });
@@ -40,6 +40,8 @@ await step("the site loads with its game list", async () => {
 });
 
 await step("search finds a game", async () => {
+    // The owner's message of the day opens as a popup over the page once a day
+    await page.evaluate(() => { const o = document.getElementById("popupOverlay"); if (o && o.style.display === "flex" && typeof closePopup === "function") closePopup(); });
     const before = await cards();
     await page.click("#searchBar");
     await page.keyboard.type("slope", { delay: 30 });
