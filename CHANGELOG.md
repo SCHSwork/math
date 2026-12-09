@@ -2,6 +2,19 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 9, 2026 — Keeping pranks working
+
+### Added
+- **Smoke test checks every prank** on every push: all 17 on the game list and on a game (a small game page of its own, so it doesn't depend on downloading one), that each one happens (the screen flips, confetti falls, the bug moves, inverted controls turn Left into Right inside the game, random inputs reach it...) and that it cleans up after itself.
+- **Test on yourself**: your own row in Admin Panel → Sessions explains that Find screen, jumpscares and pranks work on you too, through Firebase like a real one, with the receipt.
+- **GN Light sessions can be booted** from Admin Panel → Sessions (GN Light checks within 2 minutes). Pranks, jumpscares and Find screen aren't offered for them, since GN Light doesn't listen for them.
+- **Check every game** (`.github/workflows/game-check-all.yml`, run from the Actions tab): splits all the games across 9 machines at once (about 2.5 hours instead of a week), then `tools/merge_game_checks.mjs` saves the results like the nightly check. `tools/check_games.mjs --shard=i/n` checks one share.
+
+### Fixed
+- **Bridge Race, Color Match** (YouTube Playables ports): saved progress never loaded. The game asks for its save while starting, and the answer went to the game before it existed ("Cannot read properties of null (reading 'SendMessage')"); messages now wait until it's ready.
+- The game check's list of sources counted the site's own lists and cover pictures for every game; only the game's own downloads count now.
+- Emojis taken out of the README and the emulator controls tip.
+
 ## December 9, 2026 — Pranks that get there
 
 ### Added

@@ -194,7 +194,7 @@
             return;
         }
         const list = keys.map(([b, k]) => `${b} = ${k}`).join(" · ");
-        notify(`Controls: ${list}. To change them, use the 🎮 button in the emulator's bottom bar.`, { type: "info", duration: quiet ? 12000 : 15000 });
+        notify(`Controls: ${list}. To change them, use the controller button in the emulator's bottom bar.`, { type: "info", duration: quiet ? 12000 : 15000 });
     }
 
     function currentGameWindow() {

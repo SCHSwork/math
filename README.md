@@ -13,7 +13,7 @@ Most games come from the community-run gn-math library on jsDelivr. GN Originals
 - Filter by **genre** (17 genres), **source** (library / GN Originals / js13k / partner games), **show** (not played yet, played, favorites, hide broken, well liked) and **type** (ports, Flash, emulators…)
 - **NEW** badges on the 12 most recently added games
 - **Your games**: one compact row that switches between Recent and Favorites (☆ on any card)
-- **✨ Find me a game**: describe what you want ("chill puzzle, nothing scary", "games like Slope", "zombies") and get suggestions with reasons, plus picks based on what you play. It uses `config/game-info.json` (genres, a one-line description and keywords for every game), runs in the browser, and sends nothing anywhere. Optional **✨ AI picks**: set `AI_FINDER_URL` in `js/finder.js` to a Cloudflare Worker running `tools/ai-finder-worker.js` (which calls a [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) server), and the finder also asks an AI to choose from the matching games. Players can switch it off in the finder, and it falls back to the normal results if the AI is slow or down
+- **Find me a game**: describe what you want ("chill puzzle, nothing scary", "games like Slope", "zombies") and get suggestions with reasons, plus picks based on what you play. It uses `config/game-info.json` (genres, a one-line description and keywords for every game), runs in the browser, and sends nothing anywhere. Optional **AI picks**: set `AI_FINDER_URL` in `js/finder.js` to a Cloudflare Worker running `tools/ai-finder-worker.js` (which calls a [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) server), and the finder also asks an AI to choose from the matching games. Players can switch it off in the finder, and it falls back to the normal results if the AI is slow or down
 - **Game jam games switch** above All games hides the js13k games everywhere
 - **Partner games switch** above All games hides the html5games.com games everywhere
 - **Random game** button (hold it for options: genre, source, unplayed only, favorites, skip broken)
@@ -21,7 +21,7 @@ Most games come from the community-run gn-math library on jsDelivr. GN Originals
 - **Keys go to the game**: the game gets the keyboard as soon as it opens and after you click a button above it (`js/game-keys.js`); emulator games show which key is which console button
 - **My Stats** (Settings): total play time, games tried, % of the library explored and your most-played games
 - **Loading bar** with real progress, size and time left for big games; games over 60 MB also say "this is a big game, it can take a minute to load" so nobody closes one thinking it's stuck
-- Fullscreen, **mute** (🔊, or Alt+M), rate and close from the game's top bar; a **⋯ More** menu holds favorite, restart, game info, **save backups**, **copy link to this game**, open in new tab, download, report broken and **clear this game's data** (only that game's saves are removed; other games aren't touched)
+- Fullscreen, **mute** (or Alt+M), rate and close from the game's top bar; a **⋯ More** menu holds favorite, restart, game info, **save backups**, **copy link to this game**, open in new tab, download, report broken and **clear this game's data** (only that game's saves are removed; other games aren't touched)
 - **Save backups** (`js/game-extras.js`): each time a game closes, its progress is copied into the browser's `gnmath-backups` database (the last 3 different ones per game, plus copies made before clearing or restoring). ⋯ More → Save backups restores one, backs up now, or saves/loads a backup file. Backups only cover what the site saw the game save, the same list "Clear this game's data" uses, and they're left out of cloud saves.
 - **Download sizes**: games over 5 MB show their size on the card, and Show → **⚡ Quick to load** lists games under 10 MB. The nightly game check (`tools/check_games.mjs`) measures what each working game downloads while it starts and saves it to `config/game-sizes.json` (kilobytes per game id). js13k and WASM-4 games are always small, so they count as quick without being measured.
 - **Game links**: `?play=<id>` opens that game when the site loads (⋯ More → Copy link makes one), then it's taken out of the address bar
@@ -83,7 +83,7 @@ Most games come from the community-run gn-math library on jsDelivr. GN Originals
 - **Delete account** removes the account, its cloud save and its ratings and reports
 
 **Community**
-- 👍 / 👎 ratings (one vote per account), shown on cards after 3 votes
+- Like / dislike ratings (one vote per account), shown on cards after 3 votes
 - **Report Broken**: games reported by 3+ people in 14 days get a warning flag on their card
 
 **Privacy tools**
@@ -147,7 +147,7 @@ js/
   library.js           favorites, recent, play time, stats, Today's pick,
                        ratings and reports, keyboard shortcuts
   filters.js           Genre / Source / Show filters
-  finder.js            ✨ game finder and random game options
+  finder.js            game finder and random game options
   submit.js            Submit a game form and owner review
   admin-core.js        Role checks, profile heartbeat, action log (every page)
   admin.js             Admin Panel: accounts, roles, suspensions (loaded when opened)

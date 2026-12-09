@@ -2321,6 +2321,14 @@ function cleanGameHtml(html) {
     // start-up calls, which threw "gadgets is not defined" here
     html = html.replace(/<script>\s*gadgets\.[^<]{0,400}<\/script>/g, "")
         .replace(/<script>\s*window\.google\.csi\.tick\w*\(\);?\s*<\/script>/g, "");
+    // YouTube Playables ports (Bridge Race, Color Match...): the game asks for its saved
+    // progress while starting, and the answer is passed to unityGameInstance, which is
+    // only set once Unity has started, so it threw "Cannot read properties of null
+    // (reading 'SendMessage')" and the save never loaded. Messages wait until it's ready.
+    if (/var unityGameInstance = null;/.test(html) && /ytgame/.test(html)) {
+        html = html.replace("var unityGameInstance = null;", "var __gnYtQueue = [], unityGameInstance = { SendMessage: function () { __gnYtQueue.push(arguments); } };")
+            .replace(/unityGameInstance = unityInstance;/, "unityGameInstance = unityInstance; __gnYtQueue.forEach(function (a) { try { unityInstance.SendMessage.apply(unityInstance, a); } catch (e) {} }); __gnYtQueue = [];");
+    }
     // "Only run on our own site" checks: when framed by any other site, Angry
     // Birds Chrome deleted its game area every half second (black page).
     html = html.replace(/\bwindow\.self\s*!==?\s*window\.top\s*&&\s*window\.top\.location\.host\.match\(/g, m => "false && " + m);
