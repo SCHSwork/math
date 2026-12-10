@@ -2343,6 +2343,226 @@ function gameUpgrade(req, socket, head) {
     socket.on("error", close); up.on("close", close); socket.on("close", close);
     return true;
 }
+// ── Poly Track multiplayer (GN Originals games/polytrack, Kodub's 0.6.3) ─────
+// Kodub gave GN 2.0 permission to run its own lobby server for this copy, kept
+// completely separate from the official servers, leaderboards and players. Races are
+// player-to-player (WebRTC); this only passes invites and connection details between
+// the host and the players joining, the same way the official lobby does:
+//   wss://data.learnresearch.org/polytrack/multiplayer/host   (the player hosting)
+//   wss://data.learnresearch.org/polytrack/multiplayer/join   (players joining with a code)
+//   https://data.learnresearch.org/polytrack/iceServers       (STUN, and TURN if set up)
+// Optional TURN relay (for players whose networks block direct connections): put
+// {"keyId":"…","apiToken":"…"} from a Cloudflare Realtime TURN key in state/polytrack-turn.json.
+const PT_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const PT_MAX_HOSTS = 300, PT_MAX_HOSTS_PER_IP = 60, PT_MAX_JOINS = 600;
+const ptHosts = new Map();      // invite code -> { ws, key, ip, sessions: Map(session -> join ws) }
+const ptKeys = new Map();       // host key -> invite code (so a renewed invite keeps its code)
+let ptJoins = 0, ptStats = { hosted: 0, joined: 0 };
+let ptTurn = { at: 0, list: null };
+const PT_STUN = [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
+async function ptIceServers() {
+    let cfg = null;
+    try { cfg = JSON.parse(fs.readFileSync(path.join(STATE_DIR, "polytrack-turn.json"), "utf8")); } catch {}
+    if (!cfg || !cfg.keyId || !cfg.apiToken) return PT_STUN;
+    if (ptTurn.list && Date.now() - ptTurn.at < 3600000) return ptTurn.list;
+    try {
+        const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(cfg.keyId)}/credentials/generate-ice-servers`, {
+            method: "POST", headers: { Authorization: "Bearer " + cfg.apiToken, "Content-Type": "application/json" },
+            body: JSON.stringify({ ttl: 6 * 3600 }), signal: AbortSignal.timeout(8000)
+        });
+        const j = await r.json();
+        const raw = Array.isArray(j.iceServers) ? j.iceServers : j.iceServers ? [j.iceServers] : [];
+        const list = raw.filter(s => s && s.urls).map(s => {
+            const o = { urls: Array.isArray(s.urls) ? s.urls.filter(u => !/:53\b/.test(u)) : s.urls };
+            if (s.username) o.username = s.username;
+            if (s.credential) o.credential = s.credential;
+            return o;
+        });
+        if (list.length) { ptTurn = { at: Date.now(), list: PT_STUN.concat(list) }; return ptTurn.list; }
+    } catch (e) { log("polytrack TURN:", e.message); }
+    return PT_STUN;
+}
+app.get("/polytrack/iceServers", async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "*"); res.set("Cache-Control", "no-store");
+    res.json(await ptIceServers());
+});
+app.get("/api/polytrack", (req, res) => {
+    res.set("Cache-Control", "no-store"); res.set("Access-Control-Allow-Origin", "*");
+    let lobbies = 0, joining = 0;
+    for (const h of ptHosts.values()) { if (h.ws) lobbies++; joining += h.sessions.size; }
+    res.json({ online: true, lobbies, joining, totals: ptStats });
+});
+
+// A small WebSocket (RFC 6455) for these text-only messages, so no new package is needed
+function ptAccept(req, socket, head) {
+    const key = req.headers["sec-websocket-key"];
+    if (String(req.headers.upgrade || "").toLowerCase() !== "websocket" || !key) { socket.destroy(); return null; }
+    const accept = crypto.createHash("sha1").update(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
+    socket.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
+    socket.setNoDelay(true);
+    const ws = { onmessage: null, onclose: null, open: true };
+    let buf = head && head.length ? Buffer.from(head) : Buffer.alloc(0), parts = [], partLen = 0;
+    const frame = (op, data) => {
+        const len = data.length;
+        const hdr = len < 126 ? Buffer.from([0x80 | op, len]) : len < 65536 ? Buffer.from([0x80 | op, 126, len >> 8, len & 255]) : null;
+        if (!hdr) { const h = Buffer.alloc(10); h[0] = 0x80 | op; h[1] = 127; h.writeBigUInt64BE(BigInt(len), 2); return Buffer.concat([h, data]); }
+        return Buffer.concat([hdr, data]);
+    };
+    ws.send = text => { if (ws.open && !socket.destroyed) try { socket.write(frame(1, Buffer.from(text, "utf8"))); } catch {} };
+    ws.close = () => {
+        if (!ws.open) return;
+        ws.open = false;
+        try { socket.end(frame(8, Buffer.from([0x03, 0xe8]))); } catch {}
+        setTimeout(() => socket.destroy(), 2000).unref();
+        if (ws.onclose) ws.onclose();
+    };
+    const gone = () => { if (ws.open) { ws.open = false; if (ws.onclose) ws.onclose(); } socket.destroy(); };
+    const parse = () => {
+        while (buf.length >= 2) {
+            const fin = buf[0] & 0x80, op = buf[0] & 0x0f, masked = buf[1] & 0x80;
+            let len = buf[1] & 0x7f, off = 2;
+            if (!masked) return gone();
+            if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); off = 4; }
+            else if (len === 127) { if (buf.length < 10) return; const big = buf.readBigUInt64BE(2); if (big > 65536n) return gone(); len = Number(big); off = 10; }
+            if (len > 65536) return gone();
+            if (buf.length < off + 4 + len) return;
+            const mask = buf.subarray(off, off + 4), data = Buffer.from(buf.subarray(off + 4, off + 4 + len));
+            for (let i = 0; i < data.length; i++) data[i] ^= mask[i & 3];
+            buf = buf.subarray(off + 4 + len);
+            if (op === 8) return ws.close();
+            if (op === 9) { try { socket.write(frame(10, data)); } catch {} continue; }
+            if (op === 10) continue;
+            if (op === 2) return gone();                       // only text is used
+            if (op === 1 || op === 0) {
+                parts.push(data); partLen += data.length;
+                if (partLen > 65536) return gone();
+                if (fin) { const text = Buffer.concat(parts).toString("utf8"); parts = []; partLen = 0; if (ws.onmessage) ws.onmessage(text); }
+                continue;
+            }
+            return gone();
+        }
+    };
+    socket.on("data", d => { buf = buf.length ? Buffer.concat([buf, d]) : d; if (buf.length > 200000) return gone(); parse(); });
+    socket.on("error", gone); socket.on("close", gone); socket.on("end", gone);
+    if (buf.length) setImmediate(parse);
+    return ws;
+}
+const ptJson = t => { try { const o = JSON.parse(t); return o && typeof o === "object" && !Array.isArray(o) ? o : null; } catch { return null; } };
+const ptStr = (v, max) => typeof v === "string" && v.length <= max;
+function ptNewCode() {
+    for (let tries = 0; tries < 50; tries++) {
+        let c = ""; for (const b of crypto.randomBytes(6)) c += PT_CODE_CHARS[b % PT_CODE_CHARS.length];
+        if (!ptHosts.has(c)) return c;
+    }
+    return null;
+}
+function ptHost(ws, ip) {
+    let code = null, idle;
+    const bump = () => { clearTimeout(idle); idle = setTimeout(() => ws.close(), 70000); };   // the game pings every 25 s
+    bump();
+    ws.onmessage = async text => {
+        bump();
+        const m = ptJson(text);
+        if (!m || typeof m.type !== "string") return ws.close();
+        if (m.type === "ping") return ws.send(JSON.stringify({ version: "0.6.3", type: "pong" }));
+        if (m.type === "createInvite") {
+            if (code && ptHosts.get(code)?.ws === ws) {   // already hosting: same invite again
+                return ws.send(JSON.stringify({ version: "0.6.3", type: "createInvite", inviteCode: code, key: ptHosts.get(code).key, timeoutMilliseconds: null, censoredNickname: null }));
+            }
+            let mine = 0, total = 0;
+            for (const h of ptHosts.values()) if (h.ws) { total++; if (h.ip === ip) mine++; }
+            if (total >= PT_MAX_HOSTS) { ws.send(JSON.stringify({ version: "0.6.3", type: "error", error: "TotalHostLimit" })); return ws.close(); }
+            if (mine >= PT_MAX_HOSTS_PER_IP) { ws.send(JSON.stringify({ version: "0.6.3", type: "error", error: "IpLimit" })); return ws.close(); }
+            // A host that lost its connection and comes back with its key keeps its code
+            const old = ptStr(m.key, 64) ? ptKeys.get(m.key) : null;
+            if (old && ptHosts.has(old) && !ptHosts.get(old).ws) code = old;
+            else code = ptNewCode();
+            if (!code) { ws.send(JSON.stringify({ version: "0.6.3", type: "error", error: "TotalHostLimit" })); return ws.close(); }
+            const key = old === code ? m.key : crypto.randomBytes(24).toString("hex");
+            const entry = ptHosts.get(code) || { sessions: new Map() };
+            clearTimeout(entry.expire);
+            Object.assign(entry, { ws, key, ip });
+            ptHosts.set(code, entry); ptKeys.set(key, code); ptStats.hosted++;
+            const nick = ptStr(m.nickname, 64) ? m.nickname.trim().slice(0, 32) || null : null;
+            return ws.send(JSON.stringify({ version: "0.6.3", type: "createInvite", inviteCode: code, key, timeoutMilliseconds: null, censoredNickname: nick }));
+        }
+        const h = code && ptHosts.get(code);
+        if (!h || h.ws !== ws || !ptStr(m.session, 64)) return;
+        const j = h.sessions.get(m.session);
+        if (!j) return;
+        if (m.type === "acceptJoin") {
+            if (!ptStr(m.answer, 60000)) return;
+            j.send(JSON.stringify({ version: "0.6.3", type: "acceptJoin", answer: m.answer, mods: [], isModsVanillaCompatible: true, clientId: Number.isSafeInteger(m.clientId) && m.clientId > 0 ? m.clientId : 0 }));
+            ptStats.joined++;
+        } else if (m.type === "declineJoin") {
+            j.send(JSON.stringify({ version: "0.6.3", type: "declineJoin", reason: ptStr(m.reason, 64) ? m.reason : "Unknown" }));
+            setTimeout(() => j.close(), 500);
+        } else if (m.type === "iceCandidate") {
+            j.send(JSON.stringify({ version: "0.6.3", type: "iceCandidate", candidate: m.candidate && typeof m.candidate === "object" ? m.candidate : null }));
+        }
+    };
+    ws.onclose = () => {
+        clearTimeout(idle);
+        const h = code && ptHosts.get(code);
+        if (!h || h.ws !== ws) return;
+        h.ws = null;
+        for (const j of h.sessions.values()) j.close();
+        h.sessions.clear();
+        // Keep the code for 10 minutes so the host can come back to the same invite
+        h.expire = setTimeout(() => { if (ptHosts.get(code) === h && !h.ws) { ptHosts.delete(code); ptKeys.delete(h.key); } }, 600000);
+    };
+}
+function ptJoin(ws) {
+    ptJoins++;
+    let host = null, session = null, done = false;
+    const life = setTimeout(() => ws.close(), 60000);   // only needed while connecting
+    let queue = Promise.resolve(), seen = 0;
+    // One at a time and in order: the join request has to reach the host before its connection details
+    ws.onmessage = text => { if (++seen > 200) return ws.close(); queue = queue.then(() => handle(text)).catch(() => ws.close()); };
+    const handle = async text => {
+        const m = ptJson(text);
+        if (!m) return ws.close();
+        if (!session) {
+            const code = ptStr(m.inviteCode, 16) ? m.inviteCode.trim().toUpperCase() : "";
+            host = ptHosts.get(code);
+            if (!host || !host.ws) { ws.send(JSON.stringify({ version: "0.6.3", type: "error", error: "ExpiredInvite" })); return setTimeout(() => ws.close(), 500); }
+            if (!ptStr(m.offer, 60000) || !ptStr(m.nickname, 64)) return ws.close();
+            const iceServers = await ptIceServers();
+            if (!ws.open || !host.ws) return ws.close();
+            session = crypto.randomBytes(12).toString("hex");
+            host.sessions.set(session, ws);
+            host.ws.send(JSON.stringify({
+                version: ptStr(m.version, 32) ? m.version : "0.6.3", type: "joinInvite", session, offer: m.offer,
+                mods: [], isModsVanillaCompatible: m.isModsVanillaCompatible !== false,
+                nickname: m.nickname.slice(0, 32), countryCode: ptStr(m.countryCode, 8) ? m.countryCode : null,
+                carStyle: ptStr(m.carStyle, 2000) ? m.carStyle : "", iceServers
+            }));
+            return;
+        }
+        if ("candidate" in m && host && host.ws && host.sessions.get(session) === ws)
+            host.ws.send(JSON.stringify({ version: "0.6.3", type: "iceCandidate", session, candidate: m.candidate && typeof m.candidate === "object" ? m.candidate : null }));
+    };
+    ws.onclose = () => {
+        if (done) return; done = true;
+        ptJoins--; clearTimeout(life);
+        if (host && session && host.sessions.get(session) === ws) {
+            host.sessions.delete(session);
+            if (host.ws) host.ws.send(JSON.stringify({ version: "0.6.3", type: "joinDisconnect", session }));
+        }
+    };
+}
+// Called from the server's WebSocket upgrade handler; true if it was a Poly Track address
+function polytrackUpgrade(req, socket, head) {
+    const m = /^\/polytrack\/multiplayer\/(host|join)\/?(\?.*)?$/.exec(req.url || "");
+    if (!m) return false;
+    if (m[1] === "join" && ptJoins >= PT_MAX_JOINS) { socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n"); return true; }
+    const ws = ptAccept(req, socket, head);
+    if (!ws) return true;
+    const ip = String(req.headers["cf-connecting-ip"] || gameClientIp(req));
+    if (m[1] === "host") ptHost(ws, ip); else ptJoin(ws);
+    return true;
+}
+
 // Is the game server up, and how many are playing (for status pages)
 app.get("/api/agar", (req, res) => {
     res.set("Cache-Control", "no-store");
@@ -2417,5 +2637,5 @@ const httpServer = app.listen(8080, "127.0.0.1", () => {
     setInterval(trimCompressed, 24 * 3600000); setInterval(mirrorAll, 6 * 3600000);
     if (db) { setTimeout(runSync, 20000); setInterval(runSync, SYNC_EVERY_MS); }
 });
-// WebSocket upgrades: only the multiplayer games use them (see gameUpgrade)
-httpServer.on("upgrade", (req, socket, head) => { if (!gameUpgrade(req, socket, head)) socket.destroy(); });
+// WebSocket upgrades: only the multiplayer games use them (see polytrackUpgrade, gameUpgrade)
+httpServer.on("upgrade", (req, socket, head) => { if (!polytrackUpgrade(req, socket, head) && !gameUpgrade(req, socket, head)) socket.destroy(); });
