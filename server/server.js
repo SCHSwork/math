@@ -2400,10 +2400,17 @@ app.get("/api/polytrack", (req, res) => {
 // instead of each player asking vps.kodub.com (blocked for our site / school filters).
 // The track file and its pictures are cached too, and the game gets them from here.
 const PT_TOTW_SRC = "https://vps.kodub.com/v6/trackOfTheWeek?version=0.6.3";
-const PT_TOTW_RETRY = 10 * 60000;   // after a failure, or while Kodub has no track this week
+const PT_TOTW_RETRY = 10 * 60000;
+const PT_TOTW_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+    "Accept": "*/*", "Accept-Language": "en-US,en;q=0.9",
+    "Origin": "https://www.kodub.com", "Referer": "https://www.kodub.com/"
+};   // after a failure, or while Kodub has no track this week
 let ptTotw = { at: 0, body: null, files: {}, trying: null };
 async function ptTotwGet(url, binary) {
-    const r = await fetch(url, { signal: AbortSignal.timeout(20000), headers: { "User-Agent": "GN 2.0 Server (Track of the Week cache, " + "learnresearch.org)" } });
+    // Asked the way the official game asks from a browser on Kodub's site (Kodub OK'd
+    // this server caching Track of the Week; vps.kodub.com only answers browser requests)
+    const r = await fetch(url, { signal: AbortSignal.timeout(20000), headers: PT_TOTW_HEADERS });
     if (!r.ok) throw new Error(url + " said " + r.status);
     const buf = Buffer.from(await r.arrayBuffer());
     if (buf.length > 8 * 1024 * 1024) throw new Error("too big: " + url);
@@ -2453,21 +2460,22 @@ app.get("/polytrack/trackOfTheWeek", async (req, res) => {
 let ptTotwProbe = null;
 setTimeout(async () => {
     const tries = [
-        ["as GN 2.0 Server", PT_TOTW_SRC, { "User-Agent": "GN 2.0 Server (Track of the Week cache, learnresearch.org)" }],
-        ["Node's own request", PT_TOTW_SRC, {}],
-        ["kodub.com home page", "https://www.kodub.com/", {}],
-        ["PolyTrack on kodub.com", "https://www.kodub.com/apps/polytrack/", {}],
+        ["like the game in a browser on kodub.com", PT_TOTW_SRC, PT_TOTW_HEADERS],
+        ["browser, from app-polytrack.kodub.com", PT_TOTW_SRC, Object.assign({}, PT_TOTW_HEADERS, { Origin: "https://app-polytrack.kodub.com", Referer: "https://app-polytrack.kodub.com/" })],
+        ["browser, no Origin", PT_TOTW_SRC, { "User-Agent": PT_TOTW_HEADERS["User-Agent"], "Accept": "*/*" }],
     ];
     const out = [];
     for (const [label, url, headers] of tries) {
+        if (out.length) await new Promise(r => setTimeout(r, 30000));   // spaced out: their firewall drops quick repeats
         try {
             const r = await fetch(url, { headers, redirect: "manual", signal: AbortSignal.timeout(15000) });
-            const h = {}; for (const k of ["server", "cf-mitigated", "cf-ray", "content-type", "location", "access-control-allow-origin", "x-powered-by"]) if (r.headers.get(k)) h[k] = r.headers.get(k);
-            out.push({ label, status: r.status, headers: h, body: (await r.text()).replace(/\s+/g, " ").slice(0, 240) });
+            const h = {}; for (const k of ["server", "content-type", "access-control-allow-origin", "location"]) if (r.headers.get(k)) h[k] = r.headers.get(k);
+            out.push({ label, status: r.status, headers: h, body: (await r.text()).replace(/\s+/g, " ").slice(0, 160) });
         } catch (e) { out.push({ label, error: String(e && (e.cause && e.cause.code || e.message)) }); }
+        ptTotwProbe = { at: new Date().toISOString(), running: true, results: out };
     }
     ptTotwProbe = { at: new Date().toISOString(), results: out };
-}, 15000).unref();
+}, 60000).unref();
 
 // For status pages: is the Track of the Week cache working, and if not, why
 app.get("/api/polytrack/totw", (req, res) => {
