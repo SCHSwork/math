@@ -2395,11 +2395,12 @@ app.get("/api/polytrack", (req, res) => {
 
 // Poly Track Track of the Week, cached for GN 2.0 players (Kodub said yes, Dec 11 2026:
 // "Fetching and caching the Track of the Week data on your server every 10 minutes is
-// … completely fine"). One request to Kodub every 10 minutes, shared by every player,
+// … completely fine"). Only asks Kodub when it's needed: when a player opens Track of
+// the Week and the cached week has ended (or there's none yet), shared by every player,
 // instead of each player asking vps.kodub.com (blocked for our site / school filters).
 // The track file and its pictures are cached too, and the game gets them from here.
 const PT_TOTW_SRC = "https://vps.kodub.com/v6/trackOfTheWeek?version=0.6.3";
-const PT_TOTW_EVERY = 10 * 60000;
+const PT_TOTW_RETRY = 10 * 60000;   // after a failure, or while Kodub has no track this week
 let ptTotw = { at: 0, body: null, files: {}, trying: null };
 async function ptTotwGet(url, binary) {
     const r = await fetch(url, { signal: AbortSignal.timeout(20000), headers: { "User-Agent": "GN 2.0 Server (Track of the Week cache, " + "learnresearch.org)" } });
@@ -2429,9 +2430,12 @@ async function ptTotwRefresh() {
     ptTotw = { at: Date.now(), body: j, serverAt: new Date(j.serverTime).getTime(), files, trying: null };
 }
 async function ptTotwFresh() {
-    const ended = ptTotw.body && ptTotw.body.current && Date.parse(ptTotw.body.current.endTime) < Date.now();
-    if (ptTotw.body && Date.now() - ptTotw.at < PT_TOTW_EVERY && !ended) return;
-    if (ptTotw.body && ptTotw.failedAt && Date.now() - ptTotw.failedAt < 60000) return;   // Kodub unreachable: don't retry for every player
+    const c = ptTotw.body && ptTotw.body.current;
+    // This week's track stays the same until its end time: nothing to ask until then
+    if (c && Date.parse(c.endTime) > Date.now()) return;
+    // Week over (or none this week) but Kodub hasn't put up the next one: at most every 10 minutes
+    if (ptTotw.body && Date.now() - ptTotw.at < PT_TOTW_RETRY) return;
+    if (ptTotw.failedAt && Date.now() - ptTotw.failedAt < PT_TOTW_RETRY) return;   // Kodub said no or is down: don't ask again for every player
     if (!ptTotw.trying) ptTotw.trying = ptTotwRefresh().then(() => { ptTotw.lastError = null; }).catch(e => { log("Track of the Week:", e.message); ptTotw.trying = null; ptTotw.failedAt = Date.now(); ptTotw.lastError = String(e && (e.cause && e.cause.code || e.message) || e).slice(0, 300); });
     await ptTotw.trying;
 }
