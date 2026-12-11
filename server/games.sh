@@ -260,8 +260,9 @@ async function session(browser) {
         try { localStorage.setItem("polytrack_v5_prod_user_slot", "0"); localStorage.setItem("polytrack_v5_prod_user_0", p); } catch {}
     }, PROFILE);
     const page = await ctx.newPage();
-    let errors = 0;
-    page.on("pageerror", e => { errors++; if (errors < 20) log("page error:", String(e).slice(0, 200)); });
+    let errors = 0, lastErr = "";
+    page.on("pageerror", e => { errors++; lastErr = String(e).slice(0, 200); if (errors < 20) log("page error:", lastErr); });
+    page.on("console", m => { if (m.type() === "error") lastErr = m.text().slice(0, 200); });
     try {
         await page.goto(GAME_URL, { waitUntil: "load", timeout: 120000 });
         // Get to the main menu (the first visit can open the tutorial / a track list)
@@ -277,7 +278,12 @@ async function session(browser) {
             else if (bs.includes("Play")) { steady = 0; if (i > 20) await page.reload({ waitUntil: "load" }); }   // menu without the button: the server hasn't said "verifier" yet
             else { steady = 0; await page.keyboard.press("Escape").catch(() => {}); }
         }
-        if (!found) throw new Error("the Verifier button never appeared (is this token in polytrack-verifiers.json?)");
+        if (!found) {
+            const text = await page.evaluate(() => document.body.innerText).catch(() => "");
+            const bs = await buttons(page).catch(() => []);
+            const gl = await page.evaluate(() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } }).catch(() => null);
+            throw new Error("the Verifier button never appeared. WebGL: " + gl + ". Buttons: " + bs.join(", ").slice(0, 200) + ". Page: " + text.replace(/\s+/g, " ").slice(0, 300) + (lastErr ? ". Last page error: " + lastErr : ""));
+        }
         await press(page, "Verifier");
         await sleep(5000);
         if (!/being verified/i.test(await page.evaluate(() => document.body.innerText).catch(() => ""))) throw new Error("the Verifier screen didn't open");
