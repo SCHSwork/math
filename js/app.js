@@ -1011,15 +1011,6 @@ function createZoneCard(file) {
 
     const button = document.createElement("button");
     button.textContent = file.name;
-    // Multiplayer games (Multiplayer tab): a small players icon before the name
-    if (typeof isMultiplayerZone === "function" && isMultiplayerZone(file)) {
-        const mp = document.createElement("span");
-        mp.className = "card-mp";
-        mp.title = "Multiplayer: play online with friends";
-        mp.setAttribute("aria-label", "Multiplayer");
-        mp.innerHTML = typeof gnIcon === "function" ? gnIcon("players") : "";
-        button.prepend(mp);
-    }
     button.onclick = (event) => {
         event.stopPropagation();
         openZone(file);
@@ -1080,6 +1071,15 @@ function createZoneCard(file) {
         lb.textContent = liveBadgeText(liveN);
         lb.title = `${liveN} ${liveN === 1 ? "person is" : "people are"} playing this right now`;
         badges.prepend(lb);
+    }
+    // Multiplayer games (Multiplayer tab): a small green players icon at the top
+    if (typeof isMultiplayerZone === "function" && isMultiplayerZone(file)) {
+        const mp = document.createElement("div");
+        mp.className = "card-mp";
+        mp.title = "Multiplayer: play online with friends";
+        mp.setAttribute("aria-label", "Multiplayer");
+        mp.innerHTML = typeof gnIcon === "function" ? gnIcon("players") : "";
+        badges.prepend(mp);
     }
     if (badges.childElementCount) zoneItem.appendChild(badges);
 

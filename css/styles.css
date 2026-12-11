@@ -852,9 +852,19 @@ summary.section-title:focus-visible { outline: 2px solid var(--primary); outline
     #gameLoadBar .glb-cover { width: 36px; height: 36px; }
 }
 
-/* Multiplayer games: small players icon before the name on the card */
-.zone-item .card-mp { display: inline-flex; vertical-align: -0.12em; margin-right: 0.3em; opacity: 0.7; color: currentColor; }
-.zone-item .card-mp svg { width: 0.95em; height: 0.95em; }
+/* Multiplayer games: small green players icon at the top right of the card */
+.card-mp {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: #16a34a; color: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    pointer-events: auto;
+}
+.card-mp svg { width: 15px; height: 15px; }
+.shelf-small .card-badges:has(.card-mp) { display: flex; }
+.shelf-small .card-badges:has(.card-mp) > :not(.card-mp, .card-live) { display: none; }
+.shelf-small .card-mp { width: 22px; height: 22px; }
+.shelf-small .card-mp svg { width: 13px; height: 13px; }
 
 /* Favorite star, broken flag and stats line on game cards */
 .zone-item button.card-fav,
