@@ -1,0 +1,43 @@
+# Publishes the site to GitHub Pages. GitHub's built-in "deploy from branch" gives up
+# after 10 minutes, and with the multiplayer games' files (play/suroi, play/swordbattle,
+# play/survev) the site is ~300 MB, so on a slow day its deploys timed out over and over
+# (Dec 11 2026). This one waits up to 30 minutes.
+# Needs Settings > Pages > Build and deployment > Source: "GitHub Actions".
+# Runs after every push, and after the bots' own commits (stamped versions, signed
+# server files), since a commit made by a workflow doesn't start other workflows.
+name: Publish site
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Stamp asset versions", "Sign server files"]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+# Only the newest version matters: a newer push cancels a publish still waiting
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      # The site is plain files: no Jekyll step (the old branch deploy ran Jekyll on it)
+      - run: touch .nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        with:
+          timeout: 1800000
