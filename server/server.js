@@ -2393,6 +2393,65 @@ app.get("/api/polytrack", (req, res) => {
     res.json({ online: true, lobbies, joining, totals: ptStats });
 });
 
+// Poly Track Track of the Week, cached for GN 2.0 players (Kodub said yes, Dec 11 2026:
+// "Fetching and caching the Track of the Week data on your server every 10 minutes is
+// … completely fine"). One request to Kodub every 10 minutes, shared by every player,
+// instead of each player asking vps.kodub.com (blocked for our site / school filters).
+// The track file and its pictures are cached too, and the game gets them from here.
+const PT_TOTW_SRC = "https://vps.kodub.com/v6/trackOfTheWeek?version=0.6.3";
+const PT_TOTW_EVERY = 10 * 60000;
+let ptTotw = { at: 0, body: null, files: {}, trying: null };
+async function ptTotwGet(url, binary) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(20000), headers: { "User-Agent": "GN 2.0 Server (Track of the Week cache, " + "learnresearch.org)" } });
+    if (!r.ok) throw new Error(url + " said " + r.status);
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length > 8 * 1024 * 1024) throw new Error("too big: " + url);
+    return { buf, type: binary ? (r.headers.get("content-type") || "application/octet-stream") : "text/plain; charset=utf-8" };
+}
+async function ptTotwRefresh() {
+    const j = JSON.parse((await ptTotwGet(PT_TOTW_SRC, false)).buf.toString("utf8"));
+    if (!j || typeof j !== "object" || typeof j.serverTime !== "string") throw new Error("unexpected reply");
+    const files = {};
+    const c = j.current;
+    if (c && typeof c === "object" && typeof c.trackId === "string") {
+        const id = c.trackId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80) || "track";
+        const abs = u => new URL(u, PT_TOTW_SRC).href;
+        const withVersion = u => u + (u.includes("?") ? "&" : "?") + "version=0.6.3";
+        const mine = kind => `https://data.learnresearch.org/polytrack/totw/${id}/${kind}`;
+        const same = ptTotw.body && ptTotw.body.current && ptTotw.body.current.trackId === c.trackId;
+        for (const [field, kind, bin] of [["trackUrl", "track", false], ["thumbnailUrl", "thumbnail", true], ["coverUrl", "cover", true]]) {
+            if (typeof c[field] !== "string") continue;
+            // the same week's files don't change: keep the copies already here
+            files[kind] = same && ptTotw.files[kind] ? ptTotw.files[kind] : await ptTotwGet(withVersion(abs(c[field])), bin);
+            c[field] = mine(kind);
+        }
+    }
+    ptTotw = { at: Date.now(), body: j, serverAt: new Date(j.serverTime).getTime(), files, trying: null };
+}
+async function ptTotwFresh() {
+    const ended = ptTotw.body && ptTotw.body.current && Date.parse(ptTotw.body.current.endTime) < Date.now();
+    if (ptTotw.body && Date.now() - ptTotw.at < PT_TOTW_EVERY && !ended) return;
+    if (ptTotw.body && ptTotw.failedAt && Date.now() - ptTotw.failedAt < 60000) return;   // Kodub unreachable: don't retry for every player
+    if (!ptTotw.trying) ptTotw.trying = ptTotwRefresh().catch(e => { log("Track of the Week:", e.message); ptTotw.trying = null; ptTotw.failedAt = Date.now(); });
+    await ptTotw.trying;
+}
+app.get("/polytrack/trackOfTheWeek", async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "*"); res.set("Cache-Control", "no-store");
+    await ptTotwFresh();
+    if (!ptTotw.body) return res.status(502).json({ error: "Track of the Week isn't available right now" });
+    // Kodub's clock moved on since the cached copy: the game works out the time left from it
+    const out = Object.assign({}, ptTotw.body, { serverTime: new Date(ptTotw.serverAt + (Date.now() - ptTotw.at)).toISOString() });
+    res.json(out);
+});
+app.get("/polytrack/totw/:id/:kind", async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "*");
+    await ptTotwFresh();
+    const c = ptTotw.body && ptTotw.body.current, f = ptTotw.files[req.params.kind];
+    if (!c || !f || String(c.trackId).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80) !== req.params.id) return res.status(404).send("Not this week's track");
+    res.set("Cache-Control", "public, max-age=600");
+    res.type(f.type).send(f.buf);
+});
+
 // A small WebSocket (RFC 6455) for these text-only messages, so no new package is needed
 function ptAccept(req, socket, head) {
     const key = req.headers["sec-websocket-key"];
