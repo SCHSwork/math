@@ -1011,6 +1011,15 @@ function createZoneCard(file) {
 
     const button = document.createElement("button");
     button.textContent = file.name;
+    // Multiplayer games (Multiplayer tab): a small players icon before the name
+    if (typeof isMultiplayerZone === "function" && isMultiplayerZone(file)) {
+        const mp = document.createElement("span");
+        mp.className = "card-mp";
+        mp.title = "Multiplayer: play online with friends";
+        mp.setAttribute("aria-label", "Multiplayer");
+        mp.innerHTML = typeof gnIcon === "function" ? gnIcon("players") : "";
+        button.prepend(mp);
+    }
     button.onclick = (event) => {
         event.stopPropagation();
         openZone(file);

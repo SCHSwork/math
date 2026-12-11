@@ -852,6 +852,10 @@ summary.section-title:focus-visible { outline: 2px solid var(--primary); outline
     #gameLoadBar .glb-cover { width: 36px; height: 36px; }
 }
 
+/* Multiplayer games: small players icon before the name on the card */
+.zone-item .card-mp { display: inline-flex; vertical-align: -0.12em; margin-right: 0.3em; opacity: 0.7; color: currentColor; }
+.zone-item .card-mp svg { width: 0.95em; height: 0.95em; }
+
 /* Favorite star, broken flag and stats line on game cards */
 .zone-item button.card-fav,
 .zone-item:hover button.card-fav {
