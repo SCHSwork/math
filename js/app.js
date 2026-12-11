@@ -137,6 +137,7 @@ const mirrorDownAt = (() => {
     } catch { return {}; }
 })();
 const mirrorDown = new Set(Object.keys(mirrorDownAt));
+window.mirrorDown = mirrorDown;   // game pages read it (partGuardHook: where to get files too big for jsDelivr)
 const mirrorOkAt = {};   // sources that answered during this visit
 function markMirror(name, ok) {
     if (!name) return;
@@ -500,6 +501,15 @@ function refusedRepoHook(MAP, SRC, T, MOVED) {
 async function adaptGameToMirrors(html) {
     if (typeof html !== "string") return html;
     html = await avoidRefusedRepos(html);
+    html = fixUnityStreamingAssets(html);
+    // A game whose files come from githack, when this visit hasn't found out yet whether
+    // githack works: check first (one tiny file, at most 4 s), so where a school blocks
+    // githack the game's links go to another source before it starts, not after it failed
+    // (Smash Karts, AdVenture Capitalist: every file is relative to a githack <base>).
+    if (/https?:\/\/raw(?:cdn)?\.githack\.com\//i.test(html) && !mirrorOkAt.githack && !mirrorDown.has("githack")) {
+        const ok = await Promise.race([probeMirrorOnce("githack"), new Promise(r => setTimeout(() => r(null), 4000))]);
+        if (ok === null && !mirrorOkAt.githack) markMirror("githack", false);   // no answer in time: treat as blocked for now
+    }
     html = addScriptFallbacks(html);
     {
         const t = mirrorDown.has("github") && !mirrorDown.has("githack") ? "githack" : "github";
@@ -520,6 +530,18 @@ async function adaptGameToMirrors(html) {
     if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, m => m + hook);
     if (/<!doctype[^>]*>/i.test(html)) return html.replace(/<!doctype[^>]*>/i, m => m + hook);
     return hook + html;
+}
+// Unity works out its StreamingAssets folder from the page's own address
+// (new URL(config.streamingAssetsUrl, document.URL)), not from its <base>. Inside
+// GN 2.0's player the page's address is the site's, so a relative "StreamingAssets"
+// pointed at learnresearch.org/StreamingAssets/... (404): Fork n Sausage's levels
+// never loaded. Made absolute from the page's <base>, where the game's files are.
+function fixUnityStreamingAssets(html) {
+    const baseHref = (html.match(/<base\b[^>]*\bhref\s*=\s*["']?([^"'\s>]+)/i) || [])[1];
+    if (!baseHref || !/^https?:\/\//i.test(baseHref)) return html;
+    return html.replace(/(\bstreamingAssetsUrl\s*[:=]\s*)(["'`])((?![a-z][\w+.-]*:|\/\/)[^"'`$]*)\2/gi, (all, pre, q, val) => {
+        try { return pre + q + new URL(val || ".", baseHref).href + q; } catch (e) { return all; }
+    });
 }
 // Runs inside the game page: moves the links the game asks for while it runs,
 // and if a source still fails, tries the others and tells the site.
@@ -1444,9 +1466,13 @@ function partGuardHook(SIZES, BIG) {
         for (var i = 0; i < refs.length && !hit; i++) { var l = BIG[w.repo + "@" + refs[i]]; if (l && l.indexOf(w.path) >= 0) hit = true; }
         if (!hit) return null;
         var ref = ALIASES.indexOf(w.ref) >= 0 ? "HEAD" : w.ref, path = w.path.split("/").map(encodeURIComponent).join("/");
-        var githubDown = false; try { githubDown = !!(window.parent.mirrorDown && window.parent.mirrorDown.has("github")); } catch (e) {}
-        return forScript || githubDown ? "https://rawcdn.githack.com/" + w.repo + "/" + ref + "/" + path
-                                       : "https://raw.githubusercontent.com/" + w.repo + "/" + ref + "/" + path;
+        var down = function (n) { try { return !!(window.parent.mirrorDown && window.parent.mirrorDown.has(n)); } catch (e) { return false; } };
+        var githack = "https://rawcdn.githack.com/" + w.repo + "/" + ref + "/" + path;
+        // The GN 2.0 Server copies big files from GitHub too (with the right type for scripts):
+        // for schools that block githack (AdVenture Capitalist's 32 MB webgl.js)
+        var home = "https://data.learnresearch.org/gh/" + w.repo + "@" + (ref === "HEAD" ? "latest" : ref) + "/" + path;
+        if (forScript) return down("githack") ? home : githack;
+        return !down("github") ? "https://raw.githubusercontent.com/" + w.repo + "/" + ref + "/" + path : !down("githack") ? githack : home;
     }
     try {
         var xo = XMLHttpRequest.prototype.open;
@@ -1690,6 +1716,24 @@ function bigBlobHook() {
 // and that box often ends up hidden, so the game just stays black (Angry
 // Birds). Most of these run fine on phones, so the check is skipped; a phone
 // without WebGL still gets Unity's own error.
+// Runs inside Unity game pages. Unity finds its StreamingAssets folder from the page's
+// address, not its <base>, and inside GN 2.0's player that address is the site's. A
+// loader that sets it at runtime (Smash Karts: config.streamingAssetsUrl = "StreamingAssets")
+// got the site's folder (404, "Unable to find any catalog locations"). Such an assignment
+// is made absolute from <base>, where the game's files are. (Written straight into the
+// page instead, it's fixed before the page loads: fixUnityStreamingAssets.)
+function unityStreamingAssetsHook() {
+    try {
+        Object.defineProperty(Object.prototype, "streamingAssetsUrl", {
+            configurable: true, enumerable: false,
+            get: function () { return undefined; },
+            set: function (v) {
+                if (typeof v === "string" && !/^([a-z][\w+.-]*:|\/\/)/i.test(v)) { try { v = new URL(v || ".", document.baseURI).href; } catch (e) {} }
+                Object.defineProperty(this, "streamingAssetsUrl", { value: v, writable: true, enumerable: true, configurable: true });
+            }
+        });
+    } catch (e) {}
+}
 function unityMobileHook() {
     var skip = function (L) {
         try {
@@ -2417,6 +2461,7 @@ function cleanGameHtml(html) {
         `<script>(${gameAudioUnlockHook.toString()})();<\/script>` +
         (Object.keys(pagePins).length ? `<script>(${pinLinksHook.toString()})(${JSON.stringify(pagePins)});<\/script>` : "") +
         (/UnityLoader/.test(html) ? `<script>(${unityMobileHook.toString()})();<\/script>` : "") +
+        (/unity/i.test(html) && /<base\b/i.test(html) ? `<script>(${unityStreamingAssetsHook.toString()})();<\/script>` : "") +
         (/new Blob\(/.test(html) && /\.part/i.test(html) ? `<script>(${bigBlobHook.toString()})();<\/script>` : "") +
         // Last, so it wraps the loading bar's fetch hook and sees what the game sees
         ((g => g ? `<script>(${partGuardHook.toString()})(${JSON.stringify(g.sizes).replace(/</g, "\\u003c")}, ${JSON.stringify(g.big).replace(/</g, "\\u003c")});<\/script>` : "")(partSizesForPage(html)));
