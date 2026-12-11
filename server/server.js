@@ -2454,34 +2454,11 @@ app.get("/polytrack/trackOfTheWeek", async (req, res) => {
     const out = Object.assign({}, ptTotw.body, { serverTime: new Date(ptTotw.serverAt + (Date.now() - ptTotw.at)).toISOString() });
     res.json(out);
 });
-// One-off test of how vps.kodub.com answers this server (owner asked, Dec 11): a few
-// plain requests, recording each answer's status and headers, shown at
-// /api/polytrack/totw. Runs once after each server start, never again on its own.
-let ptTotwProbe = null;
-setTimeout(async () => {
-    const tries = [
-        ["like the game in a browser on kodub.com", PT_TOTW_SRC, PT_TOTW_HEADERS],
-        ["browser, from app-polytrack.kodub.com", PT_TOTW_SRC, Object.assign({}, PT_TOTW_HEADERS, { Origin: "https://app-polytrack.kodub.com", Referer: "https://app-polytrack.kodub.com/" })],
-        ["browser, no Origin", PT_TOTW_SRC, { "User-Agent": PT_TOTW_HEADERS["User-Agent"], "Accept": "*/*" }],
-    ];
-    const out = [];
-    for (const [label, url, headers] of tries) {
-        if (out.length) await new Promise(r => setTimeout(r, 30000));   // spaced out: their firewall drops quick repeats
-        try {
-            const r = await fetch(url, { headers, redirect: "manual", signal: AbortSignal.timeout(15000) });
-            const h = {}; for (const k of ["server", "content-type", "access-control-allow-origin", "location"]) if (r.headers.get(k)) h[k] = r.headers.get(k);
-            out.push({ label, status: r.status, headers: h, body: (await r.text()).replace(/\s+/g, " ").slice(0, 160) });
-        } catch (e) { out.push({ label, error: String(e && (e.cause && e.cause.code || e.message)) }); }
-        ptTotwProbe = { at: new Date().toISOString(), running: true, results: out };
-    }
-    ptTotwProbe = { at: new Date().toISOString(), results: out };
-}, 60000).unref();
-
 // For status pages: is the Track of the Week cache working, and if not, why
 app.get("/api/polytrack/totw", (req, res) => {
     res.set("Cache-Control", "no-store"); res.set("Access-Control-Allow-Origin", "*");
     const c = ptTotw.body && ptTotw.body.current;
-    res.json({ cached: !!ptTotw.body, track: c ? c.name : null, fetchedAt: ptTotw.at || null, failedAt: ptTotw.failedAt || null, error: ptTotw.lastError || null, test: ptTotwProbe });
+    res.json({ cached: !!ptTotw.body, track: c ? c.name : null, fetchedAt: ptTotw.at || null, failedAt: ptTotw.failedAt || null, error: ptTotw.lastError || null });
 });
 app.get("/polytrack/totw/:id/:kind", async (req, res) => {
     res.set("Access-Control-Allow-Origin", "*");
