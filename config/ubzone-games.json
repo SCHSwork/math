@@ -980,13 +980,12 @@
   {
    "id": 300099,
    "name": "Survev",
-   "play": "play/survev/",
+   "gh": "SCHSwork/GN-originals@7cff7777745d5d69a3e720d58251eb29ebe72865/games/survev/index.html",
    "cover": "SCHSwork/math@ef524efbfff243ec5910cad430b4e05194abe64e/play/survev/cover.jpg",
    "sources": [
-    "SCHSwork/math@ef524efbfff243ec5910cad430b4e05194abe64e/play/survev",
+    "SCHSwork/GN-originals@7cff7777745d5d69a3e720d58251eb29ebe72865/games/survev",
     "survev/survev@20894f4a9aa63afbe759a821c1d51d7ec52d3445"
    ],
-   "inPlayer": true,
    "noSaves": true,
    "multiplayer": true,
    "by": "Survev"
@@ -994,13 +993,12 @@
   {
    "id": 300100,
    "name": "Suroi",
-   "play": "play/suroi/",
+   "gh": "SCHSwork/GN-originals@7cff7777745d5d69a3e720d58251eb29ebe72865/games/suroi/index.html",
    "cover": "SCHSwork/math@ef524efbfff243ec5910cad430b4e05194abe64e/play/suroi/cover.jpg",
    "sources": [
-    "SCHSwork/math@ef524efbfff243ec5910cad430b4e05194abe64e/play/suroi",
+    "SCHSwork/GN-originals@7cff7777745d5d69a3e720d58251eb29ebe72865/games/suroi",
     "HasangerGames/suroi@bdea05766a31a6a8a14665125c8c116626784d52"
    ],
-   "inPlayer": true,
    "noSaves": true,
    "multiplayer": true,
    "by": "HasangerGames"
@@ -1008,13 +1006,12 @@
   {
    "id": 300101,
    "name": "Swordbattle.io",
-   "play": "play/swordbattle/",
+   "gh": "SCHSwork/GN-originals@7cff7777745d5d69a3e720d58251eb29ebe72865/games/swordbattle/index.html",
    "cover": "SCHSwork/math@ef524efbfff243ec5910cad430b4e05194abe64e/play/swordbattle/cover.jpg",
    "sources": [
-    "SCHSwork/math@ef524efbfff243ec5910cad430b4e05194abe64e/play/swordbattle",
+    "SCHSwork/GN-originals@7cff7777745d5d69a3e720d58251eb29ebe72865/games/swordbattle",
     "codergautam/swordbattle.io@66c85009f648271f2437703d39a6d26dafcf8f8b"
    ],
-   "inPlayer": true,
    "noSaves": true,
    "multiplayer": true,
    "by": "codergautam"

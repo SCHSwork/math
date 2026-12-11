@@ -2,6 +2,13 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 11, 2026 — Multiplayer games' files moved to GN Originals
+
+### Changed
+- **Suroi, Swordbattle.io and Survev load from GN Originals** (`SCHSwork/GN-originals`, `games/suroi`, `games/swordbattle`, `games/survev`, pinned to a commit) instead of the site's own `play/` folder, the same way PolyTrack and the other GN Originals games load. Together they were about 283 MB of the site, so every small change re-uploaded them and GitHub Pages deploys were timing out. They keep their ids, so favorites and play counts carry over, and they still play on the GN 2.0 Server.
+- Checked-collection lists (`config/ubzone-games.json` and the others) can give a game as `"gh": "owner/repo@commit/path.html"`, a page in another checked repo.
+- **Site deploys** run from `.github/workflows/pages.yml`, which waits up to 30 minutes instead of GitHub's built-in 10.
+
 ## December 9, 2026 — GN Light gets the live link
 
 ### Added

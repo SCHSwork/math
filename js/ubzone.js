@@ -195,7 +195,9 @@ function toUbzoneZone(g, c, repo, ref) {
         // link: a Scratch project; play: a page of GN 2.0's own (play/<name>/) for games
         // that need a full tab. Both open in a new tab, except a play page marked
         // inPlayer (it works in the normal player, like GN Craft).
-        url: g.path ? ghUrl(g.path) : g.play ? new URL(g.play, location.href).href : g.link,
+        // gh: a page in another checked repo, "owner/repo@commit/path" (the big multiplayer
+        // games' files live in GN Originals, so they aren't part of every site deploy)
+        url: g.gh ? "gh:" + g.gh : g.path ? ghUrl(g.path) : g.play ? new URL(g.play, location.href).href : g.link,
         // A cover is a path in the collection's repo, or "owner/repo@commit/path" in another checked repo
         cover: !g.cover ? "" : /@[0-9a-f]{40}\//.test(g.cover) ? "gh:" + g.cover : ghUrl(g.cover),
         special: [c.key === "ubzone" ? UBZONE_TAG : c.key, ...(g.link ? ["scratch"] : [])],
@@ -235,6 +237,7 @@ async function loadMirrorCollection(c) {
     const safePath = p => typeof p === "string" && /^[\w./-]+$/.test(p) && !p.includes("..");
     const safeLink = l => typeof l === "string" && /^https:\/\/scratch\.mit\.edu\/projects\/\d+\/fullscreen\/?$/.test(l);
     const safePlay = p => typeof p === "string" && /^play\/[\w-]+\/$/.test(p);
+    const safeGh = p => typeof p === "string" && /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}\/[\w./-]+\.html$/.test(p) && !p.includes("..");
     // "roots": { "/site/path" or "/site/folder/": "owner/repo@commit/path" }; "drop": ["/site/path", …]
     st.roots = Object.entries(data.roots || {}).filter(([from, to]) => /^\/[\w.\/-]+$/.test(from) && !from.includes("..")
         && typeof to === "string" && /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}\/[\w.\/-]*$/.test(to) && from.endsWith("/") === to.endsWith("/"));
@@ -245,7 +248,7 @@ async function loadMirrorCollection(c) {
     }
     const inRange = g => { const n = Number(g.id); return n >= c.base && n < c.base + 100000; };
     const out = data.games
-        .filter(g => g && inRange(g) && g.name && (safePath(g.path) || safeLink(g.link) || safePlay(g.play))
+        .filter(g => g && inRange(g) && g.name && (safePath(g.path) || safeLink(g.link) || safePlay(g.play) || safeGh(g.gh))
             && (!g.cover || safePath(g.cover) || /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}\/[\w./-]+$/.test(g.cover)))
         .map(g => toUbzoneZone(g, c, data.repo, data.ref));
     st.count = out.length;

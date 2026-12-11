@@ -1,7 +1,8 @@
 # Publishes the site to GitHub Pages. GitHub's built-in "deploy from branch" gives up
-# after 10 minutes, and with the multiplayer games' files (play/suroi, play/swordbattle,
-# play/survev) the site is ~300 MB, so on a slow day its deploys timed out over and over
-# (Dec 11 2026). This one waits up to 30 minutes.
+# after 10 minutes; when the multiplayer games' files (Suroi, Swordbattle.io, Survev)
+# were in play/, the site was ~300 MB and its deploys timed out over and over on a slow
+# day (Dec 11 2026). Those files now live in GN Originals (games/<name>), and this
+# waits up to 30 minutes anyway.
 # Needs Settings > Pages > Build and deployment > Source: "GitHub Actions".
 # Runs after every push, and after the bots' own commits (stamped versions, signed
 # server files), since a commit made by a workflow doesn't start other workflows.
