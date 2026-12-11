@@ -35,7 +35,7 @@
   },
   "motd": {
     "text": "Make an account to save your game progress!",
-    "enabled": true
+    "enabled": false
   },
   "footerLinks": [],
   "visitorDefaults": {
@@ -87,5 +87,5 @@
     "pass": null
   },
   "ownerUid": "AKOZ92Fya7dXqNDcSFl8T6nLHwn2",
-  "updatedAt": "2026-12-07T21:39:27.523Z"
+  "updatedAt": "2026-12-11T08:27:28.593Z"
 }
