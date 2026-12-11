@@ -2432,7 +2432,7 @@ async function ptTotwFresh() {
     const ended = ptTotw.body && ptTotw.body.current && Date.parse(ptTotw.body.current.endTime) < Date.now();
     if (ptTotw.body && Date.now() - ptTotw.at < PT_TOTW_EVERY && !ended) return;
     if (ptTotw.body && ptTotw.failedAt && Date.now() - ptTotw.failedAt < 60000) return;   // Kodub unreachable: don't retry for every player
-    if (!ptTotw.trying) ptTotw.trying = ptTotwRefresh().catch(e => { log("Track of the Week:", e.message); ptTotw.trying = null; ptTotw.failedAt = Date.now(); });
+    if (!ptTotw.trying) ptTotw.trying = ptTotwRefresh().then(() => { ptTotw.lastError = null; }).catch(e => { log("Track of the Week:", e.message); ptTotw.trying = null; ptTotw.failedAt = Date.now(); ptTotw.lastError = String(e && (e.cause && e.cause.code || e.message) || e).slice(0, 300); });
     await ptTotw.trying;
 }
 app.get("/polytrack/trackOfTheWeek", async (req, res) => {
@@ -2442,6 +2442,12 @@ app.get("/polytrack/trackOfTheWeek", async (req, res) => {
     // Kodub's clock moved on since the cached copy: the game works out the time left from it
     const out = Object.assign({}, ptTotw.body, { serverTime: new Date(ptTotw.serverAt + (Date.now() - ptTotw.at)).toISOString() });
     res.json(out);
+});
+// For status pages: is the Track of the Week cache working, and if not, why
+app.get("/api/polytrack/totw", (req, res) => {
+    res.set("Cache-Control", "no-store"); res.set("Access-Control-Allow-Origin", "*");
+    const c = ptTotw.body && ptTotw.body.current;
+    res.json({ cached: !!ptTotw.body, track: c ? c.name : null, fetchedAt: ptTotw.at || null, failedAt: ptTotw.failedAt || null, error: ptTotw.lastError || null });
 });
 app.get("/polytrack/totw/:id/:kind", async (req, res) => {
     res.set("Access-Control-Allow-Origin", "*");
