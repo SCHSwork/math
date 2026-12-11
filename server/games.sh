@@ -194,8 +194,8 @@ sword() {
 # ── Poly Track verifier (GN 2.0 leaderboard, see server.js "Poly Track leaderboard") ──
 # The game's own Verifier screen in a headless browser: it replays pending leaderboard
 # runs with the real physics and marks them Verified or Invalid. Playwright (pinned) with
-# its own Chromium; WebGL in software since the VM has no GPU. Status in
-# state/polytrack-verifier.json.
+# its own Chromium; WebGL in software since the VM has no GPU. The game's files are served
+# to it on 127.0.0.1:4600 only. Status in state/polytrack-verifier.json.
 ptverify() {
     local D="$G/polytrack-verifier" SPEC="playwright-core@1.66.0"
     mkdir -p "$D"
@@ -209,6 +209,15 @@ ptverify() {
         sudo -n env PATH="$PATH" node "$D/node_modules/playwright-core/cli.js" install-deps chromium >/dev/null 2>&1 && touch "$D/.deps" || say "[ptverify] couldn't install Chromium's system libraries (needs sudo); trying anyway"
     fi
     node "$D/node_modules/playwright-core/cli.js" install chromium >/dev/null 2>&1 || { note ptverify failed "couldn't download Chromium"; return; }
+    # The game itself: only games/polytrack from GN Originals, at the commit the site plays
+    # (update this with app.js's Poly Track pin when the game changes)
+    local GD="$D/game" GC=f6b505bee1243a6bb792362ca75ec87f0cf27339
+    if [ "$(git -C "$GD" rev-parse HEAD 2>/dev/null)" != "$GC" ] || [ ! -f "$GD/games/polytrack/index.html" ]; then
+        rm -rf "$GD" && mkdir -p "$GD" && git -C "$GD" init -q && git -C "$GD" remote add origin https://github.com/SCHSwork/GN-originals \
+          && git -C "$GD" sparse-checkout set --no-cone /games/polytrack/ \
+          && git -C "$GD" fetch -q --depth 1 --filter=blob:none origin "$GC" && git -C "$GD" checkout -q FETCH_HEAD \
+          && [ -f "$GD/games/polytrack/index.html" ] || { rm -rf "$GD"; note ptverify failed "couldn't get the game files"; return; }
+    fi
     cat > "$D/verifier.js" <<'GNJS'
 // Poly Track verifier for the GN 2.0 leaderboard (server.js "Poly Track leaderboard").
 // Opens the game in a headless browser as a verifier and leaves its Verifier screen
@@ -217,10 +226,15 @@ ptverify() {
 // Written and started by games.sh (pm2 gn-polytrack-verifier). Status in
 // state/polytrack-verifier.json, so the server's status pages can show it.
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
+const http = require("http");
 const { chromium } = require("playwright-core");
 
 const STATE = process.env.GN_STATE || path.join(process.env.HOME, "gn-data", "state");
-const GAME_URL = process.env.GAME_URL || "https://cdn.jsdelivr.net/gh/SCHSwork/GN-originals@main/games/polytrack/index.html";
+// The game's own files (GN Originals games/polytrack, put here by games.sh), served on
+// 127.0.0.1 only, so the verifier doesn't depend on a CDN
+const GAME_DIR = process.env.GAME_DIR || path.join(__dirname, "game", "games", "polytrack");
+const GAME_PORT = Number(process.env.GAME_PORT || 4600);
+const GAME_URL = process.env.GAME_URL || `http://127.0.0.1:${GAME_PORT}/index.html`;
 const RELOAD_EVERY = 6 * 3600 * 1000;   // a fresh page now and then, in case anything leaks
 const STATUS_FILE = path.join(STATE, "polytrack-verifier.json");
 const VERIFIERS = path.join(STATE, "polytrack-verifiers.json");
@@ -254,8 +268,13 @@ async function press(page, text) {
     }, text);
 }
 
+async function openGame(page) {
+    await page.goto(GAME_URL, { waitUntil: "load", timeout: 120000 });
+}
+
 async function session(browser) {
     const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+    // This browser's Poly Track profile: the verifier token, set before the game reads it
     await ctx.addInitScript(p => {
         try { localStorage.setItem("polytrack_v5_prod_user_slot", "0"); localStorage.setItem("polytrack_v5_prod_user_0", p); } catch {}
     }, PROFILE);
@@ -264,7 +283,7 @@ async function session(browser) {
     page.on("pageerror", e => { errors++; lastErr = String(e).slice(0, 200); if (errors < 20) log("page error:", lastErr); });
     page.on("console", m => { if (m.type() === "error") lastErr = m.text().slice(0, 200); });
     try {
-        await page.goto(GAME_URL, { waitUntil: "load", timeout: 120000 });
+        await openGame(page);
         // Get to the main menu (the first visit can open the tutorial / a track list)
         // (a fresh browser starts in the tutorial: leave it with Exit). The menu has to show
         // the Verifier button on two checks in a row, so nothing is still loading over it.
@@ -275,7 +294,7 @@ async function session(browser) {
             if (bs.includes("Exit")) { await press(page, "Exit"); steady = 0; }
             else if (bs.includes("Back")) { await press(page, "Back"); steady = 0; }
             else if (bs.includes("Verifier")) { if (++steady >= 2) found = true; }
-            else if (bs.includes("Play")) { steady = 0; if (i > 20) await page.reload({ waitUntil: "load" }); }   // menu without the button: the server hasn't said "verifier" yet
+            else if (bs.includes("Play")) { steady = 0; if (i == 25) await openGame(page); }   // menu without the button: the server hasn't said "verifier" yet
             else { steady = 0; await page.keyboard.press("Escape").catch(() => {}); }
         }
         if (!found) {
@@ -299,6 +318,20 @@ async function session(browser) {
     } finally {
         await ctx.close().catch(() => {});
     }
+}
+
+if (!process.env.GAME_URL) {
+    const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".glb": "model/gltf-binary", ".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".track": "text/plain" };
+    const root = path.resolve(GAME_DIR);
+    http.createServer((req, res) => {
+        const p = path.resolve(root, "." + decodeURIComponent((req.url || "/").split("?")[0]));
+        if (!p.startsWith(root + path.sep)) { res.writeHead(403); return res.end(); }
+        fs.readFile(p, (err, data) => {
+            if (err) { res.writeHead(404); return res.end(); }
+            res.writeHead(200, { "Content-Type": TYPES[path.extname(p).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-cache" });
+            res.end(data);
+        });
+    }).listen(GAME_PORT, "127.0.0.1", () => log("serving the game from", root, "on", GAME_PORT));
 }
 
 const launch = () => chromium.launch({
