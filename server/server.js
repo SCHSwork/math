@@ -2435,7 +2435,59 @@ async function ptTotwRefresh() {
         }
     }
     ptTotw = { at: Date.now(), body: j, serverAt: new Date(j.serverTime).getTime(), files, trying: null };
+    ptTotwArchive(j.current, files);
 }
+// Every Track of the Week is kept for good (state/polytrack-totw-archive/<track id>/), so
+// once its week ends it shows in the game's Community tracks > Past TOTW (/polytrack/extraTracks).
+// It keeps its track id, so its records and GN 2.0 leaderboard carry on.
+const PT_ARCHIVE = path.join(STATE_DIR, "polytrack-totw-archive");
+let ptArchiveList = null;
+function ptTotwArchive(c, files) {
+    if (!c || typeof c.trackId !== "string" || !/^[0-9a-f]{64}$/.test(c.trackId) || !files.track) return;
+    const dir = path.join(PT_ARCHIVE, c.trackId);
+    try {
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, "track"), files.track.buf);
+        if (files.thumbnail) { fs.writeFileSync(path.join(dir, "thumbnail"), files.thumbnail.buf); }
+        fs.writeFileSync(path.join(dir, "meta.json"), JSON.stringify({
+            id: c.trackId, name: String(c.name || "Track of the Week").slice(0, 100), author: c.author == null ? null : String(c.author).slice(0, 100),
+            lastModified: c.lastModified || null, environment: Number.isSafeInteger(c.environment) ? c.environment : 0, endTime: c.endTime,
+            thumbnailType: files.thumbnail ? files.thumbnail.type : null, savedAt: Date.now()
+        }));
+        ptArchiveList = null;
+    } catch (e) { log("Track of the Week archive:", e.message); }
+}
+function ptArchiveRead() {
+    if (ptArchiveList && Date.now() - ptArchiveList.at < 5 * 60000) return ptArchiveList.list;
+    const list = [];
+    let ids = [];
+    try { ids = fs.readdirSync(PT_ARCHIVE); } catch {}
+    for (const id of ids) {
+        const m = readJson(path.join(PT_ARCHIVE, id, "meta.json"), null);
+        if (m && m.id === id) list.push(m);
+    }
+    list.sort((a, b) => Date.parse(b.endTime) - Date.parse(a.endTime));
+    ptArchiveList = { at: Date.now(), list };
+    return list;
+}
+app.get("/polytrack/extraTracks", (req, res) => {
+    res.set("Access-Control-Allow-Origin", "*"); res.set("Cache-Control", "public, max-age=300");
+    const base = "https://data.learnresearch.org/polytrack/totw-archive/";
+    res.json(ptArchiveRead().filter(m => Date.parse(m.endTime) < Date.now()).map(m => ({
+        id: m.id, group: "Past TOTW", name: m.name, author: m.author, lastModified: m.lastModified, environment: m.environment,
+        trackUrl: base + m.id + "/track", thumbnail: m.thumbnailType ? base + m.id + "/thumbnail" : "images/blank_flag.svg"
+    })));
+});
+app.get("/polytrack/totw-archive/:id/:kind", (req, res) => {
+    res.set("Access-Control-Allow-Origin", "*");
+    const id = req.params.id, kind = req.params.kind;
+    if (!/^[0-9a-f]{64}$/.test(id) || (kind !== "track" && kind !== "thumbnail")) return res.status(404).send("Not found");
+    const m = readJson(path.join(PT_ARCHIVE, id, "meta.json"), null);
+    if (!m) return res.status(404).send("Not found");
+    res.set("Cache-Control", "public, max-age=86400");
+    res.type(kind === "track" ? "text/plain; charset=utf-8" : (m.thumbnailType || "application/octet-stream"));
+    res.sendFile(path.join(PT_ARCHIVE, id, kind), err => { if (err && !res.headersSent) res.status(404).send("Not found"); });
+});
 async function ptTotwFresh() {
     const c = ptTotw.body && ptTotw.body.current;
     // This week's track stays the same until its end time: nothing to ask until then

@@ -211,7 +211,7 @@ ptverify() {
     node "$D/node_modules/playwright-core/cli.js" install chromium >/dev/null 2>&1 || { note ptverify failed "couldn't download Chromium"; return; }
     # The game itself: only games/polytrack from GN Originals, at the commit the site plays
     # (update this with app.js's Poly Track pin when the game changes)
-    local GD="$D/game" GC=f6b505bee1243a6bb792362ca75ec87f0cf27339
+    local GD="$D/game" GC=c3f8843f0c989ad153c28dbb1f3a5ca220ab3d5f
     if [ "$(git -C "$GD" rev-parse HEAD 2>/dev/null)" != "$GC" ] || [ ! -f "$GD/games/polytrack/index.html" ]; then
         rm -rf "$GD" && mkdir -p "$GD" && git -C "$GD" init -q && git -C "$GD" remote add origin https://github.com/SCHSwork/GN-originals \
           && git -C "$GD" sparse-checkout set --no-cone /games/polytrack/ \
