@@ -2563,6 +2563,100 @@ function polytrackUpgrade(req, socket, head) {
     return true;
 }
 
+// ── WASM-4 netplay and I Spy a Ghost (PeerJS) lobbies ───────────────────────────
+// Both are open source and play player-to-player (WebRTC) like Poly Track; the server
+// only passes connection details between the players.
+// WASM-4 (aduros/wasm4, runtimes/web/webrtc-signal-server): wss://…/wasm4/signal
+//   in:  {target, message}  WHOAMI_REQUEST → our 6-letter code as the player's id
+//   out: {source, message}; a message for a player who isn't here gets ABORT back
+// I Spy a Ghost (PeerJS 0.3.13): wss://…/ispy/peerjs?key=gn&id=…&token=…
+//   OPEN on connect; OFFER/ANSWER/CANDIDATE/LEAVE go to "dst" with "src" added;
+//   EXPIRE when "dst" isn't connected
+const w4Peers = new Map();   // code -> ws
+const PEER_MAX = 2000;
+function w4Signal(ws, ip) {
+    let id = null, count = 0, windowStart = Date.now();
+    const idle = () => { clearTimeout(ws._idle); ws._idle = setTimeout(() => ws.close(), 70000); };   // the game sends KEEPALIVE every 15 s
+    idle();
+    const out = (source, message) => ws.send(JSON.stringify({ source, message }));
+    ws.onmessage = async text => {
+        idle();
+        if (Date.now() - windowStart > 10000) { windowStart = Date.now(); count = 0; }
+        if (++count > 400) return ws.close();
+        const m = ptJson(text);
+        if (!m || !m.message || typeof m.message !== "object" || typeof m.message.type !== "string") return;
+        const type = m.message.type;
+        if (type === "KEEPALIVE") return;
+        if (type === "WHOAMI_REQUEST") {
+            if (!id) {
+                for (let tries = 0; tries < 50 && !id; tries++) {
+                    let c = ""; for (const b of crypto.randomBytes(6)) c += PT_CODE_CHARS[b % PT_CODE_CHARS.length];
+                    if (!w4Peers.has(c)) id = c;
+                }
+                if (!id) return ws.close();
+                w4Peers.set(id, ws);
+            }
+            return out("server", { type: "WHOAMI_REPLY", yourPeerId: id, iceServers: await ptIceServers() });
+        }
+        if (!id || !ptStr(m.target, 16)) return;
+        const target = m.target.trim().toUpperCase();
+        const peer = w4Peers.get(target);
+        if (peer && peer !== ws) peer.send(JSON.stringify({ source: id, message: m.message }));
+        else if (type !== "ABORT") out(m.target, { type: "ABORT" });
+    };
+    ws.onclose = () => { clearTimeout(ws._idle); if (id && w4Peers.get(id) === ws) w4Peers.delete(id); };
+}
+
+const ispyPeers = new Map();   // id -> { ws, token }
+function ispySignal(ws, url) {
+    const id = String(url.searchParams.get("id") || ""), token = String(url.searchParams.get("token") || "");
+    const send = o => ws.send(JSON.stringify(o));
+    if (!/^[a-z0-9_-]{1,32}$/i.test(id) || !/^[a-z0-9]{1,40}$/i.test(token)) { send({ type: "ERROR", payload: { msg: "Bad id" } }); return setTimeout(() => ws.close(), 300); }
+    const had = ispyPeers.get(id);
+    if (had && had.token !== token && had.ws.open) { send({ type: "ID-TAKEN", payload: { msg: "ID is taken" } }); return setTimeout(() => ws.close(), 300); }
+    if (had && had.ws !== ws) had.ws.close();
+    ispyPeers.set(id, { ws, token });
+    send({ type: "OPEN" });
+    let count = 0, windowStart = Date.now();
+    ws.onmessage = text => {
+        if (Date.now() - windowStart > 10000) { windowStart = Date.now(); count = 0; }
+        if (++count > 400) return ws.close();
+        const m = ptJson(text);
+        if (!m || !["OFFER", "ANSWER", "CANDIDATE", "LEAVE"].includes(m.type) || !ptStr(m.dst, 32)) return;
+        const dst = ispyPeers.get(m.dst);
+        if (dst && dst.ws.open) dst.ws.send(JSON.stringify({ type: m.type, src: id, dst: m.dst, payload: m.payload }));
+        else if (m.type !== "LEAVE") send({ type: "EXPIRE", src: m.dst, dst: id });
+    };
+    ws.onclose = () => { const p = ispyPeers.get(id); if (p && p.ws === ws) ispyPeers.delete(id); };
+}
+// PeerJS 0.3 also opens an XHR stream next to the WebSocket. Answer it (with CORS, or
+// the browser calls it a network error and PeerJS drops the connection); messages go
+// over the WebSocket.
+app.post(/^\/ispy\/gn\/[^/]+\/[^/]+\/[a-z-]+$/i, (req, res) => {
+    res.set("Access-Control-Allow-Origin", "*"); res.set("Cache-Control", "no-store");
+    res.type("text/plain").send("");
+});
+app.options(/^\/ispy\//, (req, res) => {
+    res.set("Access-Control-Allow-Origin", "*"); res.set("Access-Control-Allow-Headers", "Content-Type"); res.set("Access-Control-Allow-Methods", "POST");
+    res.sendStatus(204);
+});
+app.get("/api/p2p-lobbies", (req, res) => {
+    res.set("Cache-Control", "no-store"); res.set("Access-Control-Allow-Origin", "*");
+    res.json({ online: true, wasm4Players: w4Peers.size, ispyPlayers: ispyPeers.size });
+});
+function p2pUpgrade(req, socket, head) {
+    let url;
+    try { url = new URL(req.url || "/", "http://x"); } catch { return false; }
+    const kind = url.pathname.replace(/\/+$/, "") === "/wasm4/signal" ? "w4" : url.pathname === "/ispy/peerjs" ? "ispy" : null;
+    if (!kind) return false;
+    if (w4Peers.size + ispyPeers.size >= PEER_MAX) { socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n"); return true; }
+    const ws = ptAccept(req, socket, head);
+    if (!ws) return true;
+    if (kind === "w4") w4Signal(ws, String(req.headers["cf-connecting-ip"] || gameClientIp(req)));
+    else ispySignal(ws, url);
+    return true;
+}
+
 // Is the game server up, and how many are playing (for status pages)
 app.get("/api/agar", (req, res) => {
     res.set("Cache-Control", "no-store");
@@ -2638,4 +2732,4 @@ const httpServer = app.listen(8080, "127.0.0.1", () => {
     if (db) { setTimeout(runSync, 20000); setInterval(runSync, SYNC_EVERY_MS); }
 });
 // WebSocket upgrades: only the multiplayer games use them (see polytrackUpgrade, gameUpgrade)
-httpServer.on("upgrade", (req, socket, head) => { if (!polytrackUpgrade(req, socket, head) && !gameUpgrade(req, socket, head)) socket.destroy(); });
+httpServer.on("upgrade", (req, socket, head) => { if (!polytrackUpgrade(req, socket, head) && !p2pUpgrade(req, socket, head) && !gameUpgrade(req, socket, head)) socket.destroy(); });

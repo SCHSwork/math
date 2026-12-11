@@ -822,7 +822,13 @@ async function listZones() {
             if (zone && (zone.inPlayer || !String(zone.url || "").startsWith("http"))) setTimeout(() => openZone(zone), 0);
             else if (!zone) notify("That game link is for a game that isn't on the site anymore.");
         }
-        if (!embed && !id && !playId) reopenGameAfterRefresh();
+        // WASM-4 netplay invite links (?netplay=<join code>): open the join page. The code
+        // stays in the address while it plays, because the game reads it from there
+        // (GN 2.0 writes games into its player, so they see the site's address)
+        const netplayCode = search.get('netplay');
+        const netplayZone = !embed && !playId && netplayCode && /^[a-z0-9]{4,16}$/i.test(netplayCode) ? zones.find(z => String(z.id) === "100999") : null;
+        if (netplayZone) setTimeout(() => openZone(netplayZone), 0);
+        if (!embed && !id && !playId && !netplayZone) reopenGameAfterRefresh();
         if (!embed) clearZoneIdFromUrl();
         } catch(error){}
         let alltags = [];
@@ -2722,19 +2728,21 @@ function closeZone() {
     zoneViewer.hidden = false;
     zoneViewer.style.display = "none";
     if (zoneFrame && zoneFrame.parentNode === zoneViewer) retireGameFrame(zoneFrame);
-    clearZoneIdFromUrl();
+    clearZoneIdFromUrl(true);
     // Catch up on a redraw that was held back while the game was open
     if (refreshWaitingForGame) scheduleFullRefresh();
 }
 
 // Old links/history entries may still carry ?id=… — strip it so the address bar
 // (and Chrome's autocomplete) doesn't keep reopening that game.
-function clearZoneIdFromUrl() {
+function clearZoneIdFromUrl(alsoNetplay) {
     try {
         const url = new URL(window.location);
-        if (!url.searchParams.has('id') && !url.searchParams.has('play')) return;
+        if (!url.searchParams.has('id') && !url.searchParams.has('play') && !(alsoNetplay && url.searchParams.has('netplay'))) return;
         url.searchParams.delete('id');
         url.searchParams.delete('play');
+        // A WASM-4 join code is only for the game it opened (see "netplay" above)
+        if (alsoNetplay) url.searchParams.delete('netplay');
         history.replaceState(null, '', url.toString());
     } catch (error) {}
 }
