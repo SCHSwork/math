@@ -77,7 +77,7 @@ const FIXED_LIBRARY_PAGES = {
 const REPLACED_LIBRARY_GAMES = {
     // Poly Track: the library has 0.5.2, whose leaderboard server Kodub is
     // shutting down; GN Originals has Kodub's own 0.6.3
-    "123": "gh:SCHSwork/GN-originals@a9887e81f3060dff7b4ce39e5a69d7fced30f01c/games/polytrack/index.html",   // pinned to the commit that uses the GN 2.0 Server lobby (server.js "Poly Track multiplayer"), so players get it now, not when the CDN cache of "main" runs out
+    "123": "gh:SCHSwork/GN-originals@f6b505bee1243a6bb792362ca75ec87f0cf27339/games/polytrack/index.html",   // pinned to the commit that uses the GN 2.0 Server lobby (server.js "Poly Track multiplayer"), so players get it now, not when the CDN cache of "main" runs out
     // That's Not My Neighbor: the library's page points at a commit that no longer
     // exists (its repo's history was rewritten); this one points at the current one
     "216": "washed:washed/216.html",

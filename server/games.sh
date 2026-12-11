@@ -9,6 +9,7 @@
 #                                          pm2 gn-survev-game  127.0.0.1:4521   /survev/ptc, matches on 4530+ (/survev/p<port>/play)
 #   Suroi         suroi (GPL-3)            pm2 gn-suroi        127.0.0.1:4570   /suroi/, matches on 4571+ (/suroi/game/<n>)
 #   Swordbattle   swordbattle.io (GPL-3)   pm2 gn-sword        127.0.0.1:4580   /sword
+#   Poly Track verifier (headless game)    pm2 gn-polytrack-verifier            checks GN 2.0 leaderboard runs
 # Everyone arrives through the tunnel and whole schools share one IP, so per-IP limits
 # are off or raised, and every built-in staff login (known passwords) is removed.
 # Logged to state/games.log, status in state/games.json. Safe to run again: a game
@@ -190,7 +191,137 @@ sword() {
     up 4580 /serverinfo && note sword ok "running on 4580" || note sword failed "didn't answer on 4580"
 }
 
-for g in ${GAMES:-draw survev suroi sword}; do "$g"; done
+# ── Poly Track verifier (GN 2.0 leaderboard, see server.js "Poly Track leaderboard") ──
+# The game's own Verifier screen in a headless browser: it replays pending leaderboard
+# runs with the real physics and marks them Verified or Invalid. Playwright (pinned) with
+# its own Chromium; WebGL in software since the VM has no GPU. Status in
+# state/polytrack-verifier.json.
+ptverify() {
+    local D="$G/polytrack-verifier" SPEC="playwright-core@1.66.0"
+    mkdir -p "$D"
+    if [ "$(cat "$D/.spec" 2>/dev/null)" != "$SPEC" ]; then
+        (cd "$D" && { [ -f package.json ] || echo '{"private":true}' > package.json; } && npm install --no-fund --no-audit --loglevel=error "$SPEC") || { note ptverify failed "couldn't install $SPEC"; return; }
+        echo "$SPEC" > "$D/.spec"
+    fi
+    export PLAYWRIGHT_BROWSERS_PATH="$D/browsers"
+    # the libraries Chromium needs (once), then Chromium itself
+    if [ ! -f "$D/.deps" ]; then
+        sudo -n env PATH="$PATH" node "$D/node_modules/playwright-core/cli.js" install-deps chromium >/dev/null 2>&1 && touch "$D/.deps" || say "[ptverify] couldn't install Chromium's system libraries (needs sudo); trying anyway"
+    fi
+    node "$D/node_modules/playwright-core/cli.js" install chromium >/dev/null 2>&1 || { note ptverify failed "couldn't download Chromium"; return; }
+    cat > "$D/verifier.js" <<'GNJS'
+// Poly Track verifier for the GN 2.0 leaderboard (server.js "Poly Track leaderboard").
+// Opens the game in a headless browser as a verifier and leaves its Verifier screen
+// running: the game itself replays each pending run with the real physics and reports
+// Verified or Invalid, exactly as Kodub's own verifiers do for the official leaderboard.
+// Written and started by games.sh (pm2 gn-polytrack-verifier). Status in
+// state/polytrack-verifier.json, so the server's status pages can show it.
+const fs = require("fs"), path = require("path"), crypto = require("crypto");
+const { chromium } = require("playwright-core");
+
+const STATE = process.env.GN_STATE || path.join(process.env.HOME, "gn-data", "state");
+const GAME_URL = process.env.GAME_URL || "https://cdn.jsdelivr.net/gh/SCHSwork/GN-originals@main/games/polytrack/index.html";
+const RELOAD_EVERY = 6 * 3600 * 1000;   // a fresh page now and then, in case anything leaks
+const STATUS_FILE = path.join(STATE, "polytrack-verifier.json");
+const VERIFIERS = path.join(STATE, "polytrack-verifiers.json");
+const TOKEN_FILE = path.join(STATE, "polytrack-verifier-token");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const log = (...a) => console.log(new Date().toISOString(), ...a);
+function status(o) {
+    try { fs.writeFileSync(STATUS_FILE + ".tmp", JSON.stringify(Object.assign({ at: Date.now() }, o))); fs.renameSync(STATUS_FILE + ".tmp", STATUS_FILE); } catch {}
+}
+
+// This verifier's own Poly Track player token (made once), listed as a verifier by its hash
+let token = "";
+try { token = fs.readFileSync(TOKEN_FILE, "utf8").trim(); } catch {}
+if (!/^[0-9a-f]{64}$/.test(token)) { token = crypto.randomBytes(32).toString("hex"); fs.writeFileSync(TOKEN_FILE, token, { mode: 0o600 }); }
+const hash = crypto.createHash("sha256").update(token).digest("hex");
+let list = [];
+try { list = JSON.parse(fs.readFileSync(VERIFIERS, "utf8")); } catch {}
+if (!Array.isArray(list)) list = [];
+if (!list.includes(hash)) { list.push(hash); fs.writeFileSync(VERIFIERS, JSON.stringify(list)); log("added this verifier to", VERIFIERS); }
+
+const PROFILE = JSON.stringify({ token, nickname: "GN Verifier", countryCode: null, carStyle: "", isVerifier: true });
+
+async function buttons(page) {
+    return page.evaluate(() => [...document.querySelectorAll("button")].filter(b => b.getClientRects().length).map(b => b.innerText.trim().replace(/\s+/g, " ")).filter(Boolean));
+}
+async function press(page, text) {
+    return page.evaluate(t => {
+        const b = [...document.querySelectorAll("button")].filter(b => b.getClientRects().length).find(b => b.innerText.trim().replace(/\s+/g, " ").startsWith(t));
+        if (!b) return false;
+        b.click(); return true;
+    }, text);
+}
+
+async function session(browser) {
+    const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+    await ctx.addInitScript(p => {
+        try { localStorage.setItem("polytrack_v5_prod_user_slot", "0"); localStorage.setItem("polytrack_v5_prod_user_0", p); } catch {}
+    }, PROFILE);
+    const page = await ctx.newPage();
+    let errors = 0;
+    page.on("pageerror", e => { errors++; if (errors < 20) log("page error:", String(e).slice(0, 200)); });
+    try {
+        await page.goto(GAME_URL, { waitUntil: "load", timeout: 120000 });
+        // Get to the main menu (the first visit can open the tutorial / a track list)
+        // (a fresh browser starts in the tutorial: leave it with Exit). The menu has to show
+        // the Verifier button on two checks in a row, so nothing is still loading over it.
+        let found = false, steady = 0;
+        for (let i = 0; i < 60 && !found; i++) {
+            await sleep(3000);
+            const bs = await buttons(page).catch(() => []);
+            if (bs.includes("Exit")) { await press(page, "Exit"); steady = 0; }
+            else if (bs.includes("Back")) { await press(page, "Back"); steady = 0; }
+            else if (bs.includes("Verifier")) { if (++steady >= 2) found = true; }
+            else if (bs.includes("Play")) { steady = 0; if (i > 20) await page.reload({ waitUntil: "load" }); }   // menu without the button: the server hasn't said "verifier" yet
+            else { steady = 0; await page.keyboard.press("Escape").catch(() => {}); }
+        }
+        if (!found) throw new Error("the Verifier button never appeared (is this token in polytrack-verifiers.json?)");
+        await press(page, "Verifier");
+        await sleep(5000);
+        if (!/being verified/i.test(await page.evaluate(() => document.body.innerText).catch(() => ""))) throw new Error("the Verifier screen didn't open");
+        log("verifier running");
+        const started = Date.now();
+        while (Date.now() - started < RELOAD_EVERY) {
+            await sleep(30000);
+            const text = await page.evaluate(() => document.body.innerText).catch(() => "");
+            if (!/being verified/i.test(text)) throw new Error("the Verifier screen closed: " + text.slice(0, 300).replace(/\s+/g, " "));
+            const num = re => { const m = text.match(re); return m ? Number(m[1]) : null; };
+            status({ running: true, since: started, verified: num(/Recordings verified:\s*(\d+)/), invalid: num(/Invalid recordings found:\s*(\d+)/), remaining: num(/Total estimated remaining:\s*(\d+)/), errors });
+        }
+    } finally {
+        await ctx.close().catch(() => {});
+    }
+}
+
+const launch = () => chromium.launch({
+    headless: true,
+    executablePath: process.env.CHROME || undefined,
+    // No GPU on the server: WebGL in software. The game needs it to start.
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--mute-audio", "--no-first-run", "--disable-background-timer-throttling", "--disable-renderer-backgrounding"]
+});
+(async () => {
+    let browser = null;
+    for (;;) {
+        try {
+            if (!browser || !browser.isConnected()) { await browser?.close().catch(() => {}); browser = await launch(); }
+            await session(browser); log("fresh page");
+        } catch (e) { log("problem:", e.message); status({ running: false, error: e.message }); await sleep(120000); }
+    }
+})().catch(e => { log("fatal:", e.message); status({ running: false, error: e.message }); process.exit(1); });
+GNJS
+    PLAYWRIGHT_BROWSERS_PATH="$D/browsers" GN_STATE="$HOME/gn-data/state" run gn-polytrack-verifier "$D" 900M verifier.js
+    # It takes a minute or two to load the game and open the Verifier screen
+    local i
+    for i in $(seq 1 30); do
+        sleep 10
+        grep -q '"running":true' "$HOME/gn-data/state/polytrack-verifier.json" 2>/dev/null && { note ptverify ok "Verifier screen running"; return; }
+    done
+    note ptverify failed "the Verifier screen didn't start: $(grep -o '"error":"[^"]*' "$HOME/gn-data/state/polytrack-verifier.json" 2>/dev/null | cut -c10-200)"
+}
+
+for g in ${GAMES:-draw survev suroi sword ptverify}; do "$g"; done
 pm2 save >/dev/null
 # Anything failed (a download, say): update.sh runs this again in an hour
 if grep -q '"failed"' "$STATUS" 2>/dev/null; then touch "$HOME/gn-data/state/games-retry"; else rm -f "$HOME/gn-data/state/games-retry"; fi

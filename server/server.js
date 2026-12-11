@@ -2469,6 +2469,208 @@ app.get("/polytrack/totw/:id/:kind", async (req, res) => {
     res.type(f.type).send(f.buf);
 });
 
+// ── Poly Track leaderboard, GN 2.0 only ──────────────────────────────────────────
+// A leaderboard of GN 2.0 players' own, completely separate from Kodub's official one
+// (Kodub's condition for hosting the game). Same calls and answers as the official
+// server, so the game's Leaderboard, ghosts, "Only verified" and Admin screens all work:
+//   GET  /polytrack/lb/leaderboard          a track's ranking (+ your own entry)
+//   GET  /polytrack/lb/leaderboardUserEntry your own entry
+//   GET  /polytrack/lb/recordings           ghosts (the recorded runs)
+//   POST /polytrack/lb/leaderboard          submit a run (kept: each player's best per track)
+//   GET/POST /polytrack/lb/user             nickname, flag, car
+//   POST /polytrack/lb/verifyRecordings     verifiers only: replayed runs' results in, pending runs out
+// New runs are Pending until a verifier's game replays them with the real physics (the
+// GN 2.0 Server runs one, see games.sh "Poly Track verifier"). Verifiers are listed (by
+// token hash) in state/polytrack-verifiers.json; they also get the in-game Admin screen.
+// Stored in state/polytrack-lb/: one file per track, users.json, meta.json.
+const PLB_DIR = path.join(STATE_DIR, "polytrack-lb");
+const PLB = { tracks: new Map(), dirty: new Set(), users: null, meta: null, saveTimer: null, lastSubmit: new Map() };
+const PLB_STATE = { Pending: 0, Verified: 1, Invalid: 2, InvalidDuplicate: 3, InvalidManual: 4 };
+const PLB_MAX_PER_TRACK = 20000, PLB_MAX_TRACKS = 5000, PLB_MAX_FRAMES = 1e8;
+const plbHex64 = s => typeof s === "string" && /^[0-9a-f]{64}$/.test(s);
+const plbHash = token => crypto.createHash("sha256").update(String(token)).digest("hex");
+function plbLoad() {
+    if (PLB.meta) return;
+    try { fs.mkdirSync(PLB_DIR, { recursive: true }); } catch {}
+    PLB.meta = readJson(path.join(PLB_DIR, "meta.json"), null) || { nextId: 1, ids: {} };   // ids: record id -> track id
+    PLB.users = readJson(path.join(PLB_DIR, "users.json"), null) || {};
+}
+function plbTrack(trackId, create) {
+    plbLoad();
+    if (PLB.tracks.has(trackId)) return PLB.tracks.get(trackId);
+    const f = path.join(PLB_DIR, trackId + ".json");
+    let t = readJson(f, null);
+    if (!t) {
+        if (!create) return null;
+        try { if (fs.readdirSync(PLB_DIR).length > PLB_MAX_TRACKS) return null; } catch {}
+        t = { entries: [] };
+    }
+    PLB.tracks.set(trackId, t);
+    return t;
+}
+function plbSaveSoon(trackId) {
+    if (trackId) PLB.dirty.add(trackId);
+    PLB.dirty.add("_meta");
+    if (PLB.saveTimer) return;
+    PLB.saveTimer = setTimeout(() => {
+        PLB.saveTimer = null;
+        const write = (name, obj) => { const f = path.join(PLB_DIR, name); try { fs.writeFileSync(f + ".tmp", JSON.stringify(obj)); fs.renameSync(f + ".tmp", f); } catch (e) { log("polytrack lb save:", e.message); } };
+        for (const id of PLB.dirty) {
+            if (id === "_meta") { write("meta.json", PLB.meta); write("users.json", PLB.users); }
+            else if (PLB.tracks.has(id)) write(id + ".json", PLB.tracks.get(id));
+        }
+        PLB.dirty.clear();
+    }, 2000);
+}
+function plbVerifiers() { return new Set(readJson(path.join(STATE_DIR, "polytrack-verifiers.json"), []) || []); }
+// Leaderboard names are seen by everyone: no swear words (masked) and no blank names
+const PLB_BAD = /(f+u+c+k|s+h+i+t|b+i+t+c+h|c+u+n+t|d+i+c+k|p+u+s+s+y|n+i+g+g|f+a+g+g?o*t|a+s+s+h+o+l+e|w+h+o+r+e|s+l+u+t|r+e+t+a+r+d|p+e+n+i+s|v+a+g+i+n+a|c+o+c+k|p+o+r+n|r+a+p+e)/gi;
+const PLB_INVISIBLE = new RegExp("[\\u0000-\\u001f\\u007f\\u200b-\\u200f\\u2028-\\u202e\\u2066-\\u2069]", "g");
+function plbNick(s) {
+    let n = String(s || "").replace(PLB_INVISIBLE, "").trim();
+    if (!n) n = "Player";
+    n = Array.from(n).slice(0, 50).join("");
+    return n.replace(PLB_BAD, m => "*".repeat(m.length));
+}
+const plbCountry = c => typeof c === "string" && /^[A-Za-z]{2}$/.test(c) ? c.toUpperCase() : null;
+const plbCar = c => typeof c === "string" && c.length <= 2000 && /^[A-Za-z0-9_\-+/=.~%]*$/.test(c) ? c : "";
+function plbRanked(t, onlyVerified, includeInvalid) {
+    const keep = e => includeInvalid ? true : onlyVerified ? e.state === PLB_STATE.Verified : e.state <= PLB_STATE.Verified;
+    return t.entries.filter(keep).sort((a, b) => a.frames - b.frames || a.id - b.id);
+}
+function plbPosition(ranked, userHash) {
+    const i = ranked.findIndex(e => e.u === userHash);
+    return i < 0 ? null : { position: i + 1, frames: ranked[i].frames, id: ranked[i].id };
+}
+function plbForm(req) {   // the game posts application/x-www-form-urlencoded
+    return new Promise(resolve => {
+        if (req.body && typeof req.body === "object" && Object.keys(req.body).length) return resolve(req.body);
+        let s = "", over = false;
+        req.on("data", c => { if (over) return; s += c; if (s.length > 300000) { over = true; resolve(null); } });
+        req.on("end", () => { if (!over) resolve(Object.fromEntries(new URLSearchParams(s))); });
+        req.on("error", () => resolve(null));
+    });
+}
+const plbCors = res => { res.set("Access-Control-Allow-Origin", "*"); res.set("Cache-Control", "no-store"); };
+app.options(/^\/polytrack\/lb\//, (req, res) => { plbCors(res); res.set("Access-Control-Allow-Headers", "Content-Type"); res.set("Access-Control-Allow-Methods", "GET, POST"); res.sendStatus(204); });
+
+app.get("/polytrack/lb/leaderboard", (req, res) => {
+    plbCors(res);
+    const trackId = String(req.query.trackId || ""), onlyVerified = req.query.onlyVerified === "true";
+    const skip = Math.max(0, Math.min(1e6, parseInt(req.query.skip, 10) || 0)), amount = Math.max(1, Math.min(100, parseInt(req.query.amount, 10) || 20));
+    const me = typeof req.query.userTokenHash === "string" && plbHex64(req.query.userTokenHash) ? req.query.userTokenHash : null;
+    if (!plbHex64(trackId)) return res.status(400).send("Bad track");
+    const t = plbTrack(trackId, false);
+    if (!t) return res.json({ total: 0, entries: [], userEntry: null });
+    // Verifiers (the Admin screen) also see invalid runs, so they can undo an invalidation
+    const ranked = plbRanked(t, onlyVerified, !onlyVerified && me && plbVerifiers().has(me));
+    res.json({
+        total: ranked.length,
+        entries: ranked.slice(skip, skip + amount).map(e => {
+            const u = PLB.users[e.u] || {};
+            return { id: e.id, userId: e.u, nickname: u.nickname || "Player", countryCode: u.countryCode || null, frames: e.frames, time: e.time, carStyle: u.carStyle || e.carStyle || "", verifiedState: e.state };
+        }),
+        userEntry: me ? plbPosition(ranked, me) : null
+    });
+});
+app.get("/polytrack/lb/leaderboardUserEntry", (req, res) => {
+    plbCors(res);
+    const trackId = String(req.query.trackId || ""), me = String(req.query.userTokenHash || "");
+    if (!plbHex64(trackId) || !plbHex64(me)) return res.status(400).send("Bad request");
+    const t = plbTrack(trackId, false);
+    res.json(t ? plbPosition(plbRanked(t, req.query.onlyVerified === "true", false), me) : null);
+});
+app.get("/polytrack/lb/recordings", (req, res) => {
+    plbCors(res); plbLoad();
+    const ids = String(req.query.ids || "").split(",").slice(0, 50).map(n => parseInt(n, 10));
+    res.json(ids.map(id => {
+        const trackId = PLB.meta.ids[id], t = trackId && plbTrack(trackId, false), e = t && t.entries.find(x => x.id === id);
+        return e ? { recording: e.rec, verifiedState: e.state, frames: e.frames, carStyle: (PLB.users[e.u] || {}).carStyle || e.carStyle || "" } : null;
+    }));
+});
+app.get("/polytrack/lb/user", (req, res) => {
+    plbCors(res); plbLoad();
+    const token = String(req.query.userToken || "");
+    if (!token || token.length > 200) return res.status(400).send("Bad token");
+    const h = plbHash(token), u = PLB.users[h], verifier = plbVerifiers().has(h);
+    // A verifier who hasn't raced yet still has to be told, or the game never shows the Verifier button
+    if (!u && verifier) return res.json({ nickname: "Verifier", countryCode: null, carStyle: "", isVerifier: true });
+    res.json(u ? { nickname: u.nickname, countryCode: u.countryCode, carStyle: u.carStyle || "", isVerifier: verifier } : null);
+});
+app.post("/polytrack/lb/user", async (req, res) => {
+    plbCors(res); plbLoad();
+    const b = await plbForm(req);
+    if (!b || !b.userToken || String(b.userToken).length > 200) return res.status(400).send("Bad request");
+    const h = plbHash(b.userToken);
+    PLB.users[h] = { nickname: plbNick(b.nickname), countryCode: plbCountry(b.countryCode), carStyle: plbCar(b.carStyle), at: Date.now() };
+    plbSaveSoon(null);
+    res.send("");
+});
+app.post("/polytrack/lb/leaderboard", async (req, res) => {
+    plbCors(res); plbLoad();
+    const b = await plbForm(req);
+    if (!b) return res.status(400).send("Bad request");
+    const token = String(b.userToken || ""), trackId = String(b.trackId || ""), frames = parseInt(b.frames, 10), rec = String(b.recording || "");
+    if (!token || token.length > 200 || !plbHex64(trackId) || !Number.isSafeInteger(frames) || frames <= 0 || frames > PLB_MAX_FRAMES || !rec || rec.length > 10000 || !/^[A-Za-z0-9_\-+/=.~%]*$/.test(rec)) return res.status(400).send("Bad run");
+    const h = plbHash(token);
+    const last = PLB.lastSubmit.get(h) || 0;
+    if (Date.now() - last < 2000) return res.status(429).send("Too fast");
+    PLB.lastSubmit.set(h, Date.now());
+    if (PLB.lastSubmit.size > 50000) PLB.lastSubmit.clear();
+    const t = plbTrack(trackId, true);
+    if (!t) return res.status(507).send("Leaderboard full");
+    PLB.users[h] = { nickname: plbNick(b.nickname), countryCode: plbCountry(b.countryCode), carStyle: plbCar(b.carStyle), at: Date.now() };
+    const onlyVerified = b.onlyVerified === "true";
+    const before = plbPosition(plbRanked(t, onlyVerified, false), h);
+    const mine = t.entries.find(e => e.u === h);
+    let id;
+    if (mine && mine.state !== PLB_STATE.InvalidManual && mine.frames <= frames && mine.state <= PLB_STATE.Verified) {
+        id = mine.id;   // not faster than their best: nothing changes
+    } else {
+        if (mine && mine.state === PLB_STATE.InvalidManual) return res.json({ uploadId: mine.id, previousPosition: 0, newPosition: 0 });   // removed by staff
+        if (!mine && t.entries.length >= PLB_MAX_PER_TRACK) return res.status(507).send("Leaderboard full");
+        // the same run already on this track from someone else: a copy
+        const dup = t.entries.some(e => e.u !== h && e.rec === rec);
+        id = PLB.meta.nextId++;
+        const entry = { id, u: h, frames, time: new Date().toISOString(), carStyle: plbCar(b.carStyle), rec, state: dup ? PLB_STATE.InvalidDuplicate : PLB_STATE.Pending };
+        if (mine) { delete PLB.meta.ids[mine.id]; Object.assign(mine, entry); } else t.entries.push(entry);
+        PLB.meta.ids[id] = trackId;
+    }
+    plbSaveSoon(trackId);
+    const after = plbPosition(plbRanked(t, onlyVerified, false), h);
+    res.json({ uploadId: id, previousPosition: before ? before.position : 0, newPosition: after ? after.position : 0 });
+});
+app.post("/polytrack/lb/verifyRecordings", async (req, res) => {
+    plbCors(res); plbLoad();
+    const b = await plbForm(req);
+    if (!b || !b.userToken) return res.status(400).send("Bad request");
+    if (!plbVerifiers().has(plbHash(b.userToken))) return res.status(403).send("Not a verifier");
+    let results = [];
+    try { results = JSON.parse(b.recordings || "[]"); } catch {}
+    for (const r of Array.isArray(results) ? results.slice(0, 500) : []) {
+        if (!r || !Number.isSafeInteger(r.id) || !Number.isSafeInteger(r.verifiedState) || r.verifiedState < 0 || r.verifiedState > 4) continue;
+        const trackId = PLB.meta.ids[r.id], t = trackId && plbTrack(trackId, false), e = t && t.entries.find(x => x.id === r.id);
+        if (e) { e.state = r.verifiedState; plbSaveSoon(trackId); }
+    }
+    const trackId = String(b.trackId || ""), maxFrames = parseInt(b.maxFrames, 10) || PLB_MAX_FRAMES;
+    if (!plbHex64(trackId)) return res.json({ unverifiedRecordings: [], exhaustive: true, estimatedRemaining: null });
+    const t = plbTrack(trackId, false);
+    const pending = t ? t.entries.filter(e => e.state === PLB_STATE.Pending && e.frames <= maxFrames).sort((a, c) => a.frames - c.frames) : [];
+    const batch = pending.slice(0, 10);
+    res.json({
+        unverifiedRecordings: batch.map(e => ({ id: e.id, recording: e.rec, frames: e.frames })),
+        exhaustive: pending.length <= batch.length,
+        estimatedRemaining: b.getEstimatedRemaining === "true" ? pending.length : null
+    });
+});
+// For status pages
+app.get("/api/polytrack/leaderboard", (req, res) => {
+    plbCors(res); plbLoad();
+    let runs = 0, pending = 0;
+    for (const t of PLB.tracks.values()) for (const e of t.entries) { runs++; if (e.state === PLB_STATE.Pending) pending++; }
+    res.json({ players: Object.keys(PLB.users).length, tracksLoaded: PLB.tracks.size, runsInLoadedTracks: runs, pendingInLoadedTracks: pending, verifiers: plbVerifiers().size, verifier: readJson(path.join(STATE_DIR, "polytrack-verifier.json"), null) });
+});
+
 // A small WebSocket (RFC 6455) for these text-only messages, so no new package is needed
 function ptAccept(req, socket, head) {
     const key = req.headers["sec-websocket-key"];
