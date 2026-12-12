@@ -16,15 +16,15 @@ body.st-cube:not(#z) .zone-item::before { display: none; }
    --cb-face/--cb-face2: top and bottom of a slab's face; --cb-side: its thick edge;
    --cb-well: sunk fields; --cb-ink: text and icons; hot = your theme color. */
 body.st-cube:not(#z) {
-    --cb-bg: color-mix(in srgb, var(--primary) 6%, #e7eaf1);
+    --cb-bg: #eef2f7;
     --cb-face: #ffffff;
-    --cb-face2: color-mix(in srgb, var(--primary) 5%, #eff1f6);
-    --cb-side: color-mix(in srgb, var(--primary) 14%, #b4bbcc);
-    --cb-well: color-mix(in srgb, var(--primary) 5%, #dce0e9);
-    --cb-ink: #1a1d2b; --cb-muted: #5a6073;
+    --cb-face2: #f8fafc;
+    --cb-side: #cbd5e1;
+    --cb-well: #e2e8f0;
+    --cb-ink: #1a1a1a; --cb-muted: #6b7280;
     --cb-lit: rgba(255,255,255,.9);
-    --cb-drop: rgba(30,36,60,.18);
-    --cb-grid: color-mix(in srgb, var(--primary) 26%, transparent);
+    --cb-drop: rgba(15,23,42,.16);
+    --cb-grid: color-mix(in srgb, var(--primary) 30%, transparent);
     --cb-hot: var(--primary);
     --cb-hot2: color-mix(in srgb, var(--primary) 80%, black);
     --cb-hot-hi: color-mix(in srgb, var(--primary) 78%, white);
@@ -43,25 +43,25 @@ body.st-cube:not(#z) {
     color: var(--text);
 }
 body.st-cube.dark-mode:not(#z) {
-    --cb-bg: color-mix(in srgb, var(--primary) 9%, #0d0f17);
-    --cb-face: color-mix(in srgb, var(--primary) 12%, #2a2e42);
-    --cb-face2: color-mix(in srgb, var(--primary) 10%, #212536);
-    --cb-side: color-mix(in srgb, var(--primary) 10%, #090b12);
-    --cb-well: color-mix(in srgb, var(--primary) 7%, #0a0c13);
-    --cb-ink: #f3f4f9; --cb-muted: #a4a9bf;
-    --cb-lit: rgba(255,255,255,.13);
-    --cb-drop: rgba(0,0,0,.4);
-    --cb-grid: color-mix(in srgb, var(--primary) 30%, transparent);
+    --cb-bg: #0f172a;
+    --cb-face: #1e293b;
+    --cb-face2: #1a2435;
+    --cb-side: #0a1120;
+    --cb-well: #0b1324;
+    --cb-ink: #f1f5f9; --cb-muted: #94a3b8;
+    --cb-lit: rgba(255,255,255,.08);
+    --cb-drop: rgba(0,0,0,.45);
+    --cb-grid: color-mix(in srgb, var(--primary) 34%, transparent);
     --accent-text: color-mix(in srgb, var(--primary) 62%, white);
 }
 /* Behind a scene or your own picture the slabs let a little of it through */
 body.st-cube.scene-theme:not(#z) {
-    --cb-face: color-mix(in srgb, color-mix(in srgb, var(--primary) 5%, #ffffff) 90%, transparent);
-    --cb-face2: color-mix(in srgb, color-mix(in srgb, var(--primary) 5%, #eff1f6) 90%, transparent);
+    --cb-face: rgba(255,255,255,.9);
+    --cb-face2: rgba(248,250,252,.9);
 }
 body.st-cube.scene-theme.dark-mode:not(#z) {
-    --cb-face: color-mix(in srgb, color-mix(in srgb, var(--primary) 12%, #2a2e42) 88%, transparent);
-    --cb-face2: color-mix(in srgb, color-mix(in srgb, var(--primary) 10%, #212536) 88%, transparent);
+    --cb-face: rgba(30,41,59,.88);
+    --cb-face2: rgba(26,36,53,.88);
 }
 
 /* Page: a soft glow of your color at the top and a grid floor fading into the
@@ -77,10 +77,31 @@ body.st-cube:not(.scene-theme):not(#z)::before {
     -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 70%); mask-image: linear-gradient(180deg, transparent 0%, #000 70%);
 }
 
-/* ── Header: a thick slab ── */
-body.st-cube:not(#z) header { background: linear-gradient(180deg, var(--cb-face), var(--cb-face2)) !important; border-bottom: 0 !important;
-    box-shadow: inset 0 -1px 0 var(--cb-lit), 0 7px 0 var(--cb-side), 0 12px 24px var(--cb-drop) !important; backdrop-filter: none; -webkit-backdrop-filter: none; margin-bottom: 8px; }
-/* Logo and headings: letters pushed out of the page, the sides in your color */
+/* ── Header: like Classic's, a bar in your color, here a thick slab with a darker edge ── */
+body.st-cube:not(#z) header { background: linear-gradient(180deg, var(--cb-hot), var(--cb-hot2)) !important; border-bottom: 0 !important; color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 7px 0 var(--cb-hot-side), 0 12px 24px var(--cb-drop) !important; backdrop-filter: none; -webkit-backdrop-filter: none; margin-bottom: 8px; }
+/* Logo: white letters pushed out of the bar, their sides a darker shade of your color */
+body.st-cube:not(#z) header .logo { color: #fff;
+    text-shadow: 1px 1px 0 var(--cb-hot2), 2px 2px 0 var(--cb-hot2), 3px 3px 0 var(--cb-hot-side), 4px 4px 0 var(--cb-hot-side), 5px 5px 0 var(--cb-hot-side), 6px 8px 8px rgba(0,0,0,.3); }
+/* Keys on the bar: a lighter shade of your color on a dark edge, white icons (Classic's
+   see-through white keys, made solid). The palette is swapped on the keys themselves, so
+   the Sort & filter menu that opens from the bar keeps the page's colors. */
+body.st-cube:not(#z) header :is(.control-button, #filterButton, .level-chip) {
+    --cb-face: color-mix(in srgb, var(--primary) 78%, white); --cb-face2: color-mix(in srgb, var(--primary) 88%, white);
+    --cb-side: var(--cb-hot-side); --cb-lit: rgba(255,255,255,.45); --cb-ink: #fff; --cb-drop: rgba(0,0,0,.22);
+    color: #fff !important; }
+body.st-cube:not(#z) header :is(.control-button, #filterButton) :is(svg, .control-icon) { color: #fff; }
+body.st-cube:not(#z) header .control-button.has-options { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 99px rgba(255,255,255,0), 0 5px 0 var(--cb-side), 0 8px 12px var(--cb-drop) !important; }
+body.st-cube:not(#z) header .level-chip { background: var(--cb-hot-side); color: #fff; box-shadow: inset 0 2px 0 rgba(0,0,0,.25); }
+body.st-cube:not(#z) header .level-chip:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--primary) 40%, black); }
+body.st-cube:not(#z) header .level-chip .lc-track { stroke: rgba(255,255,255,.25); }
+/* The search box: Classic's white field, sunk into the bar */
+body.st-cube:not(#z) header #searchBar, body.st-cube:not(#z) header #searchBar:focus { background: #fff !important; color: #1a1a1a !important;
+    box-shadow: inset 0 3px 0 rgba(0,0,0,.18), 0 2px 0 rgba(255,255,255,.35) !important; }
+body.st-cube:not(#z) header #searchBar:focus { box-shadow: inset 0 3px 0 rgba(0,0,0,.18), 0 0 0 3px rgba(255,255,255,.75) !important; }
+body.st-cube:not(#z) header #searchBar::placeholder { color: #6b7280; }
+body.st-cube:not(#z) header .search-field :is(.search-icon, .search-kbd) { color: #6b7280; }
+/* Headings: letters pushed out of the page, the sides in your color */
 body.st-cube:not(#z) .logo { color: var(--cb-ink); font-weight: 900; letter-spacing: .01em;
     text-shadow: 1px 1px 0 var(--cb-hot-hi), 2px 2px 0 var(--cb-hot), 3px 3px 0 var(--cb-hot), 4px 4px 0 var(--cb-hot2), 5px 5px 0 var(--cb-hot-side), 6px 8px 8px var(--cb-drop); }
 body.st-cube:not(#z) .section-title { color: var(--cb-ink); font-weight: 900; text-shadow: 1px 1px 0 var(--cb-hot), 2px 2px 0 var(--cb-hot2), 3px 3px 0 var(--cb-hot-side), 3px 5px 5px var(--cb-drop); }
@@ -133,9 +154,14 @@ body.st-cube:not(#z) .set-switch span::after { top: 2px; background: linear-grad
 body.st-cube:not(#z) .set-switch:active span::after { scale: 1.15 .85; }
 body.st-cube:not(#z) :is(button, a):focus-visible { outline: 2px solid var(--cb-hot) !important; outline-offset: 3px; }
 /* The game viewer's top bar is the same slab as the header */
-body.st-cube:not(#z) .zone-header { background: linear-gradient(180deg, var(--cb-face), var(--cb-face2)) !important; color: var(--cb-ink) !important;
-    box-shadow: 0 5px 0 var(--cb-side) !important; border: 0 !important; }
-body.st-cube:not(#z) .zone-header :is(h2, a, #zoneName, #zoneAuthor) { color: var(--cb-ink) !important; }
+body.st-cube:not(#z) .zone-header { background: linear-gradient(180deg, var(--cb-hot), var(--cb-hot2)) !important; color: #fff !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 5px 0 var(--cb-hot-side) !important; border: 0 !important; }
+body.st-cube:not(#z) .zone-header :is(h2, a, #zoneName, #zoneAuthor, .info-button) { color: #fff !important; }
+body.st-cube:not(#z) .zone-header #zoneName { text-shadow: 1px 1px 0 var(--cb-hot2), 2px 2px 0 var(--cb-hot-side), 3px 3px 0 var(--cb-hot-side); }
+body.st-cube:not(#z) .zone-header .zone-controls > button {
+    --cb-face: color-mix(in srgb, var(--primary) 78%, white); --cb-face2: color-mix(in srgb, var(--primary) 88%, white);
+    --cb-side: var(--cb-hot-side); --cb-lit: rgba(255,255,255,.45); --cb-ink: #fff; --cb-drop: rgba(0,0,0,.22); color: #fff !important; }
+body.st-cube:not(#z) .zone-header .zone-controls > button :is(svg, .control-icon) { color: #fff; }
 
 /* ── Cards: slabs with a thick edge that tilt toward you ── */
 body.st-cube:not(#z) .zone-item { background: linear-gradient(180deg, var(--cb-face), var(--cb-face2)) !important; border: 0 !important; border-radius: 14px;
@@ -143,7 +169,7 @@ body.st-cube:not(#z) .zone-item { background: linear-gradient(180deg, var(--cb-f
     transition: transform .4s cubic-bezier(.34,1.6,.5,1), box-shadow .4s cubic-bezier(.34,1.6,.5,1), background-color .25s ease;
     animation-fill-mode: backwards; /* once a card has slid in, let go of it, so the hover tilt can take over */ }
 body.st-cube:not(#z) .zone-item:hover { transform: perspective(700px) translateY(-8px) rotateX(9deg);
-    box-shadow: inset 0 1px 0 var(--cb-lit), 0 11px 0 var(--cb-side), 0 22px 28px var(--cb-drop) !important; }
+    box-shadow: inset 0 1px 0 var(--cb-lit), 0 11px 0 var(--cb-hot), 0 22px 28px color-mix(in srgb, var(--primary) 30%, transparent) !important; }
 body.st-cube:not(#z) .zone-item:active { transform: perspective(700px) translateY(6px) scale(.97); box-shadow: inset 0 1px 0 var(--cb-lit), 0 1px 0 var(--cb-side), 0 2px 4px var(--cb-drop) !important; transition-duration: .06s; }
 body.st-cube:not(#z) .zone-item img { border-radius: 10px 10px 0 0; }
 body.st-cube:not(#z) .zone-item:hover img { transform: none; }
