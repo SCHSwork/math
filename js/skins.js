@@ -465,7 +465,7 @@ if (typeof MutationObserver !== "undefined") {
 
 // 3D: the dice buttons get a real 3D cube, which rolls before the random game opens.
 // The cube is 6 small faces turned with CSS 3D transforms (css/skins/cube.css); it is
-// only shown in the 3D style. It starts on 1 when the page loads, then every dice on the
+// only shown in the 3D style. It starts on 1 on a new visit, then every dice on the
 // page keeps the face it last landed on and rolls on from there. With reduced motion the
 // game opens at once, no roll.
 (function () {
@@ -474,8 +474,16 @@ if (typeof MutationObserver !== "undefined") {
     // How the cube turns to show each face to the front: [around x, around y]
     const FACES = [[0, 0], [0, -90], [-90, 0], [90, 0], [0, 90], [0, 180]];
     const TILT = "rotateX(-24deg) rotateY(34deg)";
-    // Where the dice is now, shared by the header dice and the game viewer's dice
+    // Where the dice is now, shared by the header dice and the game viewer's dice. It's
+    // kept for this tab (sessionStorage), so a reload or a game that reopens keeps the
+    // face, while a new visit starts on 1 again.
+    const KEY = "gnmath-dice-face";
     const pos = { face: 0, rx: 0, ry: 0 };
+    try {
+        const f = parseInt(sessionStorage.getItem(KEY), 10);
+        if (f >= 0 && f < FACES.length) { pos.face = f; [pos.rx, pos.ry] = FACES[f]; }
+    } catch (e) {}
+    const keep = () => { try { sessionStorage.setItem(KEY, String(pos.face)); } catch (e) {} };
     const pose = () => `${TILT} rotateX(${pos.rx}deg) rotateY(${pos.ry}deg)`;
     let rolling = false, pressed = null, pressedAt = 0;
     const buttons = () => document.querySelectorAll('#randomGame, .zone-controls [data-random], .zone-controls button[onclick="openRandomZone()"]');
@@ -517,6 +525,7 @@ if (typeof MutationObserver !== "undefined") {
         const [fx, fy] = FACES[face];
         const turn = (from, to) => { let a = from + 360 * (2 + Math.floor(Math.random() * 2)); return a - (((a - to) % 360) + 360) % 360; };
         pos.face = face; pos.rx = turn(pos.rx, fx); pos.ry = turn(pos.ry, fy);
+        keep();
         d.classList.remove("rolling"); void d.offsetWidth; d.classList.add("rolling");
         cube.style.transform = pose();
         // The other dice (in the game viewer or the header) quietly match it
