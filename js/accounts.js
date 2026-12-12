@@ -44,8 +44,19 @@ let cloudAuth = null, cloudDb = null, cloudUser = null;
 let cloudBusy = false, cloudStatus = "", cloudAutosaveTimer = null;
 
 // ── What goes into a save ────────────────────────────────────────────────────
+// The site's own bookkeeping for this browser: counters, timers and ids that
+// change by themselves. Saving them made every Live Save look like a change
+// (it even wrote its own fingerprint here), so it uploaded every 20 s with
+// nobody playing. They're no use on another device anyway.
+const CLOUD_DEVICE_ONLY_KEYS = new Set([
+    "gnmath-firebase-tally", "gnmath-firebase-usage", "gnmath-firebase-pace", "gnmath-sync-pace",
+    "gnmath-presence-id", "gnmath-presence-shared", "gnmath-booted", "gnmath-live-shared",
+    "gnmath-live-hash", "gnmath-live-save-slow2", "gnmath-error-queue", "gnmath-load-sizes",
+    "gnmath-mirror-down-at", "gnmath-reach-day", "gnmath-partner-reach", "gnmath-home-cached",
+    "gnmath-home-visitor", "gnmath-lite-fx-detected"
+]);
 function isCloudExcludedStorageKey(key) {
-    return isProtectedStorageKey(key) || key.startsWith("gnmath-cloud-") || key.startsWith("gnmath-cache-") || key.startsWith("firebase:")
+    return isProtectedStorageKey(key) || CLOUD_DEVICE_ONLY_KEYS.has(key) || key.startsWith("gnmath-cloud-") || key.startsWith("gnmath-cache-") || key.startsWith("firebase:")
         || key.startsWith("_gncraft");   // GN Craft (play/gncraft): saves on the Minecraft server, not here
 }
 function isCloudExcludedDb(name) {
@@ -110,8 +121,26 @@ function blobsOf(save) { return Array.isArray(save && save.blobs) ? save.blobs.f
 // same entry objects come back: remember what each one was split into, so a
 // big entry isn't turned into text and fingerprinted again every time.
 const splitMemo = new WeakMap();
+const lsSplitMemo = new Map();   // localStorage key -> { v, id, n, size }: the same big value isn't fingerprinted again
 async function splitBlobs(bundle) {
     const blobs = new Map();
+    // Big localStorage values (a custom background picture, games that keep
+    // big saves there) are stored once too, instead of going up with every save
+    const ls = {};
+    for (const [k, v] of Object.entries(bundle.localStorage || {})) {
+        if (typeof v !== "string" || v.length < CLOUD.blobMin) { ls[k] = v; continue; }
+        let m = lsSplitMemo.get(k);
+        if (!m || m.v !== v || !blobPackCache.has(m.id)) {
+            const j = JSON.stringify(v), id = (await sha256Hex(j)).slice(0, 32);
+            let packed = blobPackCache.get(id);
+            if (!packed) { packed = await gzipToB64(j); blobPackCache.set(id, packed); }
+            m = { v, id, n: Math.max(1, Math.ceil(packed.length / CLOUD.chunkChars)), size: packed.length };
+            lsSplitMemo.set(k, m);
+        }
+        if (!blobs.has(m.id)) blobs.set(m.id, { id: m.id, n: m.n, size: m.size, db: "localStorage" });
+        ls[k] = { __ref: m.id, n: m.n };
+    }
+    for (const k of [...lsSplitMemo.keys()]) if (!(k in ls)) lsSplitMemo.delete(k);
     const indexedDB = [];
     for (const db of bundle.indexedDB || []) {
         const stores = [];
@@ -142,7 +171,7 @@ async function splitBlobs(bundle) {
         }
         indexedDB.push({ ...db, stores });
     }
-    return { main: { ...bundle, v: 2, indexedDB }, blobs: [...blobs.values()] };
+    return { main: { ...bundle, v: 2, localStorage: ls, indexedDB }, blobs: [...blobs.values()] };
 }
 // Splits off the big entries and leaves out the biggest if the whole save is
 // over the cloud's limit (they stay on this device)
@@ -160,6 +189,7 @@ async function prepareCloudSave(bundle) {
     if (!out.size) return { packed, left, blobs, total };
     // Pack again without the left-out pointers
     main.indexedDB.forEach(db => db.stores.forEach(st => { st.entries = st.entries.filter(e => !(e && e.__ref && out.has(e.__ref))); }));
+    for (const [k, v] of Object.entries(main.localStorage || {})) if (v && v.__ref && out.has(v.__ref)) delete main.localStorage[k];
     const again = await packCloudBundle(main);
     const more = [...by.values()].map(b => ({ name: b.name, files: b.files, mb: Math.max(0.1, Math.round(b.bytes / 1e5) / 10) }));
     return { packed: again.packed, left: [...again.left, ...more], blobs: blobs.filter(b => !out.has(b.id)), total };
@@ -228,6 +258,7 @@ async function joinBlobs(bundle) {
     if (!bundle || bundle.v !== 2) return bundle;
     const want = new Map();
     for (const db of bundle.indexedDB || []) for (const st of db.stores) for (const e of st.entries) if (e && e.__ref) want.set(e.__ref, e.n || 1);
+    for (const v of Object.values(bundle.localStorage || {})) if (v && v.__ref) want.set(v.__ref, v.n || 1);
     const got = new Map();
     const ids = [...want.keys()];
     for (let i = 0; i < ids.length; i += 4) {
@@ -243,8 +274,10 @@ async function joinBlobs(bundle) {
     const done = blobsDone();
     for (const [id, n] of want) for (let j = 0; j < n; j++) done.add(`${id}_${j}`);
     try { localStorage.setItem(blobsDoneKey(), JSON.stringify([...done].slice(-3000))); } catch {}
+    const ls = {};
+    for (const [k, v] of Object.entries(bundle.localStorage || {})) ls[k] = v && v.__ref ? got.get(v.__ref) : v;
     return {
-        ...bundle, v: 1,
+        ...bundle, v: 1, localStorage: ls,
         indexedDB: bundle.indexedDB.map(db => ({ ...db, stores: db.stores.map(st => ({ ...st, entries: st.entries.map(e => e && e.__ref ? got.get(e.__ref) : e) })) }))
     };
 }
