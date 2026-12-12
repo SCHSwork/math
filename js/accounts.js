@@ -36,7 +36,8 @@ const CLOUD = {
     keys: {
         syncedGen: "gnmath-cloud-synced-gen",
         syncedHash: "gnmath-cloud-synced-hash",
-        pendingUndo: "gnmath-cloud-pending-undo"
+        pendingUndo: "gnmath-cloud-pending-undo",
+        localHash: "gnmath-cloud-local-hash"     // { gen, hash }: this device's own fingerprint of the synced save
     }
 };
 let cloudAuth = null, cloudDb = null, cloudUser = null;
@@ -202,7 +203,8 @@ async function uploadBlobs(blobs, have, onPart, fbHave = null) {
         let packed = blobPackCache.get(b.id);
         if (!packed) throw new Error("game data changed while saving, try again");
         const name = `${b.id}_${j}`;
-        const inFb = await cloudStep(savePart("blobs", name).set({ d: packed.slice(j * CLOUD.chunkChars, (j + 1) * CLOUD.chunkChars) }, { fb: !!fbHave }), 60000, `Uploading game data (part ${i + 1} of ${parts.length})`);
+        const what = `Uploading game data (part ${i + 1} of ${parts.length})`;
+        const inFb = await cloudStep(savePart("blobs", name).set({ d: packed.slice(j * CLOUD.chunkChars, (j + 1) * CLOUD.chunkChars) }, { fb: !!fbHave, ms: CLOUD_PART_MS, what }), CLOUD_PART_MAX_MS, what);
         if (!inFb) fbOk = false;
         markBlobPartDone(name);
     }
@@ -571,7 +573,10 @@ function savePart(kind, name) {
             return fb().get();
         },
         // Resolves true if Firebase has it too. fb: also copy it to Firebase now.
-        async set(v, { fb: copy = false } = {}) {
+        // ms/what: how long Firebase gets when the server didn't take it. The
+        // server's try (up to 45 s) used to count against the same 60 s, leaving
+        // Firebase about 15 s for a part on slow school Wi-Fi.
+        async set(v, { fb: copy = false, ms = 0, what = "Saving" } = {}) {
             let serverOk = false;
             try {
                 const res = await homeSaveFetch(path, { method: "PUT", body: v.d, headers: { "Content-Type": "text/plain" } });
@@ -580,7 +585,7 @@ function savePart(kind, name) {
                 // Anything else (e.g. full): just this piece goes to Firebase.
                 if (!res.ok) { homeSaveRefused = `the server said ${res.status}`; if ([401, 403, 404, 405].includes(res.status)) homeSavesDown(); }
             } catch {}
-            if (!serverOk) { await fb().set(v); return true; }   // then Firebase has to work
+            if (!serverOk) { await (ms ? cloudStep(fb().set(v), ms, what) : fb().set(v)); return true; }   // then Firebase has to work
             if (!copy) return false;
             // The server has it: give Firebase up to 30 s, but a Firebase problem
             // (e.g. its daily limit) doesn't fail the save
@@ -611,6 +616,7 @@ async function fetchCloudMeta() {
 let cloudQueue = null, cloudRetryTimer = null, cloudRetryDelay = 0, cloudFailRetryable = false;
 let cloudConflictWarned = "";
 let cloudConflictNoted = "";
+let cloudNewerCheckAt = 0, cloudNewerBusy = false, cloudNewerAsked = "";   // checkNewerCloudSave
 function uploadCloudSave(opts = {}) {
     if (!cloudUser) return Promise.resolve(false);
     if (cloudBusy) {
@@ -645,6 +651,7 @@ async function runCloudUpload(opts) {
 }
 async function cloudAutosaveTick() {
     if (!cloudUser) return;
+    if (!document.hidden) checkNewerCloudSave(5 * 60000);
     // Live Save is working: it saves to the GN 2.0 Server as you play, so the
     // full cloud save only needs to run every 10 minutes (and it catches
     // anything Live Save missed)
@@ -659,6 +666,7 @@ async function cloudAutosaveTick() {
 }
 function startCloudAutosave() {
     clearInterval(cloudAutosaveTimer);
+    cloudNewerCheckAt = Date.now();   // sign-in checks the account itself (cloudSyncOnSignIn)
     cloudSaveState.nextAt = Date.now() + CLOUD.autosaveMs;
     cloudAutosaveTimer = setInterval(() => { cloudSaveState.nextAt = Date.now() + CLOUD.autosaveMs; if (!document.hidden) cloudAutosaveTick(); }, CLOUD.autosaveMs);
 }
@@ -670,6 +678,7 @@ document.addEventListener("visibilitychange", () => {
     cloudAutosaveTick();
 });
 window.addEventListener("online", () => {
+    setTimeout(() => checkNewerCloudSave(0), 2000);
     if (cloudUser && cloudAutosaveTimer && (cloudRetryTimer || cloudFailRetryable)) {
         clearTimeout(cloudRetryTimer); cloudRetryTimer = null;
         setTimeout(() => uploadCloudSave({ background: true }), 3000);
@@ -691,21 +700,59 @@ function cloudErrorText(e) {
     const said = known[code] || msg || "Something went wrong.";
     return code && !said.includes(code) ? `${said} (${code})` : said;
 }
+// One save part: the GN 2.0 Server's try (up to 45 s) and then Firebase's own 60 s
+const CLOUD_PART_MS = 60000, CLOUD_PART_MAX_MS = 45000 + CLOUD_PART_MS + 5000;
 function cloudStep(promise, ms, what) {
     let t;
     return Promise.race([promise, new Promise((_, rej) => { t = setTimeout(() => rej(Object.assign(new Error(`${what} took too long (slow or no connection).`), { code: "deadline-exceeded" })), ms); })])
         .finally(() => clearTimeout(t));
 }
+// A fingerprint of everything that goes into a save. Usually the whole save as
+// text, as before. A device with a huge amount of game data can't be turned into
+// one piece of text at all (the browser stops at about 500 MB: "Invalid string
+// length"), so then it's the save with the big game data swapped for pointers,
+// which still changes whenever anything in it does.
+async function cloudBundleHash(bundle) {
+    try { return await sha256Hex(JSON.stringify(bundle)); }
+    catch (e) {
+        if (!(e instanceof RangeError)) throw e;
+        const { main } = await splitBlobs(bundle);
+        return "big:" + await sha256Hex(JSON.stringify(main));
+    }
+}
+// This device's own fingerprint of the save it last synced (after loading a
+// cloud save, the uploader's fingerprint doesn't match this device's text)
+function localSyncedHash() {
+    try {
+        const x = JSON.parse(localStorage.getItem(CLOUD.keys.localHash) || "null");
+        return x && x.gen && x.gen === localStorage.getItem(CLOUD.keys.syncedGen) ? x.hash : "";
+    } catch { return ""; }
+}
+function setLocalSyncedHash(gen, hash) {
+    try { if (gen && hash) localStorage.setItem(CLOUD.keys.localHash, JSON.stringify({ gen, hash })); else localStorage.removeItem(CLOUD.keys.localHash); } catch {}
+}
+// Nothing on this device changed since it last synced with the cloud
+async function deviceMatchesSynced(hash = "") {
+    if (!localStorage.getItem(CLOUD.keys.syncedGen)) return false;
+    const synced = localStorage.getItem(CLOUD.keys.syncedHash), mine = localSyncedHash();
+    if (!synced && !mine) return false;
+    try { if (!hash) hash = await cloudBundleHash(await collectCloudBundle()); } catch { return false; }
+    return hash === synced || hash === mine;
+}
+// A save cut off partway (slow connection) carries on with the parts it already
+// sent, instead of sending every part again on the next try
+let cloudPendingUpload = null;   // { uid, base, packedHash, gen, chunkCount, done: Map(part -> in Firebase too) }
 async function uploadCloudSaveNow({ force = false, background = false } = {}) {
     if (!cloudUser || cloudBusy) return false;
     cloudBusy = true;
     cloudFailRetryable = false;
     try {
-        const json = JSON.stringify(await collectCloudBundle());
-        const hash = await sha256Hex(json);
+        const bundle = await collectCloudBundle();
+        const hash = await cloudBundleHash(bundle);
         const sum = progressSummary();
         // Nothing changed since the last sync: skip the Firebase read entirely
-        if (!force && hash === localStorage.getItem(CLOUD.keys.syncedHash) && localStorage.getItem(CLOUD.keys.syncedGen)) {
+        // (unless newer progress from another device is waiting to load here)
+        if (!force && cloudSaveState.phase !== "conflict" && await deviceMatchesSynced(hash)) {
             noteSaveState("ok", { sum }); setCloudStatus("Up to date — " + new Date().toLocaleTimeString());
             return true;
         }
@@ -721,6 +768,14 @@ async function uploadCloudSaveNow({ force = false, background = false } = {}) {
         const meta = await cloudStep(fetchCloudMeta(), 30000, "Checking your account");
         clearTimeout(cloudSyncRetryTimer); cloudSyncRetryDelay = 0;
         if (typeof liveAdopt === "function") liveAdopt(meta);
+        // The last try did finish, only its answer was too slow: that newest save
+        // is this device's own, not another device's
+        if (meta && cloudPendingUpload && meta.gen === cloudPendingUpload.gen && cloudPendingUpload.uid === cloudUser.uid) {
+            localStorage.setItem(CLOUD.keys.syncedGen, meta.gen);
+            if (meta.hash) localStorage.setItem(CLOUD.keys.syncedHash, meta.hash);
+            setLocalSyncedHash(meta.gen, cloudPendingUpload.hash);
+            cloudPendingUpload = null;
+        }
         const localGen = localStorage.getItem(CLOUD.keys.syncedGen);
         if (meta && meta.gen !== localGen && !force) {
             // Someone saved from another device since this device last synced.
@@ -743,11 +798,12 @@ async function uploadCloudSaveNow({ force = false, background = false } = {}) {
         }
         if (meta && meta.hash === hash) {
             localStorage.setItem(CLOUD.keys.syncedHash, hash);
+            setLocalSyncedHash(meta.gen, hash);
             noteSaveState("ok", { size: meta.size || 0, sum }); setCloudStatus("Up to date — " + new Date().toLocaleTimeString());
             return true;
         }
         noteSaveState("saving", { step: "Packing your progress" });
-        const { packed, left, blobs, total } = await prepareCloudSave(JSON.parse(json));
+        const { packed, left, blobs, total } = await prepareCloudSave(bundle);
         if (packed.length > CLOUD.maxChars) {
             noteSaveState("error", { error: `The save is too big for the cloud (${(packed.length / 1e6).toFixed(1)} MB, the limit is ${(CLOUD.maxChars / 1e6).toFixed(0)} MB) even without game data. Your progress is safe on this device.` });
             setCloudStatus(`Save is too big for the cloud (${(packed.length / 1e6).toFixed(1)} MB).`);
@@ -756,8 +812,20 @@ async function uploadCloudSaveNow({ force = false, background = false } = {}) {
         cloudSaveState.left = left;
         // Game data the cloud already has (in this save or one kept from before) isn't sent again
         const have = new Set([meta, ...keptSaves(meta)].flatMap(blobsOf).map(b => b.id));
-        const gen = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         const chunkCount = Math.max(1, Math.ceil(packed.length / CLOUD.chunkChars));
+        // The same save tried again after it was cut off: reuse its name and the parts already sent
+        const packedHash = await sha256Hex(packed);
+        const base = meta && meta.gen ? meta.gen : "";
+        let pend = cloudPendingUpload;
+        if (!pend || pend.uid !== cloudUser.uid || pend.base !== base || pend.packedHash !== packedHash || pend.chunkCount !== chunkCount) {
+            // A different save now: the parts of the cut-off one aren't needed
+            // (unless that save did get recorded after all)
+            const recorded = pend && meta && [meta, meta.fbCopy, ...keptSaves(meta)].some(x => x && x.gen === pend.gen);
+            if (pend && pend.uid === cloudUser.uid && !recorded) for (const i of pend.done.keys()) savePart("chunks", `${pend.gen}_${i}`).delete().catch(() => {});
+            pend = cloudPendingUpload = { uid: cloudUser.uid, base, hash, packedHash, chunkCount, done: new Map(),
+                gen: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
+        }
+        const gen = pend.gen;
         // Copy to Firebase too if the last copy is 30+ minutes old (or the
         // server is down right now, so everything has to go there anyway)
         const oldFbCopy = meta && meta.fbCopy && meta.fbCopy.gen ? meta.fbCopy : null;
@@ -769,10 +837,13 @@ async function uploadCloudSaveNow({ force = false, background = false } = {}) {
         const blobParts = up.sent;
         let fbOk = up.fbOk;
         for (let i = 0; i < chunkCount; i++) {
-            noteSaveState("saving", { step: `Uploading part ${i + 1} of ${chunkCount}`, part: blobParts + i, parts: blobParts + chunkCount, size: total });
-            const inFb = await cloudStep(savePart("chunks", `${gen}_${i}`).set({ d: packed.slice(i * CLOUD.chunkChars, (i + 1) * CLOUD.chunkChars) }, { fb: copyNow }), 60000, `Uploading part ${i + 1} of ${chunkCount}`);
-            if (!inFb) fbOk = false;
+            if (pend.done.has(i) && (!copyNow || pend.done.get(i))) continue;   // sent by the try that was cut off
+            const what = `Uploading part ${i + 1} of ${chunkCount}`;
+            noteSaveState("saving", { step: what, part: blobParts + i, parts: blobParts + chunkCount, size: total });
+            const inFb = await cloudStep(savePart("chunks", `${gen}_${i}`).set({ d: packed.slice(i * CLOUD.chunkChars, (i + 1) * CLOUD.chunkChars) }, { fb: copyNow, ms: CLOUD_PART_MS, what }), CLOUD_PART_MAX_MS, what);
+            pend.done.set(i, !!inFb);
         }
+        if (copyNow) for (const v of pend.done.values()) if (!v) fbOk = false;
         noteSaveState("saving", { step: "Finishing up", part: 1, parts: 1 });
         // Replacing the cloud save keeps the old one for a week; expired ones are deleted
         const replacing = !!(meta && meta.gen && (force || meta.gen !== localGen));
@@ -793,8 +864,10 @@ async function uploadCloudSaveNow({ force = false, background = false } = {}) {
             updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
             kept
         }), 30000, "Finishing up");
+        cloudPendingUpload = null;
         localStorage.setItem(CLOUD.keys.syncedGen, gen);
         localStorage.setItem(CLOUD.keys.syncedHash, hash);
+        setLocalSyncedHash(gen, hash);
         for (const old of drop) {
             if (old.gen === gen || kept.some(k => k.gen === old.gen) || (fbCopy && old.gen === fbCopy.gen)) continue;
             for (let i = 0; i < (old.chunkCount || 0); i++) savePart("chunks", `${old.gen}_${i}`).delete().catch(() => {});
@@ -901,12 +974,14 @@ function drainCloudQueue() {
     cloudQueue = null;
     runCloudUpload(q.opts).then(q.resolve, () => q.resolve(false));
 }
-async function downloadCloudSave({ previous = "", whenIdle = false } = {}) {
+// skipDeviceCopy: this device has nothing new since its last sync, so there's
+// no copy of it worth keeping (that progress was a cloud save already)
+async function downloadCloudSave({ previous = "", whenIdle = false, skipDeviceCopy = false } = {}) {
     if (!cloudUser || cloudBusy) return false;
     cloudBusy = true;
     try {
         setCloudStatus("Loading cloud save…");
-        await keepDeviceCopy();
+        if (!skipDeviceCopy) await keepDeviceCopy();
         let meta = await cloudStep(fetchCloudMeta(), 30000, "Checking your account");
         if (!meta) { setCloudStatus("No cloud save yet."); return false; }
         if (previous) {
@@ -940,9 +1015,18 @@ async function downloadCloudSave({ previous = "", whenIdle = false } = {}) {
         await applyCloudBundle(bundle);
         if (previous || usedBackup) {
             localStorage.removeItem(CLOUD.keys.syncedHash);
+            setLocalSyncedHash("", "");
         } else {
             localStorage.setItem(CLOUD.keys.syncedGen, meta.gen);
             localStorage.setItem(CLOUD.keys.syncedHash, meta.hash);
+            // This device's own fingerprint of what it just loaded, so the next
+            // autosave doesn't send the same progress straight back
+            const loadedGen = meta.gen;
+            setTimeout(() => {
+                collectCloudBundle().then(cloudBundleHash).then(h => {
+                    if (localStorage.getItem(CLOUD.keys.syncedGen) === loadedGen && !localSyncedHash()) setLocalSyncedHash(loadedGen, h);
+                }).catch(() => {});
+            }, 0);
         }
         refreshSiteFromStorage();
         if (previous || usedBackup) finishGoingBack();
@@ -982,6 +1066,13 @@ async function cloudSyncOnSignIn() {
         const when = meta.updatedAt && meta.updatedAt.toDate ? meta.updatedAt.toDate().toLocaleString() : "earlier";
         const here = progressSummary(), cloud = meta.sum || null;
         const deviceLess = progressIsLess(here, cloud), cloudLess = progressIsLess(cloud, here);
+        // Nothing new on this device since it last synced (an old Chromebook that
+        // still has last week's progress): the cloud save is simply newer, so load
+        // it without asking, even if this device's numbers look bigger
+        if (await deviceMatchesSynced()) {
+            if (!(await downloadCloudSave({ whenIdle: true, skipDeviceCopy: true }))) cloudSyncRetry(new Error("Couldn't load your cloud save (slow or no connection)."));
+            return;
+        }
         // Load the cloud save without asking, unless this device clearly has more
         // progress. This device's progress is kept for a week first (keepDeviceCopy),
         // so it can still be brought back from Account → Earlier cloud saves.
@@ -1027,6 +1118,46 @@ function cloudSyncRetry(e) {
     setCloudStatus("Couldn't reach the cloud: " + (e.message || e));
     cloudSyncRetryTimer = setTimeout(() => { cloudSyncRetryTimer = null; cloudSaveState.retryAt = 0; if (cloudUser) cloudSyncOnSignIn(); }, cloudSyncRetryDelay);
 }
+// ── Newer progress from another Chromebook ──────────────────────────────────
+// A tab left open on another Chromebook (or one woken from sleep, with its old
+// cookies and old progress) only checked the account when the page loaded, so it
+// kept showing old progress. Now it checks when the tab comes back into view, and
+// every 5 minutes while it's open (one small Firebase read). Newer progress loads
+// in place, the same way as on sign-in: no page reload, so the page, the list and
+// the scroll position stay where they were. A game that's open isn't closed: the
+// newer progress loads when it's closed. This device's progress never goes over
+// the newer save (the save checks first, and the server turns down a Live Save
+// built on an older save).
+async function checkNewerCloudSave(minGap = 60000) {
+    if (!cloudUser || !cloudAutosaveTimer || cloudBusy || cloudNewerBusy) return;
+    if (Date.now() - cloudNewerCheckAt < minGap) return;
+    if (typeof fbBackgroundPaused === "function" && fbBackgroundPaused()) return;
+    cloudNewerCheckAt = Date.now();
+    cloudNewerBusy = true;
+    try {
+        const meta = await cloudStep(fetchCloudMeta(), 20000, "Checking for newer progress");
+        if (typeof liveAdopt === "function") liveAdopt(meta);
+        if (!cloudUser || !meta || !meta.gen || meta.gen === localStorage.getItem(CLOUD.keys.syncedGen) || cloudBusy) return;
+        if (gameIsOpen()) {
+            // Closing the game saves, finds this newer save and loads it then
+            if (cloudSaveState.phase !== "conflict") {
+                cloudConflictWarned = "";
+                noteSaveState("conflict"); setCloudStatus("Another device saved newer progress. It loads when you close this game.");
+                if (typeof renderSaveChip === "function") renderSaveChip();
+            }
+            return;
+        }
+        // Already asked which progress to keep and nothing was picked: don't ask
+        // again every time the tab comes back (the Account panel still offers it)
+        if (cloudNewerAsked === meta.gen && cloudSaveState.phase === "conflict") return;
+        cloudNewerAsked = meta.gen;
+        await cloudSyncOnSignIn();
+    } catch (e) { console.info("Couldn't check for newer progress", e); }
+    finally { cloudNewerBusy = false; }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(() => checkNewerCloudSave(), 500); });
+window.addEventListener("focus", () => checkNewerCloudSave());
+window.addEventListener("pageshow", e => { if (e.persisted) checkNewerCloudSave(0); });   // page restored from the back/forward cache
 
 // ── Accounts ────────────────────────────────────────────────────────────────
 function normalizeUsername(raw) { return (raw || "").trim().toLowerCase(); }
@@ -1484,6 +1615,7 @@ async function cloudDeleteAccount() {
         await cloudUser.delete();
         localStorage.removeItem(CLOUD.keys.syncedGen);
         localStorage.removeItem(CLOUD.keys.syncedHash);
+        setLocalSyncedHash("", "");
         cloudStatus = "";
         notify("Your account and cloud save were deleted.", { type: "success" });
     } catch (e) {
@@ -1577,6 +1709,7 @@ async function rewindTo(at) {
         await applyCloudBundle(bundle);
         // It becomes the cloud save (the one it replaces is kept a week)
         localStorage.removeItem(CLOUD.keys.syncedHash);
+        setLocalSyncedHash("", "");
         refreshSiteFromStorage();
         finishGoingBack();
         notify("Went back to your save from " + new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + ".", { type: "success" });
@@ -2088,6 +2221,7 @@ async function initCloudAccounts() {
             if (wasSignedIn && !user) {
                 localStorage.removeItem(CLOUD.keys.syncedGen);
                 localStorage.removeItem(CLOUD.keys.syncedHash);
+                setLocalSyncedHash("", "");
             }
         });
         // Save when a game is closed
