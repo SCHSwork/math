@@ -85,8 +85,16 @@ const REPLACED_LIBRARY_GAMES = {
     "180": "washed:washed/180.html",
     // Sandboxels: the library has 1.11.2; this is 1.13.2 from R74n's own repo. R74n's
     // own "you may be on a website that has embedded our simulator" notice is left in.
-    "309": "washed:washed/309.html"
+    "309": "washed:washed/309.html",
+    // Smash Karts: the library's copy was an old 2021 build with its StreamingAssets
+    // folder missing and its web requests cut off by whoever packed it, so it never
+    // got past "Loading...". This is Tall Team's own GitHub Pages copy of smashkarts.io
+    // (the same page, byte for byte), played at its own address in the player, so it's
+    // always the version their servers expect. It shows Tall Team's own ads.
+    "370": "https://ghp1tallteam.github.io/"
 };
+// Replacements above that play at their own address (an https:// page, not a file GN 2.0 writes in)
+const REPLACED_IN_PLAYER = new Set(["370"]);
 // Games the library added after the clean version. They're hidden, and admins
 // and the owner are told about them so each one can be checked (admin.js).
 let newLibraryGames = [];
@@ -757,7 +765,7 @@ async function listZones() {
             // list renamed a game's file (e.g. 320-fix2.html → 320-fix3.html), use that
             // game's file from the clean version; games added after it are hidden.
             const file = String(z.url || "").match(/^\{HTML_URL\}\/?(.+)$/);
-            if (REPLACED_LIBRARY_GAMES[String(z.id)]) { z.url = REPLACED_LIBRARY_GAMES[String(z.id)]; return true; }
+            if (REPLACED_LIBRARY_GAMES[String(z.id)]) { z.url = REPLACED_LIBRARY_GAMES[String(z.id)]; if (REPLACED_IN_PLAYER.has(String(z.id))) { z.inPlayer = true; z.noSaves = true; } return true; }
             if (file && FIXED_LIBRARY_PAGES[file[1]]) { z.url = "washed:" + FIXED_LIBRARY_PAGES[file[1]]; return true; }
             if (!pinnedFiles || !file || pinnedFiles.has(file[1])) return true;
             // Washed copy of this exact file: use it

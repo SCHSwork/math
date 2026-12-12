@@ -587,10 +587,11 @@
   {
    "id": 400075,
    "name": "Windows XP",
-   "path": "xp/index.html",
+   "gh": "SCHSwork/GN-originals@3233bed1aaaedc7f342755071c9d76b481c3ed27/games/winxp/index.html",
    "cover": "xp/cover.svg",
+   "by": "ShizukuIchi",
    "sources": [
-    "selenite-cc/selenite-old@9c743188888af0986c8c7b293dbac8f9e421a4ee/xp"
+    "SCHSwork/GN-originals@3233bed1aaaedc7f342755071c9d76b481c3ed27/games/winxp"
    ]
   },
   {

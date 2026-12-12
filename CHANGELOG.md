@@ -2,6 +2,14 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 12, 2026 — Broken games fixed
+
+### Fixed
+- **Windows XP** works again. Selenite's copy loaded its files from Glitch, which has shut down. It's now ShizukuIchi's open-source Windows XP in React (MIT), built for GN 2.0 and kept in GN Originals (`games/winxp`). Same id, so favorites carry over.
+- **Smash Karts** plays Tall Team's own GitHub Pages copy of smashkarts.io (`ghp1tallteam.github.io`) at its own address in the player, so it's always the version their servers expect. The library's copy was an old build with files missing that never got past "Loading...". It shows Tall Team's ads.
+- **Fork n Sausage** levels load (Unity's StreamingAssets folder is found from the page's `<base>`, not the site's address).
+- **Games whose files come from githack** (AdVenture Capitalist and others) switch to jsDelivr when a network blocks githack, and files too big for jsDelivr come from the GN 2.0 Server.
+
 ## December 11, 2026 — Multiplayer games' files moved to GN Originals
 
 ### Changed
