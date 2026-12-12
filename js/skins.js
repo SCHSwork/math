@@ -465,15 +465,27 @@ if (typeof MutationObserver !== "undefined") {
 
 // 3D: the dice buttons get a real 3D cube, which rolls before the random game opens.
 // The cube is 6 small faces turned with CSS 3D transforms (css/skins/cube.css); it is
-// only shown in the 3D style. With reduced motion the game opens at once, no roll.
+// only shown in the 3D style. It starts on 1 when the page loads, then every dice on the
+// page keeps the face it last landed on and rolls on from there. With reduced motion the
+// game opens at once, no roll.
 (function () {
     const on = () => document.body.classList.contains("st-cube");
     const still = () => document.body.classList.contains("reduced-motion") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
     // How the cube turns to show each face to the front: [around x, around y]
     const FACES = [[0, 0], [0, -90], [-90, 0], [90, 0], [0, 90], [0, 180]];
     const TILT = "rotateX(-24deg) rotateY(34deg)";
+    // Where the dice is now, shared by the header dice and the game viewer's dice
+    const pos = { face: 0, rx: 0, ry: 0 };
+    const pose = () => `${TILT} rotateX(${pos.rx}deg) rotateY(${pos.ry}deg)`;
     let rolling = false, pressed = null, pressedAt = 0;
     const buttons = () => document.querySelectorAll('#randomGame, .zone-controls [data-random], .zone-controls button[onclick="openRandomZone()"]');
+    // Put a cube on its current face at once, with no tumble
+    function snap(cube) {
+        cube.style.transition = "none";
+        cube.style.transform = pose();
+        void cube.offsetWidth;
+        cube.style.transition = "";
+    }
     function addDice() {
         buttons().forEach(btn => {
             if (btn.querySelector(".dice3d")) return;
@@ -482,8 +494,8 @@ if (typeof MutationObserver !== "undefined") {
             d.className = "dice3d";
             d.setAttribute("aria-hidden", "true");
             d.innerHTML = '<span class="d3"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
-            d.dataset.rx = "0"; d.dataset.ry = "0";
             btn.appendChild(d);
+            snap(d.firstChild);
         });
     }
     window.stCubeDice = function () { if (on()) addDice(); };
@@ -492,18 +504,26 @@ if (typeof MutationObserver !== "undefined") {
         const b = e.target.closest && e.target.closest("#randomGame, .zone-controls [data-random]");
         if (b) { pressed = b; pressedAt = Date.now(); }
     }, true);
+    // The roll: a quick squash to wind up, a throw while it tumbles, a landing with a
+    // squash, one small bounce and a wobble as it settles (keyframes in cube.css)
+    const LAND = 760, DONE = 1120;
     function roll(btn, done) {
         const d = btn.querySelector(".dice3d"), cube = d && d.querySelector(".d3");
         if (!cube || !d.offsetParent) { done(); return; }
         rolling = true;
-        // Land on a random face, after one or two full tumbles each way
-        const [fx, fy] = FACES[Math.floor(Math.random() * 6)];
-        const turn = (from, to) => { let a = from + 360 * (1 + Math.floor(Math.random() * 2)); return a - (((a - to) % 360) + 360) % 360; };
-        const rx = turn(+d.dataset.rx + 360, fx), ry = turn(+d.dataset.ry + 360, fy);
-        d.dataset.rx = rx; d.dataset.ry = ry;
+        // Land on a new face, after one or two full tumbles each way from where it is now
+        let face = Math.floor(Math.random() * 5);
+        if (face >= pos.face) face++;
+        const [fx, fy] = FACES[face];
+        const turn = (from, to) => { let a = from + 360 * (2 + Math.floor(Math.random() * 2)); return a - (((a - to) % 360) + 360) % 360; };
+        pos.face = face; pos.rx = turn(pos.rx, fx); pos.ry = turn(pos.ry, fy);
         d.classList.remove("rolling"); void d.offsetWidth; d.classList.add("rolling");
-        cube.style.transform = `${TILT} rotateX(${rx}deg) rotateY(${ry}deg)`;
-        setTimeout(() => { rolling = false; d.classList.remove("rolling"); done(); }, 980);
+        cube.style.transform = pose();
+        // The other dice (in the game viewer or the header) quietly match it
+        buttons().forEach(b => { const c = b.querySelector(".d3"); if (c && c !== cube) snap(c); });
+        setTimeout(() => { btn.classList.remove("d3-thud"); void btn.offsetWidth; btn.classList.add("d3-thud"); }, LAND);
+        setTimeout(() => { btn.classList.remove("d3-thud"); }, LAND + 260);
+        setTimeout(() => { rolling = false; d.classList.remove("rolling"); done(); }, DONE);
     }
     // Wrap the random game button's action: roll first, then pick the game
     const wrap = () => {
