@@ -127,8 +127,8 @@ body.st-cube:not(#z) .set-tabs button { border-radius: 10px; margin-bottom: 0; }
 /* Switches: the knob is a little key in a sunken track; it squishes while held and snaps across */
 body.st-cube:not(#z) .set-switch span { background: var(--cb-well); box-shadow: inset 0 2px 0 var(--cb-drop); }
 body.st-cube:not(#z) .set-switch input:checked + span { background: linear-gradient(180deg, var(--cb-hot2), var(--cb-hot)); box-shadow: inset 0 2px 0 rgba(0,0,0,.25); }
-body.st-cube:not(#z) .set-switch span::after { top: 2px; background: linear-gradient(180deg, var(--cb-face), var(--cb-face2));
-    box-shadow: inset 0 1px 0 var(--cb-lit), 0 2px 0 var(--cb-side), 0 3px 4px var(--cb-drop);
+body.st-cube:not(#z) .set-switch span::after { top: 2px; background: linear-gradient(180deg, #fff, #dde2ea);
+    box-shadow: 0 2px 0 #aab2c0, 0 3px 4px var(--cb-drop);
     transition: transform .3s cubic-bezier(.34,1.7,.5,1), scale .12s ease; }
 body.st-cube:not(#z) .set-switch:active span::after { scale: 1.15 .85; }
 body.st-cube:not(#z) :is(button, a):focus-visible { outline: 2px solid var(--cb-hot) !important; outline-offset: 3px; }
