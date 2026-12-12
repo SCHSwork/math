@@ -38,7 +38,8 @@ const SITE_SKINS = {
     vend:     { label: "Vending machine", note: "Games on coils behind glass, each with a slot number and a price" },
     museum:   { label: "Art museum",     note: "Games hang in frames under spotlights, with a placard" },
     receipt:  { label: "Receipt",        note: "The page is a long store receipt and games are line items" },
-    metro:    { label: "Subway map",     note: "Games are stations along colored train lines" }
+    metro:    { label: "Subway map",     note: "Games are stations along colored train lines" },
+    cube:     { label: "3D",             note: "Chunky 3D buttons you press down, tilting cards, and a real dice that rolls" }
 };
 const SKIN_KEY = "gnmath-site-skin";
 const SKINS_WITH_SCENES = new Set(["default", "glass"]);
@@ -90,6 +91,7 @@ function applySiteSkin(skin = getSiteSkin()) {
     if (skin === "dock") buildDock();
     if (window.stAquaFx) window.stAquaFx();
     if (window.stPopupFx) window.stPopupFx();
+    if (window.stCubeDice) window.stCubeDice();
     placeStatusLight();
 }
 // The Dock style shows the status light inside the dock, by the clock; other styles keep it in its corner
@@ -459,4 +461,66 @@ if (typeof MutationObserver !== "undefined") {
         document.querySelectorAll(AREAS).forEach(el => mo.observe(el, { childList: true }));
     };
     window.stPopupFx();
+})();
+
+// 3D: the dice buttons get a real 3D cube, which rolls before the random game opens.
+// The cube is 6 small faces turned with CSS 3D transforms (css/skins/cube.css); it is
+// only shown in the 3D style. With reduced motion the game opens at once, no roll.
+(function () {
+    const on = () => document.body.classList.contains("st-cube");
+    const still = () => document.body.classList.contains("reduced-motion") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    // How the cube turns to show each face to the front: [around x, around y]
+    const FACES = [[0, 0], [0, -90], [-90, 0], [90, 0], [0, 90], [0, 180]];
+    const TILT = "rotateX(-24deg) rotateY(34deg)";
+    let rolling = false, pressed = null, pressedAt = 0;
+    const buttons = () => document.querySelectorAll('#randomGame, .zone-controls [data-random], .zone-controls button[onclick="openRandomZone()"]');
+    function addDice() {
+        buttons().forEach(btn => {
+            if (btn.querySelector(".dice3d")) return;
+            if (btn.id !== "randomGame") btn.dataset.random = "1";
+            const d = document.createElement("span");
+            d.className = "dice3d";
+            d.setAttribute("aria-hidden", "true");
+            d.innerHTML = '<span class="d3"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+            d.dataset.rx = "0"; d.dataset.ry = "0";
+            btn.appendChild(d);
+        });
+    }
+    window.stCubeDice = function () { if (on()) addDice(); };
+    // Remember which dice button was pressed (a hold for options never reaches the roll)
+    document.addEventListener("click", e => {
+        const b = e.target.closest && e.target.closest("#randomGame, .zone-controls [data-random]");
+        if (b) { pressed = b; pressedAt = Date.now(); }
+    }, true);
+    function roll(btn, done) {
+        const d = btn.querySelector(".dice3d"), cube = d && d.querySelector(".d3");
+        if (!cube || !d.offsetParent) { done(); return; }
+        rolling = true;
+        // Land on a random face, after one or two full tumbles each way
+        const [fx, fy] = FACES[Math.floor(Math.random() * 6)];
+        const turn = (from, to) => { let a = from + 360 * (1 + Math.floor(Math.random() * 2)); return a - (((a - to) % 360) + 360) % 360; };
+        const rx = turn(+d.dataset.rx + 360, fx), ry = turn(+d.dataset.ry + 360, fy);
+        d.dataset.rx = rx; d.dataset.ry = ry;
+        d.classList.remove("rolling"); void d.offsetWidth; d.classList.add("rolling");
+        cube.style.transform = `${TILT} rotateX(${rx}deg) rotateY(${ry}deg)`;
+        setTimeout(() => { rolling = false; d.classList.remove("rolling"); done(); }, 980);
+    }
+    // Wrap the random game button's action: roll first, then pick the game
+    const wrap = () => {
+        const orig = window.openRandomZone;
+        if (typeof orig !== "function" || orig.stCube) return;
+        const wrapped = function () {
+            const btn = Date.now() - pressedAt < 400 ? pressed : null;
+            pressed = null;
+            if (!btn || !on() || still()) return orig.apply(this, arguments);
+            if (rolling) return;
+            const args = arguments;
+            roll(btn, () => orig.apply(this, args));
+        };
+        wrapped.stCube = true;
+        window.openRandomZone = wrapped;
+    };
+    wrap();
+    document.addEventListener("DOMContentLoaded", wrap);
+    window.stCubeDice();
 })();

@@ -1,0 +1,146 @@
+/* GN 2.0 site style: 3D
+   Loaded only while this style is on (see js/skins.js). Shared parts, picker
+   previews and fonts stay in css/styles.css.
+
+   Chunky 3D look: every button is a key with a thick side you press down, cards
+   are slabs that tilt toward you, and the dice button is a real 3D cube that
+   rolls (built and rolled by js/skins.js). Only transforms and box-shadows, no
+   3D library, so it stays light on school Chromebooks. Reduced motion keeps the
+   3D shapes but drops the tilting and rolling. */
+body.st-cube:not(#z) #scene { display: none !important; }
+body.st-cube:not(#z) .logo { -webkit-text-fill-color: currentColor; -webkit-background-clip: border-box; background-clip: border-box; background: none; }
+body.st-cube:not(#z) .zone-item::before { display: none; }
+
+body.st-cube:not(#z) {
+    --primary: #ff7a3d; --primary-hover: #ff935f; --primary-light: rgba(255,122,61,.16); --primary-lighter: rgba(255,122,61,.08);
+    --text: #f2f3ff; --text-muted: #b9bde6; --text-light: #a3a8d6; --accent-text: #ffb088;
+    --bg: #171a36; --bg-secondary: #1f2348; --surface: #2a3068; --surface-hover: #323a7a; --border: #3a4285; --border-light: #2c3266;
+    --glass: #1f2348; --gradient-surface: linear-gradient(180deg, #2f3672, #272d62); --gradient-primary: linear-gradient(180deg, #ff8a4f, #f2672a);
+    --shadow-sm: 0 4px 0 #12152e; --shadow: 0 6px 0 #12152e, 0 10px 18px rgba(0,0,0,.35); --shadow-lg: 0 6px 0 #12152e, 0 12px 22px rgba(0,0,0,.4); --shadow-xl: 0 10px 0 #12152e, 0 18px 30px rgba(0,0,0,.45);
+    --radius: 14px; --radius-sm: 10px; --radius-lg: 16px; --radius-xl: 20px;
+    /* key colors: the face, its lit top edge and the thick side under it */
+    --k-face: linear-gradient(180deg, #3c4590, #2e3574);
+    --k-side: #161a3d;
+    --k-hot: linear-gradient(180deg, #ff935f, #f2672a);
+    --k-hot-side: #a8401a;
+    --k-lit: inset 0 2px 0 rgba(255,255,255,.18);
+    font-family: "Segoe UI", system-ui, Roboto, sans-serif;
+    background: radial-gradient(ellipse 70% 50% at 50% -10%, #343c86 0%, transparent 70%), #171a36 !important;
+    background-attachment: fixed !important; color: var(--text);
+}
+/* A floor of grid lines fading into the distance behind everything (drawn once, never animated) */
+body.st-cube:not(#z)::before {
+    content: ""; position: fixed; left: -50%; right: -50%; bottom: 0; height: 55vh; z-index: -1; pointer-events: none;
+    background: linear-gradient(rgba(140,150,255,.22) 2px, transparent 2px) 0 0 / 70px 70px, linear-gradient(90deg, rgba(140,150,255,.22) 2px, transparent 2px) 0 0 / 70px 70px;
+    transform: perspective(380px) rotateX(62deg); transform-origin: 50% 100%;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 70%); mask-image: linear-gradient(180deg, transparent 0%, #000 70%);
+}
+
+/* ── Header: a thick slab ── */
+body.st-cube:not(#z) header { background: linear-gradient(180deg, #333b7e, #272e66) !important; border-bottom: 0; box-shadow: 0 8px 0 #12152e, 0 14px 28px rgba(0,0,0,.45) !important; backdrop-filter: none; margin-bottom: 8px; }
+/* Logo: block letters pushed out of the page */
+body.st-cube:not(#z) .logo { color: #fff; font-weight: 900; letter-spacing: .01em;
+    text-shadow: 1px 1px 0 #ffb088, 2px 2px 0 #ff935f, 3px 3px 0 #f2672a, 4px 4px 0 #d9541c, 5px 5px 0 #a8401a, 6px 6px 0 #7c2f13, 8px 10px 10px rgba(0,0,0,.45); }
+
+/* ── Keys: every button has a face and a thick side; it rises when you point at it and sinks when pressed ── */
+body.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, #gotd .gotd-play, .zone-controls > button, .skin-pick) {
+    background: var(--k-face) !important; color: #eef0ff !important; border: 0 !important;
+    box-shadow: var(--k-lit), 0 5px 0 var(--k-side), 0 8px 14px rgba(0,0,0,.35) !important;
+    transform: translateY(-2px); font-weight: 700;
+    transition: transform .12s ease, box-shadow .12s ease, background .2s ease !important;
+}
+body.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, #gotd .gotd-play, .zone-controls > button, .skin-pick):hover {
+    transform: translateY(-4px); box-shadow: var(--k-lit), 0 7px 0 var(--k-side), 0 12px 18px rgba(0,0,0,.4) !important;
+}
+body.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, #gotd .gotd-play, .zone-controls > button, .skin-pick):active {
+    transform: translateY(3px) !important; box-shadow: var(--k-lit), 0 0 0 var(--k-side), 0 2px 4px rgba(0,0,0,.3) !important;
+}
+/* Main actions and picked options are hot orange keys */
+body.st-cube:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, .ht-tab[aria-selected="true"], .seg button[aria-selected="true"], :is(.theme-button, .finder-chip, .skin-pick).active) {
+    background: var(--k-hot) !important; color: #fff !important; text-shadow: 0 1px 0 rgba(120,40,10,.5);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 5px 0 var(--k-hot-side), 0 8px 14px rgba(0,0,0,.35) !important;
+}
+body.st-cube:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, .ht-tab[aria-selected="true"], .seg button[aria-selected="true"], :is(.theme-button, .finder-chip, .skin-pick).active):hover {
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 7px 0 var(--k-hot-side), 0 12px 18px rgba(0,0,0,.4) !important;
+}
+body.st-cube:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, .ht-tab[aria-selected="true"], .seg button[aria-selected="true"], :is(.theme-button, .finder-chip, .skin-pick).active):active {
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 0 0 var(--k-hot-side), 0 2px 4px rgba(0,0,0,.3) !important;
+}
+body.st-cube:not(#z) .control-button { border-radius: 12px !important; }
+body.st-cube:not(#z) .control-button .control-icon { color: #eef0ff; }
+body.st-cube:not(#z) .control-button:hover .control-icon { transform: none; }
+body.st-cube:not(#z) .control-button.has-options { box-shadow: inset 0 0 0 2px #ffb088, 0 5px 0 var(--k-side), 0 8px 14px rgba(0,0,0,.35) !important; }
+body.st-cube:not(#z) .seg { background: #151936; border: 0; box-shadow: inset 0 3px 0 rgba(0,0,0,.35); padding: 4px 4px 7px; }
+body.st-cube:not(#z) .ht-tabs { padding: 4px 2px 10px; }
+
+/* ── Cards: slabs with a thick edge that tilt toward you ── */
+body.st-cube:not(#z) .zone-item { background: linear-gradient(180deg, #343c80, #2a3068) !important; border: 0 !important; border-radius: 14px;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 8px 0 #151938, 0 14px 22px rgba(0,0,0,.4) !important; transform-origin: 50% 100%;
+    animation-fill-mode: backwards; /* once a card has slid in, let go of it, so the hover tilt can take over */ }
+body.st-cube:not(#z) .zone-item:hover { transform: perspective(700px) translateY(-8px) rotateX(9deg);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 12px 0 #151938, 0 24px 30px rgba(0,0,0,.5) !important; }
+body.st-cube:not(#z) .zone-item:active { transform: perspective(700px) translateY(2px); box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 2px 0 #151938, 0 4px 8px rgba(0,0,0,.35) !important; transition-duration: .1s; }
+body.st-cube:not(#z) .zone-item img { border-radius: 10px 10px 0 0; }
+body.st-cube:not(#z) .zone-item:hover img { transform: none; }
+body.st-cube:not(#z) .zone-item button { color: #f2f3ff; font-weight: 700; }
+
+/* ── Panels: thick slabs too ── */
+body.st-cube:not(#z) :is(#gotd, .settings-section, .filter-menu) { background: linear-gradient(180deg, #2f3672, #272d62) !important; border: 0 !important;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.12), 0 7px 0 #12152e, 0 12px 20px rgba(0,0,0,.35) !important; }
+body.st-cube:not(#z) :is(.popup, .status-panel, .toast) { background: #272d62 !important; border: 0 !important;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 10px 0 #12152e, 0 22px 40px rgba(0,0,0,.55) !important; }
+body.st-cube:not(#z) .popup-header { background: linear-gradient(180deg, #3c4590, #323a7a) !important; color: #fff !important; box-shadow: 0 4px 0 #1c2048; }
+body.st-cube:not(#z) .section-title { color: #fff; font-weight: 900; text-shadow: 1px 1px 0 #f2672a, 2px 2px 0 #a8401a, 3px 4px 4px rgba(0,0,0,.4); }
+body.st-cube:not(#z) .section-title .section-count { color: #b9bde6; text-shadow: none; }
+
+/* ── Fields: wells sunk into the page ── */
+body.st-cube:not(#z) :is(#searchBar, #searchBar:focus, input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), select, textarea, .set-search) {
+    background: #12152e !important; color: #f2f3ff !important; border: 0 !important; caret-color: #ff935f;
+    box-shadow: inset 0 4px 0 rgba(0,0,0,.4), inset 0 -1px 0 rgba(255,255,255,.08) !important;
+}
+body.st-cube:not(#z) #searchBar:focus { box-shadow: inset 0 4px 0 rgba(0,0,0,.4), 0 0 0 2px #ff935f !important; transform: none; }
+body.st-cube:not(#z) :is(#searchBar, input, textarea)::placeholder { color: #9ea3d2; }
+body.st-cube:not(#z) footer { background: #1f2348 !important; border-top: 0; box-shadow: 0 -6px 0 #12152e; }
+
+/* ── The dice: a real cube on the dice buttons (js/skins.js adds it), hidden in other styles ── */
+.dice3d { display: none; }
+body.st-cube:not(#z) :is(#randomGame, .zone-controls [data-random]) .dice3d { display: block; position: relative; width: var(--ds); height: var(--ds); perspective: 140px; pointer-events: none; }
+body.st-cube:not(#z) #randomGame { --ds: 21px; }
+body.st-cube:not(#z) .zone-controls [data-random] { --ds: 16px; }
+body.st-cube:not(#z) :is(#randomGame, .zone-controls [data-random]) > svg { display: none; }
+body.st-cube:not(#z) :is(#randomGame, .zone-controls [data-random]):hover .dice3d { transform: rotate(-10deg) scale(1.1); }
+.dice3d { transition: transform .2s ease; }
+.dice3d .d3 { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(-24deg) rotateY(34deg) rotateX(0deg) rotateY(0deg); transition: transform .95s cubic-bezier(.15, .75, .3, 1); }
+.dice3d i { --pr: calc(var(--ds) * .1); --pip: #1b1f45;
+    position: absolute; inset: 0; border-radius: 22%; background-color: #fbfbff; background-repeat: no-repeat;
+    box-shadow: inset 0 0 0 1px rgba(27,31,69,.25), inset 0 0 calc(var(--ds) * .18) rgba(27,31,69,.28); }
+.dice3d i:nth-child(1) { transform: translateZ(calc(var(--ds) / 2)); background-image: radial-gradient(circle at 50% 50%, #e5383b calc(var(--pr) * 1.35), transparent calc(var(--pr) * 1.35 + .6px)); }
+.dice3d i:nth-child(2) { transform: rotateY(90deg) translateZ(calc(var(--ds) / 2)); background-color: #e4e6f5;
+    background-image: radial-gradient(circle at 27% 27%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 73% 73%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)); }
+.dice3d i:nth-child(3) { transform: rotateX(90deg) translateZ(calc(var(--ds) / 2)); background-color: #ffffff;
+    background-image: radial-gradient(circle at 27% 27%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 50% 50%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 73% 73%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)); }
+.dice3d i:nth-child(4) { transform: rotateX(-90deg) translateZ(calc(var(--ds) / 2)); background-color: #d6d9ee;
+    background-image: radial-gradient(circle at 27% 27%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 73% 27%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 27% 73%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 73% 73%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)); }
+.dice3d i:nth-child(5) { transform: rotateY(-90deg) translateZ(calc(var(--ds) / 2)); background-color: #eceefa;
+    background-image: radial-gradient(circle at 27% 27%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 73% 27%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 50% 50%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 27% 73%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 73% 73%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)); }
+.dice3d i:nth-child(6) { transform: rotateY(180deg) translateZ(calc(var(--ds) / 2)); background-color: #e8eaf8;
+    background-image: radial-gradient(circle at 28% 24%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 72% 24%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 28% 50%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 72% 50%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 28% 76%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 72% 76%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)); }
+/* While it rolls, the dice hops up out of the button and lands again */
+body.st-cube:not(#z) .dice3d.rolling { animation: d3Hop .95s cubic-bezier(.3, .6, .4, 1); }
+@keyframes d3Hop {
+    0% { transform: translateY(0) scale(1); }
+    30% { transform: translateY(-11px) scale(1.25); }
+    62% { transform: translateY(0) scale(1); }
+    76% { transform: translateY(-3px) scale(1.04); }
+    100% { transform: translateY(0) scale(1); }
+}
+
+/* Reduced motion: keep the 3D shapes, drop the tilting and rolling */
+body.reduced-motion.st-cube:not(#z) :is(.zone-item, .zone-item:hover, .zone-item:active, .dice3d, .dice3d .d3) { transition: none !important; }
+body.reduced-motion.st-cube:not(#z) .zone-item:hover { transform: none; }
+body.reduced-motion.st-cube:not(#z) .dice3d.rolling { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+    body.st-cube:not(#z) :is(.zone-item, .zone-item:hover, .zone-item:active, .dice3d, .dice3d .d3) { transition: none !important; }
+    body.st-cube:not(#z) .zone-item:hover { transform: none; }
+    body.st-cube:not(#z) .dice3d.rolling { animation: none; }
+}
