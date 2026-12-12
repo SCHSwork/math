@@ -3,128 +3,181 @@
    previews and fonts stay in css/styles.css.
 
    Chunky 3D look: every button is a key with a thick side you press down, cards
-   are slabs that tilt toward you, and the dice button is a real 3D cube that
-   rolls (built and rolled by js/skins.js). Only transforms and box-shadows, no
-   3D library, so it stays light on school Chromebooks. Reduced motion keeps the
-   3D shapes but drops the tilting and rolling. */
-body.st-cube:not(#z) #scene { display: none !important; }
+   are slabs that tilt toward you, and the dice button is a see-through 3D dice
+   that rolls (built and rolled by js/skins.js). Everything takes its color from
+   the visitor's own theme color (or custom color) and follows light/dark mode,
+   and scenes and your own background show behind it. Only transforms and
+   box-shadows, no 3D library, so it stays light on school Chromebooks. Reduced
+   motion keeps the 3D shapes but drops the tilting and rolling. */
 body.st-cube:not(#z) .logo { -webkit-text-fill-color: currentColor; -webkit-background-clip: border-box; background-clip: border-box; background: none; }
 body.st-cube:not(#z) .zone-item::before { display: none; }
 
+/* ── One palette for the whole style, built from your theme color ──
+   --cb-face/--cb-face2: top and bottom of a slab's face; --cb-side: its thick edge;
+   --cb-well: sunk fields; --cb-ink: text and icons; hot = your theme color. */
 body.st-cube:not(#z) {
-    --primary: #ff7a3d; --primary-hover: #ff935f; --primary-light: rgba(255,122,61,.16); --primary-lighter: rgba(255,122,61,.08);
-    --text: #f2f3ff; --text-muted: #b9bde6; --text-light: #a3a8d6; --accent-text: #ffb088;
-    --bg: #171a36; --bg-secondary: #1f2348; --surface: #2a3068; --surface-hover: #323a7a; --border: #3a4285; --border-light: #2c3266;
-    --glass: #1f2348; --gradient-surface: linear-gradient(180deg, #2f3672, #272d62); --gradient-primary: linear-gradient(180deg, #ff8a4f, #f2672a);
-    --shadow-sm: 0 4px 0 #12152e; --shadow: 0 6px 0 #12152e, 0 10px 18px rgba(0,0,0,.35); --shadow-lg: 0 6px 0 #12152e, 0 12px 22px rgba(0,0,0,.4); --shadow-xl: 0 10px 0 #12152e, 0 18px 30px rgba(0,0,0,.45);
+    --cb-bg: color-mix(in srgb, var(--primary) 6%, #e7eaf1);
+    --cb-face: #ffffff;
+    --cb-face2: color-mix(in srgb, var(--primary) 5%, #eff1f6);
+    --cb-side: color-mix(in srgb, var(--primary) 14%, #b4bbcc);
+    --cb-well: color-mix(in srgb, var(--primary) 5%, #dce0e9);
+    --cb-ink: #1a1d2b; --cb-muted: #5a6073;
+    --cb-lit: rgba(255,255,255,.9);
+    --cb-drop: rgba(30,36,60,.18);
+    --cb-grid: color-mix(in srgb, var(--primary) 26%, transparent);
+    --cb-hot: var(--primary);
+    --cb-hot2: color-mix(in srgb, var(--primary) 80%, black);
+    --cb-hot-hi: color-mix(in srgb, var(--primary) 78%, white);
+    --cb-hot-side: color-mix(in srgb, var(--primary) 52%, black);
+
+    --text: var(--cb-ink); --text-muted: var(--cb-muted); --text-light: var(--cb-muted);
+    --accent-text: color-mix(in srgb, var(--primary) 72%, black);
+    --bg: var(--cb-bg); --bg-secondary: var(--cb-face2); --surface: var(--cb-face); --surface-hover: var(--cb-face2);
+    --border: var(--cb-side); --border-light: var(--cb-face2);
+    --glass: var(--cb-face); --gradient-surface: linear-gradient(180deg, var(--cb-face), var(--cb-face2));
+    --gradient-primary: linear-gradient(180deg, var(--cb-hot), var(--cb-hot2));
+    --shadow-sm: 0 3px 0 var(--cb-side); --shadow: 0 5px 0 var(--cb-side), 0 9px 16px var(--cb-drop);
+    --shadow-lg: 0 6px 0 var(--cb-side), 0 12px 22px var(--cb-drop); --shadow-xl: 0 8px 0 var(--cb-side), 0 16px 28px var(--cb-drop);
     --radius: 14px; --radius-sm: 10px; --radius-lg: 16px; --radius-xl: 20px;
-    /* key colors: the face, its lit top edge and the thick side under it */
-    --k-face: linear-gradient(180deg, #3c4590, #2e3574);
-    --k-side: #161a3d;
-    --k-hot: linear-gradient(180deg, #ff935f, #f2672a);
-    --k-hot-side: #a8401a;
-    --k-lit: inset 0 2px 0 rgba(255,255,255,.18);
     font-family: "Segoe UI", system-ui, Roboto, sans-serif;
-    background: radial-gradient(ellipse 70% 50% at 50% -10%, #343c86 0%, transparent 70%), #171a36 !important;
-    background-attachment: fixed !important; color: var(--text);
+    color: var(--text);
 }
-/* A floor of grid lines fading into the distance behind everything (drawn once, never animated) */
-body.st-cube:not(#z)::before {
+body.st-cube.dark-mode:not(#z) {
+    --cb-bg: color-mix(in srgb, var(--primary) 9%, #0d0f17);
+    --cb-face: color-mix(in srgb, var(--primary) 12%, #2a2e42);
+    --cb-face2: color-mix(in srgb, var(--primary) 10%, #212536);
+    --cb-side: color-mix(in srgb, var(--primary) 10%, #090b12);
+    --cb-well: color-mix(in srgb, var(--primary) 7%, #0a0c13);
+    --cb-ink: #f3f4f9; --cb-muted: #a4a9bf;
+    --cb-lit: rgba(255,255,255,.13);
+    --cb-drop: rgba(0,0,0,.4);
+    --cb-grid: color-mix(in srgb, var(--primary) 30%, transparent);
+    --accent-text: color-mix(in srgb, var(--primary) 62%, white);
+}
+/* Behind a scene or your own picture the slabs let a little of it through */
+body.st-cube.scene-theme:not(#z) {
+    --cb-face: color-mix(in srgb, color-mix(in srgb, var(--primary) 5%, #ffffff) 90%, transparent);
+    --cb-face2: color-mix(in srgb, color-mix(in srgb, var(--primary) 5%, #eff1f6) 90%, transparent);
+}
+body.st-cube.scene-theme.dark-mode:not(#z) {
+    --cb-face: color-mix(in srgb, color-mix(in srgb, var(--primary) 12%, #2a2e42) 88%, transparent);
+    --cb-face2: color-mix(in srgb, color-mix(in srgb, var(--primary) 10%, #212536) 88%, transparent);
+}
+
+/* Page: a soft glow of your color at the top and a grid floor fading into the
+   distance (drawn once, never animated). A scene or your own picture replaces both. */
+body.st-cube:not(.scene-theme):not(#z) {
+    background: radial-gradient(ellipse 70% 50% at 50% -10%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 70%), var(--cb-bg) !important;
+    background-attachment: fixed !important;
+}
+body.st-cube:not(.scene-theme):not(#z)::before {
     content: ""; position: fixed; left: -50%; right: -50%; bottom: 0; height: 55vh; z-index: -1; pointer-events: none;
-    background: linear-gradient(rgba(140,150,255,.22) 2px, transparent 2px) 0 0 / 70px 70px, linear-gradient(90deg, rgba(140,150,255,.22) 2px, transparent 2px) 0 0 / 70px 70px;
+    background: linear-gradient(var(--cb-grid) 2px, transparent 2px) 0 0 / 70px 70px, linear-gradient(90deg, var(--cb-grid) 2px, transparent 2px) 0 0 / 70px 70px;
     transform: perspective(380px) rotateX(62deg); transform-origin: 50% 100%;
     -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 70%); mask-image: linear-gradient(180deg, transparent 0%, #000 70%);
 }
 
 /* ── Header: a thick slab ── */
-body.st-cube:not(#z) header { background: linear-gradient(180deg, #333b7e, #272e66) !important; border-bottom: 0; box-shadow: 0 8px 0 #12152e, 0 14px 28px rgba(0,0,0,.45) !important; backdrop-filter: none; margin-bottom: 8px; }
-/* Logo: block letters pushed out of the page */
-body.st-cube:not(#z) .logo { color: #fff; font-weight: 900; letter-spacing: .01em;
-    text-shadow: 1px 1px 0 #ffb088, 2px 2px 0 #ff935f, 3px 3px 0 #f2672a, 4px 4px 0 #d9541c, 5px 5px 0 #a8401a, 6px 6px 0 #7c2f13, 8px 10px 10px rgba(0,0,0,.45); }
+body.st-cube:not(#z) header { background: linear-gradient(180deg, var(--cb-face), var(--cb-face2)) !important; border-bottom: 0 !important;
+    box-shadow: inset 0 -1px 0 var(--cb-lit), 0 7px 0 var(--cb-side), 0 12px 24px var(--cb-drop) !important; backdrop-filter: none; -webkit-backdrop-filter: none; margin-bottom: 8px; }
+/* Logo and headings: letters pushed out of the page, the sides in your color */
+body.st-cube:not(#z) .logo { color: var(--cb-ink); font-weight: 900; letter-spacing: .01em;
+    text-shadow: 1px 1px 0 var(--cb-hot-hi), 2px 2px 0 var(--cb-hot), 3px 3px 0 var(--cb-hot), 4px 4px 0 var(--cb-hot2), 5px 5px 0 var(--cb-hot-side), 6px 8px 8px var(--cb-drop); }
+body.st-cube:not(#z) .section-title { color: var(--cb-ink); font-weight: 900; text-shadow: 1px 1px 0 var(--cb-hot), 2px 2px 0 var(--cb-hot2), 3px 3px 0 var(--cb-hot-side), 3px 5px 5px var(--cb-drop); }
+body.st-cube:not(#z) .section-title .section-count { color: var(--cb-muted); text-shadow: none; }
 
-/* ── Keys: every button has a face and a thick side; it rises when you point at it and sinks when pressed ── */
+/* ── Keys: every button is the same key, a face on a thick side; it rises when you
+   point at it and sinks when pressed. Picked options and main actions are in your color. ── */
 body.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, #gotd .gotd-play, .zone-controls > button, .skin-pick) {
-    background: var(--k-face) !important; color: #eef0ff !important; border: 0 !important;
-    box-shadow: var(--k-lit), 0 5px 0 var(--k-side), 0 8px 14px rgba(0,0,0,.35) !important;
-    transform: translateY(-2px); font-weight: 700;
+    --key-side: var(--cb-side);
+    background: linear-gradient(180deg, var(--cb-face), var(--cb-face2)) !important; color: var(--cb-ink) !important; border: 0 !important;
+    box-shadow: inset 0 1px 0 var(--cb-lit), 0 5px 0 var(--key-side), 0 8px 12px var(--cb-drop) !important;
+    transform: translateY(-2px); font-weight: 700; text-shadow: none;
     transition: transform .12s ease, box-shadow .12s ease, background .2s ease !important;
 }
 body.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, #gotd .gotd-play, .zone-controls > button, .skin-pick):hover {
-    transform: translateY(-4px); box-shadow: var(--k-lit), 0 7px 0 var(--k-side), 0 12px 18px rgba(0,0,0,.4) !important;
+    transform: translateY(-4px); box-shadow: inset 0 1px 0 var(--cb-lit), 0 7px 0 var(--key-side), 0 12px 16px var(--cb-drop) !important;
 }
 body.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, #gotd .gotd-play, .zone-controls > button, .skin-pick):active {
-    transform: translateY(3px) !important; box-shadow: var(--k-lit), 0 0 0 var(--k-side), 0 2px 4px rgba(0,0,0,.3) !important;
+    transform: translateY(3px) !important; box-shadow: inset 0 1px 0 var(--cb-lit), 0 0 0 var(--key-side), 0 2px 4px var(--cb-drop) !important;
 }
-/* Main actions and picked options are hot orange keys */
 body.st-cube:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, .ht-tab[aria-selected="true"], .seg button[aria-selected="true"], :is(.theme-button, .finder-chip, .skin-pick).active) {
-    background: var(--k-hot) !important; color: #fff !important; text-shadow: 0 1px 0 rgba(120,40,10,.5);
-    box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 5px 0 var(--k-hot-side), 0 8px 14px rgba(0,0,0,.35) !important;
+    --key-side: var(--cb-hot-side);
+    background: linear-gradient(180deg, var(--cb-hot), var(--cb-hot2)) !important; color: #fff !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 5px 0 var(--key-side), 0 8px 12px var(--cb-drop) !important;
 }
 body.st-cube:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, .ht-tab[aria-selected="true"], .seg button[aria-selected="true"], :is(.theme-button, .finder-chip, .skin-pick).active):hover {
-    box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 7px 0 var(--k-hot-side), 0 12px 18px rgba(0,0,0,.4) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 7px 0 var(--key-side), 0 12px 16px var(--cb-drop) !important;
 }
 body.st-cube:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, .ht-tab[aria-selected="true"], .seg button[aria-selected="true"], :is(.theme-button, .finder-chip, .skin-pick).active):active {
-    box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 0 0 var(--k-hot-side), 0 2px 4px rgba(0,0,0,.3) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 0 var(--key-side), 0 2px 4px var(--cb-drop) !important;
 }
 body.st-cube:not(#z) .control-button { border-radius: 12px !important; }
-body.st-cube:not(#z) .control-button .control-icon { color: #eef0ff; }
+body.st-cube:not(#z) :is(.control-button, .zone-controls > button) :is(.control-icon, svg) { color: var(--cb-ink); }
 body.st-cube:not(#z) .control-button:hover .control-icon { transform: none; }
-body.st-cube:not(#z) .control-button.has-options { box-shadow: inset 0 0 0 2px #ffb088, 0 5px 0 var(--k-side), 0 8px 14px rgba(0,0,0,.35) !important; }
-body.st-cube:not(#z) .seg { background: #151936; border: 0; box-shadow: inset 0 3px 0 rgba(0,0,0,.35); padding: 4px 4px 7px; }
+body.st-cube:not(#z) .control-button.has-options { box-shadow: inset 0 0 0 2px var(--cb-hot), 0 5px 0 var(--cb-side), 0 8px 12px var(--cb-drop) !important; }
+body.st-cube:not(#z) .seg { background: var(--cb-well); border: 0; box-shadow: inset 0 3px 0 var(--cb-drop); padding: 4px 4px 7px; }
 body.st-cube:not(#z) .ht-tabs { padding: 4px 2px 10px; }
+body.st-cube:not(#z) :is(button, a):focus-visible { outline: 2px solid var(--cb-hot) !important; outline-offset: 3px; }
+/* The game viewer's top bar is the same slab as the header */
+body.st-cube:not(#z) .zone-header { background: linear-gradient(180deg, var(--cb-face), var(--cb-face2)) !important; color: var(--cb-ink) !important;
+    box-shadow: 0 5px 0 var(--cb-side) !important; border: 0 !important; }
+body.st-cube:not(#z) .zone-header :is(h2, a, #zoneName, #zoneAuthor) { color: var(--cb-ink) !important; }
 
 /* ── Cards: slabs with a thick edge that tilt toward you ── */
-body.st-cube:not(#z) .zone-item { background: linear-gradient(180deg, #343c80, #2a3068) !important; border: 0 !important; border-radius: 14px;
-    box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 8px 0 #151938, 0 14px 22px rgba(0,0,0,.4) !important; transform-origin: 50% 100%;
+body.st-cube:not(#z) .zone-item { background: linear-gradient(180deg, var(--cb-face), var(--cb-face2)) !important; border: 0 !important; border-radius: 14px;
+    box-shadow: inset 0 1px 0 var(--cb-lit), 0 7px 0 var(--cb-side), 0 12px 20px var(--cb-drop) !important; transform-origin: 50% 100%;
     animation-fill-mode: backwards; /* once a card has slid in, let go of it, so the hover tilt can take over */ }
 body.st-cube:not(#z) .zone-item:hover { transform: perspective(700px) translateY(-8px) rotateX(9deg);
-    box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 12px 0 #151938, 0 24px 30px rgba(0,0,0,.5) !important; }
-body.st-cube:not(#z) .zone-item:active { transform: perspective(700px) translateY(2px); box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 2px 0 #151938, 0 4px 8px rgba(0,0,0,.35) !important; transition-duration: .1s; }
+    box-shadow: inset 0 1px 0 var(--cb-lit), 0 11px 0 var(--cb-side), 0 22px 28px var(--cb-drop) !important; }
+body.st-cube:not(#z) .zone-item:active { transform: perspective(700px) translateY(2px); box-shadow: inset 0 1px 0 var(--cb-lit), 0 2px 0 var(--cb-side), 0 4px 8px var(--cb-drop) !important; transition-duration: .1s; }
 body.st-cube:not(#z) .zone-item img { border-radius: 10px 10px 0 0; }
 body.st-cube:not(#z) .zone-item:hover img { transform: none; }
-body.st-cube:not(#z) .zone-item button { color: #f2f3ff; font-weight: 700; }
+body.st-cube:not(#z) .zone-item button { color: var(--cb-ink); font-weight: 700; }
 
-/* ── Panels: thick slabs too ── */
-body.st-cube:not(#z) :is(#gotd, .settings-section, .filter-menu) { background: linear-gradient(180deg, #2f3672, #272d62) !important; border: 0 !important;
-    box-shadow: inset 0 2px 0 rgba(255,255,255,.12), 0 7px 0 #12152e, 0 12px 20px rgba(0,0,0,.35) !important; }
-body.st-cube:not(#z) :is(.popup, .status-panel, .toast) { background: #272d62 !important; border: 0 !important;
-    box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 10px 0 #12152e, 0 22px 40px rgba(0,0,0,.55) !important; }
-body.st-cube:not(#z) .popup-header { background: linear-gradient(180deg, #3c4590, #323a7a) !important; color: #fff !important; box-shadow: 0 4px 0 #1c2048; }
-body.st-cube:not(#z) .section-title { color: #fff; font-weight: 900; text-shadow: 1px 1px 0 #f2672a, 2px 2px 0 #a8401a, 3px 4px 4px rgba(0,0,0,.4); }
-body.st-cube:not(#z) .section-title .section-count { color: #b9bde6; text-shadow: none; }
+/* ── Panels and popups: thick slabs too ── */
+body.st-cube:not(#z) :is(#gotd, .settings-section, .filter-menu, #owner-announcement-bar, #gncraftSpot) { background: linear-gradient(180deg, var(--cb-face), var(--cb-face2)) !important; border: 0 !important;
+    box-shadow: inset 0 1px 0 var(--cb-lit), 0 6px 0 var(--cb-side), 0 11px 18px var(--cb-drop) !important; }
+body.st-cube:not(#z) :is(.popup, .status-panel, .toast) { background: var(--cb-face2) !important; border: 0 !important;
+    box-shadow: inset 0 1px 0 var(--cb-lit), 0 9px 0 var(--cb-side), 0 20px 36px var(--cb-drop) !important; }
+body.st-cube:not(#z) .popup-header { background: linear-gradient(180deg, var(--cb-hot), var(--cb-hot2)) !important; color: #fff !important; box-shadow: 0 4px 0 var(--cb-hot-side); }
 
 /* ── Fields: wells sunk into the page ── */
 body.st-cube:not(#z) :is(#searchBar, #searchBar:focus, input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), select, textarea, .set-search) {
-    background: #12152e !important; color: #f2f3ff !important; border: 0 !important; caret-color: #ff935f;
-    box-shadow: inset 0 4px 0 rgba(0,0,0,.4), inset 0 -1px 0 rgba(255,255,255,.08) !important;
+    background: var(--cb-well) !important; color: var(--cb-ink) !important; border: 0 !important; caret-color: var(--cb-hot);
+    box-shadow: inset 0 3px 0 var(--cb-drop), inset 0 -1px 0 var(--cb-lit) !important;
 }
-body.st-cube:not(#z) #searchBar:focus { box-shadow: inset 0 4px 0 rgba(0,0,0,.4), 0 0 0 2px #ff935f !important; transform: none; }
-body.st-cube:not(#z) :is(#searchBar, input, textarea)::placeholder { color: #9ea3d2; }
-body.st-cube:not(#z) footer { background: #1f2348 !important; border-top: 0; box-shadow: 0 -6px 0 #12152e; }
+body.st-cube:not(#z) #searchBar:focus { box-shadow: inset 0 3px 0 var(--cb-drop), 0 0 0 2px var(--cb-hot) !important; transform: none; }
+body.st-cube:not(#z) :is(#searchBar, input, textarea)::placeholder { color: var(--cb-muted); }
+body.st-cube:not(#z) footer { background: var(--cb-face2) !important; border-top: 0; box-shadow: 0 -5px 0 var(--cb-side); }
 
-/* ── The dice: a real cube on the dice buttons (js/skins.js adds it), hidden in other styles ── */
+/* ── The dice: a see-through glass cube in the icons' own color, on the dice buttons
+   (js/skins.js adds it). Hidden in other styles. ── */
 .dice3d { display: none; }
-body.st-cube:not(#z) :is(#randomGame, .zone-controls [data-random]) .dice3d { display: block; position: relative; width: var(--ds); height: var(--ds); perspective: 140px; pointer-events: none; }
-body.st-cube:not(#z) #randomGame { --ds: 21px; }
-body.st-cube:not(#z) .zone-controls [data-random] { --ds: 16px; }
+body.st-cube:not(#z) :is(#randomGame, .zone-controls [data-random]) .dice3d { display: block; position: relative; width: var(--ds); height: var(--ds); perspective: 120px; pointer-events: none; color: var(--cb-ink); }
+body.st-cube:not(#z) #randomGame { --ds: 20px; }
+body.st-cube:not(#z) .zone-controls [data-random] { --ds: 15px; }
 body.st-cube:not(#z) :is(#randomGame, .zone-controls [data-random]) > svg { display: none; }
-body.st-cube:not(#z) :is(#randomGame, .zone-controls [data-random]):hover .dice3d { transform: rotate(-10deg) scale(1.1); }
+body.st-cube:not(#z) :is(#randomGame, .zone-controls [data-random]):hover .dice3d { transform: rotate(-10deg) scale(1.08); }
 .dice3d { transition: transform .2s ease; }
 .dice3d .d3 { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(-24deg) rotateY(34deg) rotateX(0deg) rotateY(0deg); transition: transform .95s cubic-bezier(.15, .75, .3, 1); }
-.dice3d i { --pr: calc(var(--ds) * .1); --pip: #1b1f45;
-    position: absolute; inset: 0; border-radius: 22%; background-color: #fbfbff; background-repeat: no-repeat;
-    box-shadow: inset 0 0 0 1px rgba(27,31,69,.25), inset 0 0 calc(var(--ds) * .18) rgba(27,31,69,.28); }
-.dice3d i:nth-child(1) { transform: translateZ(calc(var(--ds) / 2)); background-image: radial-gradient(circle at 50% 50%, #e5383b calc(var(--pr) * 1.35), transparent calc(var(--pr) * 1.35 + .6px)); }
-.dice3d i:nth-child(2) { transform: rotateY(90deg) translateZ(calc(var(--ds) / 2)); background-color: #e4e6f5;
-    background-image: radial-gradient(circle at 27% 27%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 73% 73%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)); }
-.dice3d i:nth-child(3) { transform: rotateX(90deg) translateZ(calc(var(--ds) / 2)); background-color: #ffffff;
-    background-image: radial-gradient(circle at 27% 27%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 50% 50%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 73% 73%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)); }
-.dice3d i:nth-child(4) { transform: rotateX(-90deg) translateZ(calc(var(--ds) / 2)); background-color: #d6d9ee;
-    background-image: radial-gradient(circle at 27% 27%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 73% 27%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 27% 73%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 73% 73%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)); }
-.dice3d i:nth-child(5) { transform: rotateY(-90deg) translateZ(calc(var(--ds) / 2)); background-color: #eceefa;
-    background-image: radial-gradient(circle at 27% 27%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 73% 27%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 50% 50%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 27% 73%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 73% 73%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)); }
-.dice3d i:nth-child(6) { transform: rotateY(180deg) translateZ(calc(var(--ds) / 2)); background-color: #e8eaf8;
-    background-image: radial-gradient(circle at 28% 24%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 72% 24%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 28% 50%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 72% 50%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 28% 76%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 72% 76%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)); }
+/* Each face: a faint tint of the icon color with a bright edge, so you see the far sides through it */
+.dice3d i { --pr: calc(var(--ds) * .085); --pip: currentColor; --tint: 12%;
+    position: absolute; inset: 0; border-radius: 20%; background-repeat: no-repeat;
+    background-color: rgba(255,255,255,.1);
+    background-color: color-mix(in srgb, currentColor var(--tint), transparent);
+    box-shadow: inset 0 0 0 1.5px currentColor; }
+.dice3d i:nth-child(1) { --tint: 16%; transform: translateZ(calc(var(--ds) / 2)); background-image: radial-gradient(circle at 50% 50%, var(--pip) calc(var(--pr) * 1.3), transparent calc(var(--pr) * 1.3 + .6px)); }
+.dice3d i:nth-child(2) { --tint: 8%; transform: rotateY(90deg) translateZ(calc(var(--ds) / 2));
+    background-image: radial-gradient(circle at 28% 28%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 72% 72%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)); }
+.dice3d i:nth-child(3) { --tint: 22%; transform: rotateX(90deg) translateZ(calc(var(--ds) / 2));
+    background-image: radial-gradient(circle at 28% 28%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 50% 50%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 72% 72%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)); }
+.dice3d i:nth-child(4) { --tint: 6%; transform: rotateX(-90deg) translateZ(calc(var(--ds) / 2));
+    background-image: radial-gradient(circle at 28% 28%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 72% 28%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 28% 72%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 72% 72%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)); }
+.dice3d i:nth-child(5) { --tint: 10%; transform: rotateY(-90deg) translateZ(calc(var(--ds) / 2));
+    background-image: radial-gradient(circle at 28% 28%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 72% 28%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 50% 50%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 28% 72%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 72% 72%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)); }
+.dice3d i:nth-child(6) { --tint: 8%; transform: rotateY(180deg) translateZ(calc(var(--ds) / 2));
+    background-image: radial-gradient(circle at 30% 25%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 70% 25%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 30% 50%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 70% 50%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 30% 75%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)), radial-gradient(circle at 70% 75%, var(--pip) var(--pr), transparent calc(var(--pr) + .6px)); }
 /* While it rolls, the dice hops up out of the button and lands again */
 body.st-cube:not(#z) .dice3d.rolling { animation: d3Hop .95s cubic-bezier(.3, .6, .4, 1); }
 @keyframes d3Hop {

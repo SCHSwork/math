@@ -39,10 +39,10 @@ const SITE_SKINS = {
     museum:   { label: "Art museum",     note: "Games hang in frames under spotlights, with a placard" },
     receipt:  { label: "Receipt",        note: "The page is a long store receipt and games are line items" },
     metro:    { label: "Subway map",     note: "Games are stations along colored train lines" },
-    cube:     { label: "3D",             note: "Chunky 3D buttons you press down, tilting cards, and a real dice that rolls" }
+    cube:     { label: "3D",             note: "Chunky 3D buttons you press down, tilting cards and a see-through dice that rolls (uses your colors, light/dark mode and scenes)" }
 };
 const SKIN_KEY = "gnmath-site-skin";
-const SKINS_WITH_SCENES = new Set(["default", "glass"]);
+const SKINS_WITH_SCENES = new Set(["default", "glass", "cube"]);
 function getSiteSkin() {
     let v = "default";
     try { v = localStorage.getItem(SKIN_KEY) || "default"; } catch {}
