@@ -86,38 +86,51 @@ body.st-cube:not(#z) .logo { color: var(--cb-ink); font-weight: 900; letter-spac
 body.st-cube:not(#z) .section-title { color: var(--cb-ink); font-weight: 900; text-shadow: 1px 1px 0 var(--cb-hot), 2px 2px 0 var(--cb-hot2), 3px 3px 0 var(--cb-hot-side), 3px 5px 5px var(--cb-drop); }
 body.st-cube:not(#z) .section-title .section-count { color: var(--cb-muted); text-shadow: none; }
 
-/* ── Keys: every button is the same key, a face on a thick side; it rises when you
-   point at it and sinks when pressed. Picked options and main actions are in your color. ── */
-body.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, #gotd .gotd-play, .zone-controls > button, .skin-pick) {
-    --key-side: var(--cb-side);
+/* ── Keys: every button is the same key, a face on a thick side. Point at it and it
+   rises and lights up a touch; press it and it squishes all the way down, then springs
+   back with a little bounce when you let go. Picked options and main actions are in your
+   color, and a picked tab stays latched down. Each key's shadow is four layers (lit edge,
+   light, side, drop) so every state blends smoothly into the next. ── */
+body.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, .set-tabs button, #gotd .gotd-play, .zone-controls > button, .skin-pick) {
+    --key-side: var(--cb-side); --key-lit: var(--cb-lit);
     background: linear-gradient(180deg, var(--cb-face), var(--cb-face2)) !important; color: var(--cb-ink) !important; border: 0 !important;
-    box-shadow: inset 0 1px 0 var(--cb-lit), 0 5px 0 var(--key-side), 0 8px 12px var(--cb-drop) !important;
+    box-shadow: inset 0 1px 0 var(--key-lit), inset 0 0 0 99px rgba(255,255,255,0), 0 5px 0 var(--key-side), 0 8px 12px var(--cb-drop) !important;
     transform: translateY(-2px); font-weight: 700; text-shadow: none;
-    transition: transform .12s ease, box-shadow .12s ease, background .2s ease !important;
+    transition: transform .32s cubic-bezier(.34,1.7,.5,1), box-shadow .32s cubic-bezier(.34,1.7,.5,1), background .2s ease !important;
 }
-body.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, #gotd .gotd-play, .zone-controls > button, .skin-pick):hover {
-    transform: translateY(-4px); box-shadow: inset 0 1px 0 var(--cb-lit), 0 7px 0 var(--key-side), 0 12px 16px var(--cb-drop) !important;
+body.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, .set-tabs button, #gotd .gotd-play, .zone-controls > button, .skin-pick):hover {
+    transform: translateY(-4px);
+    box-shadow: inset 0 1px 0 var(--key-lit), inset 0 0 0 99px rgba(255,255,255,.07), 0 7px 0 var(--key-side), 0 12px 16px var(--cb-drop) !important;
 }
-body.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, #gotd .gotd-play, .zone-controls > button, .skin-pick):active {
-    transform: translateY(3px) !important; box-shadow: inset 0 1px 0 var(--cb-lit), 0 0 0 var(--key-side), 0 2px 4px var(--cb-drop) !important;
+body.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, .set-tabs button, #gotd .gotd-play, .zone-controls > button, .skin-pick):active {
+    transform: translateY(4px) scale(.96) !important;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,.28), inset 0 0 0 99px rgba(0,0,0,.05), 0 0 0 var(--key-side), 0 1px 2px var(--cb-drop) !important;
+    transition-duration: .05s !important;
 }
-body.st-cube:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, .ht-tab[aria-selected="true"], .seg button[aria-selected="true"], :is(.theme-button, .finder-chip, .skin-pick).active) {
-    --key-side: var(--cb-hot-side);
+body.st-cube:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, .ht-tab[aria-selected="true"], .seg button[aria-selected="true"], .set-tabs button[aria-selected="true"], :is(.theme-button, .finder-chip, .skin-pick).active) {
+    --key-side: var(--cb-hot-side); --key-lit: rgba(255,255,255,.3);
     background: linear-gradient(180deg, var(--cb-hot), var(--cb-hot2)) !important; color: #fff !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 5px 0 var(--key-side), 0 8px 12px var(--cb-drop) !important;
 }
-body.st-cube:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, .ht-tab[aria-selected="true"], .seg button[aria-selected="true"], :is(.theme-button, .finder-chip, .skin-pick).active):hover {
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 7px 0 var(--key-side), 0 12px 16px var(--cb-drop) !important;
-}
-body.st-cube:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, .ht-tab[aria-selected="true"], .seg button[aria-selected="true"], :is(.theme-button, .finder-chip, .skin-pick).active):active {
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 0 var(--key-side), 0 2px 4px var(--cb-drop) !important;
+/* A picked tab or segment sits pressed in, like a latched key */
+body.st-cube:not(#z) :is(.ht-tab[aria-selected="true"], .seg button[aria-selected="true"], .set-tabs button[aria-selected="true"]):not(:active):not(#y) {
+    transform: translateY(2px);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,.22), inset 0 0 0 99px rgba(255,255,255,0), 0 2px 0 var(--key-side), 0 3px 5px var(--cb-drop) !important;
 }
 body.st-cube:not(#z) .control-button { border-radius: 12px !important; }
 body.st-cube:not(#z) :is(.control-button, .zone-controls > button) :is(.control-icon, svg) { color: var(--cb-ink); }
 body.st-cube:not(#z) .control-button:hover .control-icon { transform: none; }
-body.st-cube:not(#z) .control-button.has-options { box-shadow: inset 0 0 0 2px var(--cb-hot), 0 5px 0 var(--cb-side), 0 8px 12px var(--cb-drop) !important; }
+body.st-cube:not(#z) .control-button.has-options { --key-lit: var(--cb-hot); box-shadow: inset 0 0 0 2px var(--cb-hot), inset 0 0 0 99px rgba(255,255,255,0), 0 5px 0 var(--cb-side), 0 8px 12px var(--cb-drop) !important; }
 body.st-cube:not(#z) .seg { background: var(--cb-well); border: 0; box-shadow: inset 0 3px 0 var(--cb-drop); padding: 4px 4px 7px; }
 body.st-cube:not(#z) .ht-tabs { padding: 4px 2px 10px; }
+body.st-cube:not(#z) .set-tabs { border-bottom: 0; gap: 6px; padding: 6px 3px 12px; }
+body.st-cube:not(#z) .set-tabs button { border-radius: 10px; margin-bottom: 0; }
+/* Switches: the knob is a little key in a sunken track; it squishes while held and snaps across */
+body.st-cube:not(#z) .set-switch span { background: var(--cb-well); box-shadow: inset 0 2px 0 var(--cb-drop); }
+body.st-cube:not(#z) .set-switch input:checked + span { background: linear-gradient(180deg, var(--cb-hot2), var(--cb-hot)); box-shadow: inset 0 2px 0 rgba(0,0,0,.25); }
+body.st-cube:not(#z) .set-switch span::after { top: 2px; background: linear-gradient(180deg, var(--cb-face), var(--cb-face2));
+    box-shadow: inset 0 1px 0 var(--cb-lit), 0 2px 0 var(--cb-side), 0 3px 4px var(--cb-drop);
+    transition: transform .3s cubic-bezier(.34,1.7,.5,1), scale .12s ease; }
+body.st-cube:not(#z) .set-switch:active span::after { scale: 1.15 .85; }
 body.st-cube:not(#z) :is(button, a):focus-visible { outline: 2px solid var(--cb-hot) !important; outline-offset: 3px; }
 /* The game viewer's top bar is the same slab as the header */
 body.st-cube:not(#z) .zone-header { background: linear-gradient(180deg, var(--cb-face), var(--cb-face2)) !important; color: var(--cb-ink) !important;
@@ -127,10 +140,11 @@ body.st-cube:not(#z) .zone-header :is(h2, a, #zoneName, #zoneAuthor) { color: va
 /* ── Cards: slabs with a thick edge that tilt toward you ── */
 body.st-cube:not(#z) .zone-item { background: linear-gradient(180deg, var(--cb-face), var(--cb-face2)) !important; border: 0 !important; border-radius: 14px;
     box-shadow: inset 0 1px 0 var(--cb-lit), 0 7px 0 var(--cb-side), 0 12px 20px var(--cb-drop) !important; transform-origin: 50% 100%;
+    transition: transform .4s cubic-bezier(.34,1.6,.5,1), box-shadow .4s cubic-bezier(.34,1.6,.5,1), background-color .25s ease;
     animation-fill-mode: backwards; /* once a card has slid in, let go of it, so the hover tilt can take over */ }
 body.st-cube:not(#z) .zone-item:hover { transform: perspective(700px) translateY(-8px) rotateX(9deg);
     box-shadow: inset 0 1px 0 var(--cb-lit), 0 11px 0 var(--cb-side), 0 22px 28px var(--cb-drop) !important; }
-body.st-cube:not(#z) .zone-item:active { transform: perspective(700px) translateY(2px); box-shadow: inset 0 1px 0 var(--cb-lit), 0 2px 0 var(--cb-side), 0 4px 8px var(--cb-drop) !important; transition-duration: .1s; }
+body.st-cube:not(#z) .zone-item:active { transform: perspective(700px) translateY(6px) scale(.97); box-shadow: inset 0 1px 0 var(--cb-lit), 0 1px 0 var(--cb-side), 0 2px 4px var(--cb-drop) !important; transition-duration: .06s; }
 body.st-cube:not(#z) .zone-item img { border-radius: 10px 10px 0 0; }
 body.st-cube:not(#z) .zone-item:hover img { transform: none; }
 body.st-cube:not(#z) .zone-item button { color: var(--cb-ink); font-weight: 700; }
@@ -230,8 +244,18 @@ body.st-cube:not(#z) :is(#randomGame, .zone-controls [data-random]).d3-thud { an
 body.reduced-motion.st-cube:not(#z) :is(.zone-item, .zone-item:hover, .zone-item:active, .dice3d, .dice3d .d3) { transition: none !important; }
 body.reduced-motion.st-cube:not(#z) .zone-item:hover { transform: none; }
 body.reduced-motion.st-cube:not(#z) :is(.dice3d.rolling .d3, .dice3d.rolling::after, .d3-thud) { animation: none; }
+body.reduced-motion.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, .set-tabs button, #gotd .gotd-play, .zone-controls > button, .skin-pick) { transition: background .2s ease !important; }
+body.reduced-motion.st-cube:not(#z) .set-switch span::after { transition: none; }
+body.reduced-motion.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, .set-tabs button, #gotd .gotd-play, .zone-controls > button, .skin-pick):active { transform: translateY(3px) !important; }
+body.reduced-motion.st-cube:not(#z) .zone-item:active { transform: none; }
+body.reduced-motion.st-cube:not(#z) .set-switch:active span::after { scale: none; }
 @media (prefers-reduced-motion: reduce) {
     body.st-cube:not(#z) :is(.zone-item, .zone-item:hover, .zone-item:active, .dice3d, .dice3d .d3) { transition: none !important; }
     body.st-cube:not(#z) .zone-item:hover { transform: none; }
     body.st-cube:not(#z) :is(.dice3d.rolling .d3, .dice3d.rolling::after, .d3-thud) { animation: none; }
+    body.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, .set-tabs button, #gotd .gotd-play, .zone-controls > button, .skin-pick) { transition: background .2s ease !important; }
+    body.st-cube:not(#z) .set-switch span::after { transition: none; }
+    body.st-cube:not(#z) :is(.control-button, .settings-button, .theme-button:not(.scene-pick), .finder-chip, .filter-button, .filter-reset, .ht-tab, .seg button, .set-tabs button, #gotd .gotd-play, .zone-controls > button, .skin-pick):active { transform: translateY(3px) !important; }
+    body.st-cube:not(#z) .zone-item:active { transform: none; }
+    body.st-cube:not(#z) .set-switch:active span::after { scale: none; }
 }
