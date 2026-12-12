@@ -6,11 +6,18 @@
 // strict for everyone else. Tests also never talk to the database or the GN 2.0
 // Server, so they don't show up as players or add to play counts.
 import { chromium } from "playwright";
+import fs from "fs";
+
+// Google Chrome when the machine has it (GitHub's runners do), like players' Chromebooks.
+// Playwright's own Chromium can't play AAC audio, which Unity uses, so Unity games
+// with sound (Gamble With Friends, Brawl Simulator 3D and 12 more) "crashed" in the
+// check with "Unable to decode audio data" and were marked broken.
+const SYSTEM_CHROME = ["/opt/google/chrome/chrome", "/usr/bin/google-chrome"].find(p => { try { return fs.existsSync(p); } catch { return false; } });
 
 export const BLOCK = /(^|\.)(firestore\.googleapis\.com|firebase\w*\.googleapis\.com|identitytoolkit\.googleapis\.com|securetoken\.googleapis\.com|firebaseinstallations\.googleapis\.com|google-analytics\.com|googletagmanager\.com|learnresearch\.org)$/;
 
 export const launchBrowser = () => chromium.launch({
-    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
+    ...(process.env.CHROME_PATH || SYSTEM_CHROME ? { executablePath: process.env.CHROME_PATH || SYSTEM_CHROME } : {}),
     // Software WebGL, so 3D games can draw without a graphics card
     args: ["--autoplay-policy=no-user-gesture-required", "--mute-audio", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
 });

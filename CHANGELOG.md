@@ -2,6 +2,13 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 12, 2026 — Unity games start again
+
+### Fixed
+- **About 30 Unity games made with the Yandex plugin** (Build a Big Army, Twisted Rope 3D, Monster Box 3D, Camouflage and Sniper, Mega Car Jumps, Robot Invasion, Car Survival 3D, Flip Master and more) showed "couldn't start (StartUnityInstance is not a function)". They start the game both when their loader arrives and when the Yandex SDK is ready, and GN 2.0's Yandex stand-in was ready before the loader. Twisted Rope 3D and Monster Box 3D never started at all. An early start now waits for the loader, and the game starts only once (starting twice on one canvas crashes Unity). Fixed for every game page in one place (`fixUnityStarter` in `js/app.js`).
+- **Gamble With Friends** (and any other Unity development build) crashed mid-game with "'FS' was not exported". Live Save and autosave looked for the game's file system, and on those builds just looking at `Module.FS` stops the game. They now read it without setting off the trap.
+- **Game check**: uses Google Chrome when the machine has it. Playwright's own Chromium can't play AAC audio, so 14 Unity games with sound (Gamble With Friends, Brawl Simulator 3D...) were marked broken since December 9 with "Unable to decode audio data".
+
 ## December 12, 2026 — Broken games fixed
 
 ### Fixed

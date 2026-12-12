@@ -510,6 +510,7 @@ async function adaptGameToMirrors(html) {
     if (typeof html !== "string") return html;
     html = await avoidRefusedRepos(html);
     html = fixUnityStreamingAssets(html);
+    html = fixUnityStarter(html);
     // A game whose files come from githack, when this visit hasn't found out yet whether
     // githack works: check first (one tiny file, at most 4 s), so where a school blocks
     // githack the game's links go to another source before it starts, not after it failed
@@ -538,6 +539,22 @@ async function adaptGameToMirrors(html) {
     if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, m => m + hook);
     if (/<!doctype[^>]*>/i.test(html)) return html.replace(/<!doctype[^>]*>/i, m => m + hook);
     return hook + html;
+}
+// Unity games made with the Yandex plugin (PluginYG: Build a Big Army, Camouflage
+// and Sniper, Mega Car Jumps, Robot Invasion and about 30 more) start the game from
+// two places: when their loader script arrives, and when the Yandex SDK is ready
+// (and some after 5 seconds). StartUnityInstance only exists once the loader has
+// arrived, but GN 2.0's Yandex stand-in is ready at once, so the SDK side called it
+// first: "StartUnityInstance is not a function". In the newer pages (the YG2
+// plugin) the loader side leaves the start to the SDK side, so those games never
+// started at all. If both sides call it before the first progress update, Unity
+// starts twice on one canvas and crashes. Now an early call waits for the loader
+// and then starts the game, and the game starts only once.
+function fixUnityStarter(html) {
+    if (typeof html !== "string" || html.indexOf("StartUnityInstance") < 0) return html;
+    return html
+        .replace(/\bStartUnityInstance(\s*=\s*function\s*\(\s*\)\s*\{)/g, "StartUnityInstance$1 if (window.__gnUnityStarted) return; window.__gnUnityStarted = true;")
+        .replace(/\blet StartUnityInstance;/, "let StartUnityInstance = function __gnWaitForLoader() { if (__gnWaitForLoader.w) return; __gnWaitForLoader.w = setInterval(function () { if (StartUnityInstance !== __gnWaitForLoader) { clearInterval(__gnWaitForLoader.w); StartUnityInstance(); } }, 100); };");
 }
 // Unity works out its StreamingAssets folder from the page's own address
 // (new URL(config.streamingAssetsUrl, document.URL)), not from its <base>. Inside
@@ -3418,7 +3435,19 @@ function flushGameFrame(timeoutMs = 3000) {
 // Emscripten file systems in a game page (Unity keeps its saves in one)
 function gameFileSystems(win) {
     try {
-        const list = [win.FS, win.Module && win.Module.FS, win.unityInstance && win.unityInstance.Module && win.unityInstance.Module.FS, win.gameInstance && win.gameInstance.Module && win.gameInstance.Module.FS];
+        // Read each one without running a getter: Unity development builds (Gamble
+        // With Friends) put a trap on Module.FS when FS isn't exported, and reading it
+        // stops the game for good ("'FS' was not exported", Dec 4). Live Save reads
+        // these while the game runs, so it crashed the game mid-play.
+        const own = (o, k) => {
+            try {
+                if (!o) return undefined;
+                const d = Object.getOwnPropertyDescriptor(o, k);
+                return d && "value" in d ? d.value : undefined;
+            } catch { return undefined; }
+        };
+        const mod = name => own(own(win, name), "Module");
+        const list = [own(win, "FS"), own(own(win, "Module"), "FS"), own(mod("unityInstance"), "FS"), own(mod("gameInstance"), "FS")];
         return [...new Set(list.filter(f => f && typeof f.syncfs === "function"))];
     } catch { return []; }
 }
