@@ -1,12 +1,13 @@
 // ═════════════════════════════════════════════════════════════════════════════
 // Site styles ("skins"): change how the whole site looks, not just its colors:
 // fonts, corners, borders, buttons, cards and the header. The look itself is in
-// styles.css under "Site styles". Saved on this device. Default keeps the
-// normal look (with any color theme or scene).
+// css/skins/<key>.css. Saved on this device. 3D is the main look; Flat (key
+// "default") is the original look, plain styles.css with no skin file.
 // ═════════════════════════════════════════════════════════════════════════════
 const SITE_SKINS = {
-    default:  { label: "Default",        note: "The normal look" },
+    cube:     { label: "3D",             note: "The GN 2.0 look: chunky 3D buttons you press down, cards that lean toward the mouse, a grid floor and a dice that rolls (uses your colors, light/dark mode and scenes)" },
     glass:    { label: "Glass",          note: "Frosted see-through panels" },
+    default:  { label: "Flat",           note: "The original GN 2.0 look, before 3D: flat and simple (uses your colors, light/dark mode and scenes)" },
     terminal: { label: "Hacker terminal", note: "Green text on black, like a computer terminal" },
     desktop:  { label: "Retro desktop",  note: "Gray 90s computer windows and buttons" },
     bold:     { label: "Bold",           note: "Thick black outlines and bright blocks" },
@@ -38,15 +39,21 @@ const SITE_SKINS = {
     vend:     { label: "Vending machine", note: "Games on coils behind glass, each with a slot number and a price" },
     museum:   { label: "Art museum",     note: "Games hang in frames under spotlights, with a placard" },
     receipt:  { label: "Receipt",        note: "The page is a long store receipt and games are line items" },
-    metro:    { label: "Subway map",     note: "Games are stations along colored train lines" },
-    cube:     { label: "3D",             note: "Chunky 3D buttons you press down, tilting cards and a see-through dice that rolls (uses your colors, light/dark mode and scenes)" }
+    metro:    { label: "Subway map",     note: "Games are stations along colored train lines" }
 };
 const SKIN_KEY = "gnmath-site-skin";
 const SKINS_WITH_SCENES = new Set(["default", "glass", "cube"]);
+// 3D is the main look. "default" is the old flat look's key, which everyone on it had
+// saved (or nothing at all), so those visitors (and new ones) get 3D, with the colors
+// they already use. Picking Flat on purpose saves "classic" instead, so it sticks.
+// Everyone on another style keeps it.
+const SKIN_MAIN = "cube";
 function getSiteSkin() {
-    let v = "default";
-    try { v = localStorage.getItem(SKIN_KEY) || "default"; } catch {}
-    return SITE_SKINS[v] ? v : "default";
+    let v = null;
+    try { v = localStorage.getItem(SKIN_KEY); } catch {}
+    if (!v || v === "default") return SKIN_MAIN;
+    if (v === "classic") return "default";
+    return SITE_SKINS[v] ? v : SKIN_MAIN;
 }
 // Each style's look is in css/skins/<key>.css, loaded the first time it's used
 const SKIN_CSS_V = window.GN_SKIN_CSS || {};
@@ -85,7 +92,7 @@ function applySiteSkin(skin = getSiteSkin()) {
     if (!b) return;
     Object.keys(SITE_SKINS).forEach(k => b.classList.remove("st-" + k));
     if (skin !== "default") b.classList.add("st-" + skin);
-    // Only Default and Glass draw scenes; settings hides the scene pickers for the rest
+    // Only 3D, Flat and Glass draw scenes; settings hides the scene pickers for the rest
     b.classList.toggle("skin-no-scenes", !SKINS_WITH_SCENES.has(skin));
     document.querySelectorAll("[data-skin]").forEach(el => el.classList.toggle("active", el.dataset.skin === skin));
     if (skin === "dock") buildDock();
@@ -156,8 +163,8 @@ function buildDock() {
 }
 
 function setSiteSkin(skin) {
-    if (!SITE_SKINS[skin]) skin = "default";
-    try { localStorage.setItem(SKIN_KEY, skin); } catch {}
+    if (!SITE_SKINS[skin]) skin = SKIN_MAIN;
+    try { localStorage.setItem(SKIN_KEY, skin === "default" ? "classic" : skin); } catch {}
     const run = () => applySiteSkin(skin);
     const reduced = document.body.classList.contains("reduced-motion") || document.body.classList.contains("lite-fx") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
     // load the style's file first, so the switch happens in one smooth step

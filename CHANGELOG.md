@@ -2,6 +2,12 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 12, 2026 — 3D is the main look
+
+- **3D is now GN 2.0's look.** Everyone who was on the old default look moves to 3D with the same color theme, light/dark mode and scene they had. New visitors start on 3D. Anyone on another style keeps it.
+- The old look is still there as **Flat** in Settings → Look. Picking it sticks.
+- 3D: cards lean toward the mouse, games open like apps on a phone, a grid background with floating cubes, a framed game screen, and 3D moves on every button.
+
 ## December 12, 2026 — Unity games start again
 
 ### Fixed
