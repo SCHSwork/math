@@ -5282,7 +5282,7 @@ function legalPopup(title, html) {
 function loadPrivacy() {
     legalPopup("Privacy Policy", `
         <p><b>Effective November 17, 2026</b></p>
-        <p>This policy explains what GN 2.0 collects, why, and what you can do about it. The short version: you can play without an account, accounts use a username only (no email or real name), GN 2.0 adds no ads or trackers, and we don't sell or share your information. The one exception is <b>partner games</b> (marked <span class="ad-badge">AD</span>), which come from html5games.com and may show that site's ads; see below.</p>
+        <p>This policy explains what GN 2.0 collects, why, and what you can do about it. The short version: you can play without an account, accounts use a username only (no email or real name), GN 2.0 adds no ads or trackers, and we don't sell or share your information.</p>
 
         <h3>What we collect</h3>
         <p><b>If you just play (no account):</b> your settings, favorites, recently played games, play time and game progress are saved only in your own browser on your own device. While the site is open, your browser sends a small "still here" note every couple of minutes under a random ID that lives only in your browser, with the game you have open, so the site can show how many people are online and what's being played. At the start of each visit it also sends a <b>session record</b> under the same random ID: when the visit started, your browser and version, operating system, device type (computer, tablet or phone), screen size, language, time zone and the site address you used. Only the site's admins can see session records; they use them to remove people who are causing problems. We don't collect your IP address, and the random ID isn't linked to your name.</p>
@@ -5301,17 +5301,6 @@ function loadPrivacy() {
         <h3>No ads or tracking from GN 2.0</h3>
         <p>GN 2.0 doesn't use advertising, analytics or tracking tools, and doesn't earn money from ads. Many game files come with ad code or Google Analytics added by whoever uploaded them; for every game in the main library and GN Originals, the site removes known ad and tracking code before it runs and blocks it from loading.</p>
 
-        <h3>Partner games (may contain ads)</h3>
-        <p>Some games are <b>partner games</b> from <a href="https://html5games.com/" target="_blank" rel="noopener">html5games.com</a> (made and hosted by <a href="https://famobi.com/" target="_blank" rel="noopener">Famobi</a>) or from <a href="https://playgama.com/" target="_blank" rel="noopener">Playgama</a> (uploaded there by their own developers and hosted by Playgama). Both let websites share their games for free on the condition that the games keep their own ads. GN 2.0 has no account with either and earns nothing from them. Partner games are always labelled with an <span class="ad-badge">AD</span> badge on their card and a "May contain ads" notice above the game, and you can hide all of them with the <b>Partner games</b> switch above All games. When you open a partner game:</p>
-        <ul>
-            <li>It loads directly from that platform's servers (play.famobi.com or playgama.com) in a separate, sandboxed frame. The cover pictures for these games also load from them (img.cdn.famobi.com, static.playgama.com), so their servers receive basic technical information such as your IP address and browser type when the covers are shown.</li>
-            <li>The game <b>may show ads</b>, and Famobi or Playgama and their advertising partners may use cookies or similar technologies, collect device information and show personalized ads, under <b>their</b> privacy policies (linked on famobi.com and playgama.com), not this one. Their consent and ad settings apply inside the game.</li>
-            <li>GN 2.0 only lists Playgama games that have no in-game purchases.</li>
-            <li>GN 2.0 doesn't choose, see or get paid for those ads, and doesn't send Famobi or Playgama your username, account, cloud save or any other information about you. Ads inside a partner game can't be removed by this site.</li>
-            <li>The sandbox lets the game open links in a new tab but stops it from navigating GN 2.0 away. If you see an ad that seems inappropriate, close the game and use the Report button.</li>
-        </ul>
-        <p>Your play time, favorites and ratings for partner games are stored the same way as for every other game (see above).</p>
-
         <h3>Children</h3>
         <p>This site is not directed at children under 13, and we do not knowingly collect personal information from them. If you are under 13, you can still play, but please don't create an account. If we learn an account belongs to someone under 13, we will delete it.</p>
 
@@ -5324,7 +5313,6 @@ function loadPrivacy() {
             <li><b>Google Firebase</b> &mdash; accounts, cloud saves, ratings and reports.</li>
             <li><b>GitHub</b> &mdash; serves the site and its settings.</li>
             <li><b>jsDelivr</b> and other content networks &mdash; deliver the game files and images, and provide the public play counts.</li>
-            <li><b>Famobi / html5games.com</b> and <b>Playgama</b> &mdash; host the partner games and their cover pictures, and the ads inside those games (only when partner games are shown or opened).</li>
         </ul>
         <p>Games are made and hosted by third parties. We remove the ad and tracking code we know about, but we can't guarantee every third-party file. Each of these services has its own privacy policy.</p>
 
@@ -5345,13 +5333,13 @@ function loadTerms() {
         <p>By using GN 2.0 you agree to these terms. If you don't agree, please don't use the site.</p>
 
         <h3>Games and content</h3>
-        <p>The games listed here are made by and belong to their respective creators and owners. This site does not create them. Most game files are loaded from third-party sources; games in the <b>GN Originals</b> row are open-source games shared under their creators' licenses, with each game's license and credit kept with it and shown in its Info panel. Games marked <span class="ad-badge">AD</span> are <b>partner games</b> from html5games.com (Famobi) or Playgama: they are linked, not copied, load from those platforms' servers under their own terms, and may show their ads, which GN 2.0 doesn't control or profit from. We don't claim ownership of any game.</p>
+        <p>The games listed here are made by and belong to their respective creators and owners. This site does not create them. Most game files are loaded from third-party sources; games in the <b>GN Originals</b> row are open-source games shared under their creators' licenses, with each game's license and credit kept with it and shown in its Info panel. We don't claim ownership of any game.</p>
 
         <h3>No affiliation</h3>
         <p>Game titles, characters, pictures, logos and trademarks belong to their owners. GN 2.0 isn't affiliated with, sponsored by or endorsed by any game's creator, publisher or platform, and using a name here doesn't suggest that it is.</p>
 
         <h3>Third-party content</h3>
-        <p>Library, partner and community games come from outside sources that GN 2.0 doesn't run. We remove the ad and tracking code we know about, but we don't control what's inside third-party games and can't promise they're accurate, appropriate, safe or free of errors. Links to other sites are provided for convenience; we aren't responsible for their content or practices. If something looks wrong, use <a href="#" onclick="openFeedback('bug'); return false;">Report a problem</a>.</p>
+        <p>Library and community games come from outside sources that GN 2.0 doesn't run. We remove the ad and tracking code we know about, but we don't control what's inside third-party games and can't promise they're accurate, appropriate, safe or free of errors. Links to other sites are provided for convenience; we aren't responsible for their content or practices. If something looks wrong, use <a href="#" onclick="openFeedback('bug'); return false;">Report a problem</a>.</p>
 
         <h3>Copyright and takedowns</h3>
         <p>We respect creators' rights. If you own a game listed here and didn't allow it, send a <a href="#" onclick="openTakedownForm(); return false;">takedown request</a>. It goes straight to the site's admins, who review it and remove the game for everyone once ownership is confirmed. See the <a href="#" onclick="loadDMCA(); return false;">DMCA</a> page for details.</p>
@@ -5399,10 +5387,6 @@ function loadDMCA() {
                 <b>GN Originals</b> are open-source games copied, with their licenses, into
                 <a href="https://github.com/SCHSwork/GN-originals" target="_blank" rel="noopener">github.com/SCHSwork/GN-originals</a>.
                 To have one of those removed or its credit corrected, use the takedown request or open an issue on that repository.
-            </p>
-            <p>
-                <b>Partner games</b> (marked AD) aren't copied here at all; they're linked from html5games.com or Playgama and
-                play from their servers. To have one removed from this list, use the takedown request.
             </p>
             <p>
                 <b>UBZone games</b> come from the unblockedzone collection

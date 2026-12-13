@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 13, 2026 — Partner games removed
+
+- **Partner games are gone.** The free games from html5games.com (Famobi) and Playgama, marked AD, were blocked on almost every school network, so they're no longer listed or downloaded. The Partner games switch and filter are gone too, and the privacy policy and credits no longer mention them.
+- The game lists for them (over 500 KB) aren't downloaded anymore, so the site loads lighter.
+
 ## December 13, 2026 — Cloud saves on new accounts, and three games back
 
 ### Fixed

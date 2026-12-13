@@ -10,6 +10,10 @@
 // GN 2.0 doesn't add ads and doesn't get paid for them.
 // Ids start at 200000 so they never collide with the library or GN Originals.
 // ═════════════════════════════════════════════════════════════════════════════
+// TURNED OFF (Dec 13, 2026): schools block both platforms almost everywhere, so
+// partner games are no longer listed or downloaded. The code stays so they could
+// be switched back on by setting PARTNERS_ON to true.
+const PARTNERS_ON = false;
 const PARTNER_ID_BASE = 200000;
 const PARTNER_TAG = "partner";
 // html5games.com's own link code, the one its "play" buttons use
@@ -137,6 +141,12 @@ async function loadPartnerProvider(prov) {
     return partnerZonesFrom(prov, await loadPartnerList(url, key));
 }
 async function loadPartners() {
+    if (!PARTNERS_ON) {
+        // Free the space their saved copies and checks used (cloud saves live there too)
+        for (const prov of Object.keys(PARTNER_LISTS)) { try { gnBackup.remove(PARTNER_LISTS[prov].key); } catch (e) {} }
+        try { localStorage.removeItem(PARTNER_REACH_KEY); } catch (e) {}
+        return [];
+    }
     const hidden = getStoredHidePartner();
     const provs = Object.keys(PARTNER_PROVIDERS);
     // Blocked platforms are hidden anyway, so don't spend the download on them
@@ -157,6 +167,7 @@ async function loadPartners() {
 // looked blocked) and add them to the game list. Used when the visitor turns
 // partner games back on or chooses "show them anyway".
 async function loadSkippedPartners() {
+    if (!PARTNERS_ON) return;
     const missing = Object.keys(PARTNER_PROVIDERS).filter(p => !partnerListsLoaded.has(p));
     // ZONES_ALL (filters.js) is the full game list; the page shows a filtered copy
     if (!missing.length || typeof ZONES_ALL === "undefined") return;
@@ -305,7 +316,7 @@ function updatePartnerToggle() {
     const row = document.getElementById("partnerToggleRow");
     // Keep the switch while a list is still to be downloaded (partner games
     // were off or blocked at startup), so they can be turned back on
-    const skipped = Object.keys(PARTNER_PROVIDERS).some(p => !partnerListsLoaded.has(p));
+    const skipped = PARTNERS_ON && Object.keys(PARTNER_PROVIDERS).some(p => !partnerListsLoaded.has(p));
     if (row) row.hidden = n === 0 && !skipped;
     btn.setAttribute("aria-checked", shown ? "true" : "false");
     btn.classList.toggle("on", shown);
