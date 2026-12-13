@@ -598,18 +598,26 @@ if (typeof MutationObserver !== "undefined") {
     }, { passive: true });
     document.addEventListener("pointerleave", () => { leave(card); card = null; });
 
-    // ── The floor ──
-    let fFrame = 0, lean = 0;
+    // ── The floor and the wall ──
+    // Moved as whole layers with transforms on their own elements (built with the
+    // cubes below). Never a page-wide CSS variable: changing one of those on every
+    // scroll step made the browser restyle and repaint the whole page each time.
+    let fFrame = 0, lean = 0, leanDone = 0;
+    const part = sel => document.querySelector(".cb-floaters " + sel);
     function floorLean(x) {
-        lean = (x - .5) * 2;
+        lean = Math.round((x - .5) * 2 * 40);
         if (!fFrame) fFrame = requestAnimationFrame(floorPaint);
     }
+    // Lighter effects (slower computers, picked by GN 2.0 or by hand): the background
+    // stays put. Moving those big layers every frame is what made scrolling choppy there.
+    const lite = () => document.body.classList.contains("lite-fx");
     function floorPaint() {
         fFrame = 0;
-        if (!on() || still()) return;
-        const s = document.documentElement.style;
-        s.setProperty("--cb-scroll", (scrollY * .35).toFixed(1) + "px");
-        s.setProperty("--cb-lean", (lean * 40).toFixed(1) + "px");
+        if (!on() || still() || lite()) return;
+        const wall = part(".cbw-g"), floor = part(".cbfl-g"), tilt = part(".cbfl-l");
+        if (wall) wall.style.transform = `translate3d(0, ${-((scrollY * .4) % 56).toFixed(1)}px, 0)`;
+        if (floor) floor.style.transform = `translate3d(0, ${((scrollY * .35) % 70).toFixed(1)}px, 0)`;
+        if (tilt && lean !== leanDone) { leanDone = lean; tilt.style.transform = `translate3d(${-lean}px, 0, 0)`; }
     }
     addEventListener("scroll", () => { if (!fFrame) fFrame = requestAnimationFrame(floorPaint); }, { passive: true });
 })();
@@ -623,6 +631,7 @@ if (typeof MutationObserver !== "undefined") {
         const box = document.createElement("div");
         box.className = "cb-floaters";
         box.setAttribute("aria-hidden", "true");
+        box.innerHTML = '<div class="cbw"><div class="cbw-g"></div></div><div class="cbfl"><div class="cbfl-l"><div class="cbfl-g"><div class="cbfl-d"></div></div></div></div>';
         // [left %, top %, size px, opacity]
         const SPOTS = [[2.5, 30, 60, .85], [92, 14, 46, .8], [2, 70, 38, .75], [93, 52, 70, .85], [47, 11, 26, .6], [70, 88, 44, .7], [24, 93, 30, .6], [96, 86, 32, .7]];
         SPOTS.forEach(([x, y, s, o], i) => {

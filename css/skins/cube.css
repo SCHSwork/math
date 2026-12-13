@@ -68,27 +68,14 @@ body.st-cube.scene-theme.dark-mode:not(#z) {
 
 /* Page: a soft glow of your color at the top and a grid floor fading into the
    distance (drawn once, never animated). A scene or your own picture replaces both. */
-body.st-cube:not(.scene-theme):not(#z) {
-    background: radial-gradient(ellipse 70% 50% at 50% -10%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 70%), var(--cb-bg) !important;
-    background-attachment: fixed !important;
-}
-/* The floor rolls toward you slowly, moves as you scroll and leans a little toward the
-   mouse (js/skins.js sets --cb-scroll and --cb-lean). Lighter effects stops the rolling,
-   Reduce motion stops all of it. */
-@property --cb-drift { syntax: "<length>"; inherits: false; initial-value: 0px; }
-body.st-cube:not(.scene-theme):not(#z)::before, body.st-cube:not(#z) #zoneViewer::before {
-    content: ""; position: fixed; left: -50%; right: -50%; bottom: 0; height: 66vh; z-index: -1; pointer-events: none;
-    --cb-y: calc(var(--cb-scroll, 0px) + var(--cb-drift));
-    background: linear-gradient(var(--cb-grid) 2px, transparent 2px) 0 var(--cb-y) / 70px 70px, linear-gradient(90deg, var(--cb-grid) 2px, transparent 2px) 0 var(--cb-y) / 70px 70px;
-    transform: translateX(calc(var(--cb-lean, 0px) * -1)) perspective(380px) rotateX(62deg); transform-origin: 50% 100%;
-    transition: transform .8s cubic-bezier(.2,.8,.2,1);
+body.st-cube:not(.scene-theme):not(#z) { background: var(--cb-bg) !important; }
+/* Behind the game: the same grid floor, standing still */
+body.st-cube:not(#z) #zoneViewer::before {
+    content: ""; position: absolute; left: -50%; right: -50%; bottom: 0; height: 66vh; z-index: -1; pointer-events: none;
+    background: linear-gradient(var(--cb-grid) 2px, transparent 2px) 0 0 / 70px 70px, linear-gradient(90deg, var(--cb-grid) 2px, transparent 2px) 0 0 / 70px 70px;
+    transform: perspective(380px) rotateX(62deg); transform-origin: 50% 100%;
     -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 70%); mask-image: linear-gradient(180deg, transparent 0%, #000 70%);
-    animation: cbDrift 5s linear infinite;
 }
-@keyframes cbDrift { from { --cb-drift: 0px; } to { --cb-drift: 70px; } }
-body.st-cube.lite-fx:not(#z)::before, body.st-cube.lite-fx:not(#z) #zoneViewer::before { animation: none; }
-body.st-cube.reduced-motion:not(#z)::before, body.st-cube.reduced-motion:not(#z) #zoneViewer::before { animation: none; transform: perspective(380px) rotateX(62deg); --cb-y: 0px; }
-@media (prefers-reduced-motion: reduce) { body.st-cube:not(#z)::before, body.st-cube:not(#z) #zoneViewer::before { animation: none; } }
 
 /* ── Header: like Classic's, a bar in your color, here a thick slab with a darker edge ── */
 body.st-cube:not(#z) header { background: linear-gradient(180deg, var(--cb-hot), var(--cb-hot2)) !important; border-bottom: 0 !important; color: #fff;
@@ -391,25 +378,38 @@ body.st-cube:not(#z) .set-switch span { transition: background-color .2s ease, t
 body.st-cube:not(#z) .set-switch:active span { transform: translateY(1px) scale(.97); }
 body.reduced-motion.st-cube:not(#z) :is(.announce-close, .gotd-close, .toast-close, #popupClose, .info-button, .shelf-arrow, .gcs-more, .gcs-cmds-btn, .gcs-never, .gcs-mapbox, .card-fav, .scene-pick, .status-pill, .level-chip) { transition: none !important; }
 
-/* ── The back wall: a grid across the whole page with a dot where the lines cross, sliding
-   a little slower than the page as you scroll, so it sits behind everything. It fades out
-   where the floor starts, with a glowing line at the horizon. Floating see-through cubes
-   in your color drift in front of it (js/skins.js); Lighter effects holds them still. ── */
-body.st-cube:not(.scene-theme):not(#z)::after {
-    content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
-    --wy: calc(var(--cb-scroll, 0px) * -.4);
-    background:
-        radial-gradient(circle, color-mix(in srgb, var(--primary) 45%, transparent) 1.8px, transparent 2.4px) -1px calc(var(--wy) - 1px) / 56px 56px,
-        linear-gradient(var(--cb-wall) 1px, transparent 1px) 0 var(--wy) / 56px 56px,
-        linear-gradient(90deg, var(--cb-wall) 1px, transparent 1px) 0 var(--wy) / 56px 56px;
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 40%, transparent 60%); mask-image: linear-gradient(180deg, #000 0%, #000 40%, transparent 60%);
-}
-body.st-cube:not(.scene-theme):not(#z) { background:
-    radial-gradient(ellipse 70% 50% at 50% -10%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 70%),
-    linear-gradient(180deg, transparent calc(34vh - 40px), color-mix(in srgb, var(--primary) 10%, transparent) 34vh, transparent calc(34vh + 60px)),
-    var(--cb-bg) !important; background-attachment: fixed !important; }
+/* ── The background (js/skins.js builds it, in one fixed box behind the page):
+   a glow of your color at the top, a grid wall with a dot where the lines cross, a
+   glowing horizon, the grid floor, and see-through cubes floating in front.
+   Scrolling slides the wall and rolls the floor by moving them as whole layers
+   (the graphics chip does that on its own, nothing is redrawn); the floor also
+   leans toward the mouse. Lighter effects stops the cubes, Reduce motion stops
+   all of it. ── */
 .cb-floaters { display: none; }
-body.st-cube:not(.scene-theme):not(#z) .cb-floaters { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+body.st-cube:not(.scene-theme):not(#z) .cb-floaters { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; contain: strict;
+    background:
+        radial-gradient(ellipse 70% 50% at 50% -10%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 70%),
+        linear-gradient(180deg, transparent calc(34vh - 40px), color-mix(in srgb, var(--primary) 10%, transparent) 34vh, transparent calc(34vh + 60px)); }
+/* No masks and nothing moving on its own: a masked or endlessly moving full-screen
+   layer has to be redrawn every frame, which made scrolling choppy on slower
+   computers. The fades are plain layers of the page color on top instead. */
+.cb-floaters .cbw { position: absolute; inset: 0; overflow: hidden; }
+.cb-floaters .cbw-g { position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 112px); will-change: transform;
+    background:
+        radial-gradient(circle, color-mix(in srgb, var(--primary) 45%, transparent) 1.8px, transparent 2.4px) -1px -1px / 56px 56px,
+        linear-gradient(var(--cb-wall) 1px, transparent 1px) 0 0 / 56px 56px,
+        linear-gradient(90deg, var(--cb-wall) 1px, transparent 1px) 0 0 / 56px 56px; }
+/* the wall fades out where the floor starts */
+.cb-floaters .cbw::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, transparent 40%, var(--cb-bg) 60%); }
+.cb-floaters .cbfl { position: absolute; left: -50%; right: -50%; bottom: 0; height: 66vh; overflow: hidden;
+    transform: perspective(380px) rotateX(62deg); transform-origin: 50% 100%; }
+.cb-floaters .cbfl-l { position: absolute; inset: 0; transition: transform .8s cubic-bezier(.2,.8,.2,1); }
+.cb-floaters .cbfl-g { position: absolute; left: 0; right: 0; top: -140px; bottom: 0; will-change: transform; }
+.cb-floaters .cbfl-d { position: absolute; inset: 0;
+    background: linear-gradient(var(--cb-grid) 2px, transparent 2px) 0 0 / 70px 70px, linear-gradient(90deg, var(--cb-grid) 2px, transparent 2px) 0 0 / 70px 70px; }
+/* the floor fades into the distance */
+.cb-floaters .cbfl::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, var(--cb-bg) 0%, transparent 70%); }
+body.st-cube.reduced-motion:not(#z) .cb-floaters :is(.cbfl-g, .cbfl-l, .cbw-g) { transform: none !important; }
 .cb-floaters .cbf { position: absolute; width: var(--s); height: var(--s); perspective: 600px; opacity: calc(var(--o, .7) * .55);
     animation: cbfBob var(--bt, 9s) ease-in-out infinite alternate; animation-delay: var(--bd, 0s); }
 .cb-floaters .cbf-c { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--rx0)) rotateY(var(--ry0));
