@@ -26,16 +26,9 @@
    "t": "2026-12-09T19:14:01.759Z"
   },
   "5": {
-   "s": "broken",
+   "s": "ok",
    "at": "2026-12-13",
-   "t": "2026-12-13T17:38:04.121Z",
-   "why": "The game crashed: Failed to fetch",
-   "errors": [
-    "Failed https://cdn.jsdelivr.net/gh/bubblfan/ice-dodo@60a66beea9d2a1aacb6ca48384112029cd52cebd/assets/music/env2.mp3",
-    "Failed https://fn.onionfist.com/chrx_news?chrx=icedodo",
-    "Script error: Failed to fetch"
-   ],
-   "since": "2026-12-09"
+   "t": "2026-12-13T18:10:46.927Z"
   },
   "6": {
    "s": "ok",
@@ -2318,13 +2311,10 @@
   "482": {
    "s": "broken",
    "at": "2026-12-13",
-   "t": "2026-12-13T02:11:59.807Z",
-   "why": "The game couldn't start: Uncaught ReferenceError: effekseer is not defined",
+   "t": "2026-12-13T18:11:58.398Z",
+   "why": "The game crashed: Failed to execute 'texImage2D' on 'WebGL2RenderingContext': The image element contains cross-origin data, and may not be",
    "errors": [
-    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/human-expenditure-program/js/libs/effekseer.",
-    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/human-expenditure-program/js/rmmz_sprites.js",
-    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/human-expenditure-program/js/libs/vorbisdeco",
-    "Failed https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/human-expenditure-program/js/rmmz_managers.j"
+    "Script error: Failed to execute 'texImage2D' on 'WebGL2RenderingContext': The image element contains cross-origin data, and may not be loaded."
    ],
    "since": "2026-11-30"
   },
@@ -2469,17 +2459,9 @@
    "t": "2026-12-10T01:03:47.746Z"
   },
   "511": {
-   "s": "broken",
+   "s": "ok",
    "at": "2026-12-13",
-   "t": "2026-12-13T02:11:58.430Z",
-   "why": "The game couldn't start: Script error.",
-   "errors": [
-    "Script error: consolelog is not defined",
-    "HTTP 404 https://cdn.jsdelivr.net/gh/Nailington/3kh0-assets@aeb371b7e88542fd5e61eeed9e967a446d84fe1b/DogeMiner/css/sunny/images/ui-bg_highlight-soft_100_feeebd_1x100.png",
-    "HTTP 404 https://cdn.jsdelivr.net/gh/Nailington/3kh0-assets@aeb371b7e88542fd5e61eeed9e967a446d84fe1b/DogeMiner/css/sunny/images/ui-icons_d19405_256x240.png",
-    "HTTP 404 http://127.0.0.1:8080/img/empty.png"
-   ],
-   "since": "2026-12-05"
+   "t": "2026-12-13T18:11:14.231Z"
   },
   "512": {
    "s": "ok",
@@ -2619,16 +2601,9 @@
    "t": "2026-12-09T19:33:23.891Z"
   },
   "538": {
-   "s": "broken",
+   "s": "ok",
    "at": "2026-12-13",
-   "t": "2026-12-13T02:12:58.977Z",
-   "why": "The game crashed: Failed loading file 'index.wasm'",
-   "errors": [
-    "HTTP 404 https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver@f7553d10209f816c80ea9b8fb4e2342fc9750777/love-letters/index.wasm",
-    "HTTP 404 https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver@f7553d10209f816c80ea9b8fb4e2342fc9750777/love-letters/index.pck",
-    "Script error: Failed loading file 'index.wasm'"
-   ],
-   "since": "2026-12-09"
+   "t": "2026-12-13T18:11:38.767Z"
   },
   "539": {
    "s": "ok",
@@ -3062,15 +3037,9 @@
    "t": "2026-12-09T19:33:23.915Z"
   },
   "626": {
-   "s": "broken",
+   "s": "ok",
    "at": "2026-12-13",
-   "t": "2026-12-13T17:37:17.400Z",
-   "why": "The game couldn't start: Script error.",
-   "errors": [
-    "HTTP 404 https://cdn.jsdelivr.net/gh/web-ports/doom-3@aaffbdd22620170ebfa86990a3cd76e501af4d46/demo_bootstrap.data",
-    "Script error: Not Found : https://cdn.jsdelivr.net/gh/web-ports/doom-3@aaffbdd22620170ebfa86990a3cd76e501af4d46/demo_bootstrap.data"
-   ],
-   "since": "2026-12-06"
+   "t": "2026-12-13T18:12:19.600Z"
   },
   "627": {
    "s": "ok",
@@ -12021,11 +11990,11 @@
   }
  },
  "next": 1936,
- "updated": "2026-12-13T17:39:01.655Z",
+ "updated": "2026-12-13T18:12:20.010Z",
  "total": 2378,
  "counts": {
-  "ok": 2354,
-  "broken": 20,
+  "ok": 2358,
+  "broken": 16,
   "slow": 4
  }
 }
