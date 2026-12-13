@@ -89,6 +89,18 @@ const REPLACED_LIBRARY_GAMES = {
     // Rolling Sky: the library's page only ran through Cloudflare's Rocket Loader and
     // also asked for files the source doesn't have
     "553": "washed:washed/553.html",
+    // Ice Dodo: its ads.js stopped the game when the ad library wasn't on the page
+    "5": "washed:washed/5.html",
+    // Doom 3: its source's branch was renamed from master to main
+    "626": "washed:washed/626.html",
+    // Ultrapool: its source was deleted; the same build is kept in another repo
+    "757": "washed:washed/757.html",
+    // Fear & Hunger 2: its source renamed every file to lowercase
+    "794": "washed:washed/794.html",
+    // Slendytubbies 2: the library's page started Unity before its loader had loaded
+    "806": "washed:washed/806.html",
+    // Trombone Champion: its source was deleted; the same build is kept in another repo
+    "855": "washed:washed/855.html",
     // n-gon: the library's copy was from October 8; its maker updates it every few days
     "180": "washed:washed/180.html",
     // Sandboxels: the library has 1.11.2; this is 1.13.2 from R74n's own repo. R74n's

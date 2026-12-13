@@ -2,6 +2,15 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 13, 2026 — Six more games back
+
+### Fixed
+- **Ice Dodo** stopped with "aiptag is not defined" because its ad code expected an ad library. It now skips the ads.
+- **Doom 3** asked for its files on a branch its source had renamed. It now loads them from the current version.
+- **Fear & Hunger 2: Termina** asked for files by their old names after its source renamed them all to lowercase. It now uses the source's own page, which asks for the new names.
+- **Slendytubbies 2** started the game before Unity's loader was ready. It now waits for it.
+- **Ultrapool** and **Trombone Champion** came from repos that were deleted. Both now load the same builds from other copies on GitHub.
+
 ## December 13, 2026 — Partner games removed
 
 - **Partner games are gone.** The free games from html5games.com (Famobi) and Playgama, marked AD, were blocked on almost every school network, so they're no longer listed or downloaded. The Partner games switch and filter are gone too, and the privacy policy and credits no longer mention them.
