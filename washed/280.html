@@ -1,0 +1,46 @@
+<!-- Papery Planes: the library's page loaded the game from a repo that githack and jsDelivr won't serve, so Unity stopped with an error. This is the same build kept in Nailington/3kh0-assets (pinned): the page's scripts come from jsDelivr, and the game files from GitHub, since its 21 MB game code is over jsDelivr's limit. The tracking tag, a stray word at the end of its loader, a missing /js/main.js and the three missing screenshots are gone. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="https://cdn.jsdelivr.net/gh/Nailington/3kh0-assets@aeb371b7e88542fd5e61eeed9e967a446d84fe1b/papery-planes/">
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <title>Papery Planes</title>
+  <script>
+    window.config = {
+      loader: "unity",
+      debug: false,
+      maxRatio: 16 / 9,
+      minRatio: 9 / 16,
+      title: "Papery Planes",
+      thumbnail: "thumb.png",
+      numScreenshots: 1,
+      unityWebglBuildUrl: "https://raw.githubusercontent.com/Nailington/3kh0-assets/aeb371b7e88542fd5e61eeed9e967a446d84fe1b/papery-planes/ppw.json",
+      unityWebglLoaderUrl: "UnityLoader.2019.1.js",
+      fileSize: 12,
+      loadingComments: ["Loading..."],
+      cachedDecompressedFileSizes: {
+        "ppw.wasm.framework.unityweb": 533280,
+        "ppw.data.unityweb": 12545865,
+        "ppw.wasm.code.unityweb": 20975416,
+      },
+    };
+  </script>
+</head>
+<body>
+  <!-- master-loader.js, inline: the file ends with a stray "poki-sdk-core.js" that stopped with "poki is not defined" -->
+  <script>
+    (function () {
+      var root = document.baseURI;
+      var sdk = document.createElement("script");
+      sdk.src = "./poki-sdk.js";
+      sdk.onload = function () {
+        var s = document.createElement("script");
+        s.src = root + "unity.js";
+        document.body.appendChild(s);
+      };
+      document.body.appendChild(sdk);
+    })();
+  </script>
+</body>
+</html>
