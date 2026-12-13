@@ -775,12 +775,40 @@ async function deviceMatchesSynced(hash = "") {
 // A save cut off partway (slow connection) carries on with the parts it already
 // sent, instead of sending every part again on the next try
 let cloudPendingUpload = null;   // { uid, base, packedHash, gen, chunkCount, done: Map(part -> in Firebase too) }
+// A full save reads and packs every game's data on the page's own thread, and a
+// game's frame runs on that same thread: closing one game and opening a big one
+// made both fight and Chrome showed "Page Unresponsive". So the save waits while
+// a game is loading (like Live Save does), plus a few seconds for it to start
+// up. Never waits when the tab is hidden (closing the Chromebook), and at most
+// 3 minutes. Returns right away if nothing is loading.
+function cloudGameLoading() { return typeof gameLoad !== "undefined" && gameLoad.phase !== "idle"; }
+function waitForGameLoad(maxMs = 3 * 60000) {
+    if (!cloudGameLoading() || document.hidden) return Promise.resolve();
+    noteSaveState("saving", { step: "Waiting for the game that's loading" });
+    return new Promise(resolve => {
+        const start = Date.now();
+        let quietSince = 0;
+        const tick = () => {
+            if (document.hidden || Date.now() - start > maxMs) return resolve();
+            if (cloudGameLoading()) quietSince = 0;
+            else if (!quietSince) quietSince = Date.now();
+            if (quietSince && Date.now() - quietSince >= 4000) {
+                if (window.requestIdleCallback) requestIdleCallback(() => resolve(), { timeout: 2000 }); else resolve();
+                return;
+            }
+            setTimeout(tick, 250);
+        };
+        tick();
+    });
+}
 async function uploadCloudSaveNow({ force = false, background = false } = {}) {
     if (!cloudUser || cloudBusy) return false;
     cloudBusy = true;
     cloudFailRetryable = false;
     try {
+        if (!force) await waitForGameLoad();
         const bundle = await collectCloudBundle();
+        if (!force) await waitForGameLoad();   // a game was opened while reading
         const hash = await cloudBundleHash(bundle);
         const sum = progressSummary();
         // Nothing changed since the last sync: skip the Firebase read entirely
@@ -835,6 +863,7 @@ async function uploadCloudSaveNow({ force = false, background = false } = {}) {
             noteSaveState("ok", { size: meta.size || 0, sum }); setCloudStatus("Up to date — " + new Date().toLocaleTimeString());
             return true;
         }
+        if (!force) await waitForGameLoad();
         noteSaveState("saving", { step: "Packing your progress" });
         const { packed, left, blobs, total } = await prepareCloudSave(bundle);
         if (packed.length > CLOUD.maxChars) {

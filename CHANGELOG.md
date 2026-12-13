@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 12, 2026 — No more freezing when switching games
+
+### Fixed
+- **"Page Unresponsive" when closing a game and opening a big one.** Closing a game starts a full cloud save, which packs every game's saved data on the page's own thread, and the next game's frame runs on that same thread. A big save (like Five Nights at Winston's, 16.6 MB) and a big game loading (like Stone Grass Mowing Simulator, 59 MB) at the same time froze the page. The full cloud save now waits until the game has finished loading (like Live Save already did), then a few seconds more. It never waits when the tab is hidden or the Chromebook is closed, and never more than 3 minutes. "Save now" still saves right away.
+
 ## December 12, 2026 — 3D is the main look
 
 - **3D is now GN 2.0's look.** Everyone who was on the old default look moves to 3D with the same color theme, light/dark mode and scene they had. New visitors start on 3D. Anyone on another style keeps it.
