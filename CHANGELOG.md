@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 12, 2026 — GN Craft browser sign-in works again
+
+### Fixed
+- **Browser players got "GN Craft couldn't check your sign-in".** GN Proxy's sign-in plugin asks the GN 2.0 Server whether a player's join pass is good. Java asks to switch that request to HTTP/2, and the GN 2.0 Server handed every such request to its WebSocket handler (Poly Track, multiplayer games), which hung up on it ("header parser received no bytes"). Those requests are now answered normally.
+
 ## December 12, 2026 — Loading bar for games that come in pieces
 
 ### Fixed

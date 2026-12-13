@@ -3062,4 +3062,19 @@ const httpServer = app.listen(8080, "127.0.0.1", () => {
     if (db) { setTimeout(runSync, 20000); setInterval(runSync, SYNC_EVERY_MS); }
 });
 // WebSocket upgrades: only the multiplayer games use them (see polytrackUpgrade, gameUpgrade)
-httpServer.on("upgrade", (req, socket, head) => { if (!polytrackUpgrade(req, socket, head) && !p2pUpgrade(req, socket, head) && !gameUpgrade(req, socket, head)) socket.destroy(); });
+// Java's HTTP client (GN Proxy's GNCraftLogin plugin) asks to switch every plain
+// request to HTTP/2 ("Upgrade: h2c"). Node hands any request with an Upgrade
+// header to this handler, which used to hang up on it, so every browser player
+// got "GN Craft couldn't check your sign-in". Those are answered as normal
+// HTTP/1.1 requests instead (the client carries on without HTTP/2).
+function plainHttpUpgrade(req, socket, head) {
+    if (!/^h2c$/i.test(String(req.headers.upgrade || "").trim())) return false;
+    if (head && head.length) socket.unshift(head);
+    const res = new http.ServerResponse(req);
+    res.shouldKeepAlive = false;
+    res.assignSocket(socket);
+    res.on("finish", () => { res.detachSocket(socket); socket.end(); });
+    app(req, res);
+    return true;
+}
+httpServer.on("upgrade", (req, socket, head) => { if (!plainHttpUpgrade(req, socket, head) && !polytrackUpgrade(req, socket, head) && !p2pUpgrade(req, socket, head) && !gameUpgrade(req, socket, head)) socket.destroy(); });
