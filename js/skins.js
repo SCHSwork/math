@@ -553,3 +553,55 @@ if (typeof MutationObserver !== "undefined") {
     document.addEventListener("DOMContentLoaded", wrap);
     window.stCubeDice();
 })();
+
+// 3D: cards lean toward the mouse, with a glint where the pointer is, and the grid
+// floor behind the page drifts as you scroll and leans as you move the mouse.
+// Mouse only (not touch), and off with Reduce motion. Only sets a few CSS numbers;
+// the moving is done in css/skins/cube.css.
+(function () {
+    const on = () => document.body.classList.contains("st-cube");
+    const still = () => document.body.classList.contains("reduced-motion") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    let card = null, frame = 0, last = null;
+    const MAX = 11;   // how far a card leans, in degrees
+    function paint() {
+        frame = 0;
+        if (!last || !card) return;
+        const r = card.getBoundingClientRect();
+        const x = Math.min(1, Math.max(0, (last.clientX - r.left) / r.width));
+        const y = Math.min(1, Math.max(0, (last.clientY - r.top) / r.height));
+        card.style.setProperty("--tx", ((x - .5) * 2 * MAX).toFixed(2) + "deg");
+        card.style.setProperty("--ty", ((.5 - y) * 2 * MAX * .8).toFixed(2) + "deg");
+        card.style.setProperty("--gx", (x * 100).toFixed(1) + "%");
+        card.style.setProperty("--gy", (y * 100).toFixed(1) + "%");
+    }
+    function leave(c) {
+        if (!c) return;
+        c.classList.remove("st-leaning");
+        ["--tx", "--ty", "--gx", "--gy"].forEach(v => c.style.removeProperty(v));
+    }
+    addEventListener("pointermove", e => {
+        if (e.pointerType !== "mouse" || !on() || still()) { if (card) { leave(card); card = null; } return; }
+        const c = e.target && e.target.closest ? e.target.closest(".zone-item") : null;
+        if (c !== card) { leave(card); card = c; if (c) c.classList.add("st-leaning"); }
+        last = e;
+        if (card && !frame) frame = requestAnimationFrame(paint);
+        // The floor leans a little toward the mouse
+        floorLean(e.clientX / innerWidth);
+    }, { passive: true });
+    document.addEventListener("pointerleave", () => { leave(card); card = null; });
+
+    // ── The floor ──
+    let fFrame = 0, lean = 0;
+    function floorLean(x) {
+        lean = (x - .5) * 2;
+        if (!fFrame) fFrame = requestAnimationFrame(floorPaint);
+    }
+    function floorPaint() {
+        fFrame = 0;
+        if (!on() || still()) return;
+        const s = document.documentElement.style;
+        s.setProperty("--cb-scroll", (scrollY * .35).toFixed(1) + "px");
+        s.setProperty("--cb-lean", (lean * 40).toFixed(1) + "px");
+    }
+    addEventListener("scroll", () => { if (!fFrame) fFrame = requestAnimationFrame(floorPaint); }, { passive: true });
+})();

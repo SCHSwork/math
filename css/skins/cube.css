@@ -70,12 +70,23 @@ body.st-cube:not(.scene-theme):not(#z) {
     background: radial-gradient(ellipse 70% 50% at 50% -10%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 70%), var(--cb-bg) !important;
     background-attachment: fixed !important;
 }
-body.st-cube:not(.scene-theme):not(#z)::before {
-    content: ""; position: fixed; left: -50%; right: -50%; bottom: 0; height: 55vh; z-index: -1; pointer-events: none;
-    background: linear-gradient(var(--cb-grid) 2px, transparent 2px) 0 0 / 70px 70px, linear-gradient(90deg, var(--cb-grid) 2px, transparent 2px) 0 0 / 70px 70px;
-    transform: perspective(380px) rotateX(62deg); transform-origin: 50% 100%;
+/* The floor rolls toward you slowly, moves as you scroll and leans a little toward the
+   mouse (js/skins.js sets --cb-scroll and --cb-lean). Lighter effects stops the rolling,
+   Reduce motion stops all of it. */
+@property --cb-drift { syntax: "<length>"; inherits: false; initial-value: 0px; }
+body.st-cube:not(.scene-theme):not(#z)::before, body.st-cube:not(#z) #zoneViewer::before {
+    content: ""; position: fixed; left: -50%; right: -50%; bottom: 0; height: 58vh; z-index: -1; pointer-events: none;
+    --cb-y: calc(var(--cb-scroll, 0px) + var(--cb-drift));
+    background: linear-gradient(var(--cb-grid) 2px, transparent 2px) 0 var(--cb-y) / 70px 70px, linear-gradient(90deg, var(--cb-grid) 2px, transparent 2px) 0 var(--cb-y) / 70px 70px;
+    transform: translateX(calc(var(--cb-lean, 0px) * -1)) perspective(380px) rotateX(62deg); transform-origin: 50% 100%;
+    transition: transform .8s cubic-bezier(.2,.8,.2,1);
     -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 70%); mask-image: linear-gradient(180deg, transparent 0%, #000 70%);
+    animation: cbDrift 5s linear infinite;
 }
+@keyframes cbDrift { from { --cb-drift: 0px; } to { --cb-drift: 70px; } }
+body.st-cube.lite-fx:not(#z)::before, body.st-cube.lite-fx:not(#z) #zoneViewer::before { animation: none; }
+body.st-cube.reduced-motion:not(#z)::before, body.st-cube.reduced-motion:not(#z) #zoneViewer::before { animation: none; transform: perspective(380px) rotateX(62deg); --cb-y: 0px; }
+@media (prefers-reduced-motion: reduce) { body.st-cube:not(#z)::before, body.st-cube:not(#z) #zoneViewer::before { animation: none; } }
 
 /* ── Header: like Classic's, a bar in your color, here a thick slab with a darker edge ── */
 body.st-cube:not(#z) header { background: linear-gradient(180deg, var(--cb-hot), var(--cb-hot2)) !important; border-bottom: 0 !important; color: #fff;
@@ -139,7 +150,7 @@ body.st-cube:not(#z) :is(.ht-tab[aria-selected="true"], .seg button[aria-selecte
 }
 body.st-cube:not(#z) .control-button { border-radius: 12px !important; }
 body.st-cube:not(#z) :is(.control-button, .zone-controls > button) :is(.control-icon, svg) { color: var(--cb-ink); }
-body.st-cube:not(#z) .control-button:hover .control-icon { transform: none; }
+body.st-cube:not(#z) .control-button:not(#settings):hover .control-icon { transform: none; }
 body.st-cube:not(#z) .control-button.has-options { --key-lit: var(--cb-hot); box-shadow: inset 0 0 0 2px var(--cb-hot), inset 0 0 0 99px rgba(255,255,255,0), 0 5px 0 var(--cb-side), 0 8px 12px var(--cb-drop) !important; }
 body.st-cube:not(#z) .seg { background: var(--cb-well); border: 0; box-shadow: inset 0 3px 0 var(--cb-drop); padding: 4px 4px 7px; }
 body.st-cube:not(#z) .ht-tabs { padding: 4px 2px 10px; }
@@ -314,3 +325,66 @@ body.st-cube:not(#z) :is(header, .zone-header) :is(#randomGame, [data-random]) .
     body.st-cube:not(#z) .zone-item:hover { transform: none; }
     body.st-cube:not(#z) .t10-rank { text-shadow: 1px 1px 0 var(--cb-hot2), 2px 2px 0 var(--cb-hot-side), 3px 3px 0 var(--cb-hot-side), 4px 4px 0 var(--cb-hot-side), 6px 8px 10px var(--cb-drop); }
 }
+
+/* ── Cards lean toward the mouse (js/skins.js), with a glint where the pointer is ── */
+body.st-cube:not(.reduced-motion):not(#z) .zone-item.st-leaning:hover {
+    transform: perspective(700px) translateY(-8px) rotateX(calc(4deg + var(--ty, 0deg))) rotateY(var(--tx, 0deg));
+    transition: transform .12s ease-out, box-shadow .3s ease; }
+body.st-cube:not(#z) .zone-item.st-leaning::before { display: block !important; content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
+    background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255,255,255,.22), transparent 55%) !important; opacity: 1 !important; mix-blend-mode: soft-light; }
+/* The cover zooms in a touch, like Classic */
+body.st-cube:not(#z) .zone-item img { transition: transform .4s cubic-bezier(.2,.8,.2,1); }
+body.st-cube:not(#z) .zone-item:hover img { transform: scale(1.05); }
+@media (hover: none) { body.st-cube:not(#z) .zone-item:hover img { transform: none; } }
+
+/* ── Opening a game: the card flips over as it grows (js/motion.js); its back is your color ── */
+body.st-cube:not(#z) .zv-expand.zv-flip { transform-origin: 50% 50%; background: linear-gradient(180deg, var(--cb-hot), var(--cb-hot2)); border-radius: 14px; backface-visibility: visible; }
+body.st-cube:not(#z) #zoneViewer.zv-from-card { animation-delay: .42s; }
+body.st-cube:not(#z) #zoneViewer.zv-from-card > .zone-header { animation-delay: .46s; }
+
+/* ── The game screen: set into a frame over the grid floor, like a screen in a cabinet ── */
+body.st-cube:not(#z) #zoneViewer { background: var(--cb-bg); isolation: isolate; }
+body.st-cube:not(#z) #zoneViewer::before { position: absolute; }
+body.st-cube:not(#z) #zoneFrame:not(:fullscreen) { width: auto; margin: 16px 20px 26px; border-radius: 10px;
+    box-shadow: 0 0 0 6px var(--cb-face), 0 0 0 7px var(--cb-lit), 0 11px 0 6px var(--cb-side), 0 22px 36px 6px var(--cb-drop); }
+@media (max-width: 640px) { body.st-cube:not(#z) #zoneFrame:not(:fullscreen) { margin: 8px 8px 14px; border-radius: 6px;
+    box-shadow: 0 0 0 4px var(--cb-face), 0 6px 0 4px var(--cb-side), 0 12px 20px 4px var(--cb-drop); } }
+
+/* ── Every other button gets the 3D moves too ── */
+/* Little round buttons (close ×, the game info i, the shelf arrows): pop up when pointed at, push in when pressed */
+body.st-cube:not(#z) :is(.announce-close, .gotd-close, .toast-close, #popupClose, .info-button, .shelf-arrow, .gcs-never) {
+    transition: transform .3s cubic-bezier(.34,1.7,.5,1), box-shadow .3s ease, background-color .2s ease, opacity .2s ease !important; }
+body.st-cube:not(#z) :is(.announce-close, .gotd-close, .toast-close, #popupClose, .info-button, .shelf-arrow):hover { transform: translateY(-2px) scale(1.12); }
+body.st-cube:not(#z) :is(.announce-close, .gotd-close, .toast-close, #popupClose):hover { transform: translateY(-2px) scale(1.12) rotate(90deg); }
+body.st-cube:not(#z) :is(.announce-close, .gotd-close, .toast-close, #popupClose, .info-button, .shelf-arrow, .gcs-never):active { transform: translateY(2px) scale(.9) !important; transition-duration: .05s !important; }
+body.st-cube:not(#z) .shelf-arrow { box-shadow: inset 0 1px 0 var(--cb-lit), 0 4px 0 var(--cb-side), 0 7px 12px var(--cb-drop) !important; background: linear-gradient(180deg, var(--cb-face), var(--cb-face2)) !important; color: var(--cb-ink) !important; }
+/* Text buttons (Join from Java, Commands and tips): lift and press like a link on a key */
+body.st-cube:not(#z) :is(.gcs-more, .gcs-cmds-btn, .gcs-never) { display: inline-block; transition: transform .3s cubic-bezier(.34,1.7,.5,1), color .2s ease !important; }
+body.st-cube:not(#z) :is(.gcs-more, .gcs-cmds-btn, .gcs-never):hover { transform: translateY(-2px); }
+/* The live map: a small slab of its own */
+body.st-cube:not(#z) .gcs-mapbox { box-shadow: 0 5px 0 var(--cb-side), 0 9px 14px var(--cb-drop) !important; transition: transform .35s cubic-bezier(.34,1.6,.5,1), box-shadow .35s cubic-bezier(.34,1.6,.5,1) !important; }
+body.st-cube:not(#z) .gcs-mapbox:hover { transform: translateY(-4px); box-shadow: 0 9px 0 var(--cb-side), 0 14px 20px var(--cb-drop) !important; }
+body.st-cube:not(#z) .gcs-mapbox:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--cb-side), 0 2px 4px var(--cb-drop) !important; transition-duration: .05s !important; }
+/* Favorite star: springs bigger when pointed at */
+body.st-cube:not(#z) .zone-item button.card-fav { transition: transform .3s cubic-bezier(.34,1.8,.5,1), opacity .2s ease !important; }
+body.st-cube:not(#z) .zone-item button.card-fav:hover { transform: scale(1.25) rotate(-12deg); }
+body.st-cube:not(#z) .zone-item button.card-fav:active { transform: scale(.85) !important; }
+/* Scene pictures in Settings: small slabs you press */
+body.st-cube:not(#z) .theme-button.scene-pick { box-shadow: 0 4px 0 var(--cb-side), 0 7px 10px var(--cb-drop) !important; transform: translateY(-2px);
+    transition: transform .3s cubic-bezier(.34,1.7,.5,1), box-shadow .3s cubic-bezier(.34,1.7,.5,1) !important; }
+body.st-cube:not(#z) .theme-button.scene-pick:hover { transform: translateY(-5px); box-shadow: 0 7px 0 var(--cb-side), 0 12px 16px var(--cb-drop) !important; }
+body.st-cube:not(#z) .theme-button.scene-pick:active { transform: translateY(3px) scale(.96); box-shadow: 0 0 0 var(--cb-side), 0 1px 3px var(--cb-drop) !important; transition-duration: .05s !important; }
+body.st-cube:not(#z) .theme-button.scene-pick.active { box-shadow: 0 0 0 3px var(--cb-hot), 0 4px 0 3px var(--cb-hot-side), 0 8px 12px var(--cb-drop) !important; }
+/* The status chip in the corner and the level ring: keys too */
+body.st-cube:not(#z) .status-pill { border: 0 !important; background: linear-gradient(180deg, var(--cb-face), var(--cb-face2)) !important;
+    box-shadow: inset 0 1px 0 var(--cb-lit), 0 4px 0 var(--cb-side), 0 8px 14px var(--cb-drop) !important;
+    transition: transform .3s cubic-bezier(.34,1.7,.5,1), box-shadow .3s cubic-bezier(.34,1.7,.5,1) !important; }
+body.st-cube:not(#z) .status-pill:hover { transform: translateY(-3px); box-shadow: inset 0 1px 0 var(--cb-lit), 0 6px 0 var(--cb-side), 0 11px 16px var(--cb-drop) !important; }
+body.st-cube:not(#z) .status-pill:active { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--cb-lit), 0 0 0 var(--cb-side), 0 1px 3px var(--cb-drop) !important; transition-duration: .05s !important; }
+body.st-cube:not(#z) .level-chip { transition: transform .3s cubic-bezier(.34,1.7,.5,1), background-color .2s ease !important; }
+body.st-cube:not(#z) .level-chip:hover { transform: scale(1.08) rotate(-6deg); }
+body.st-cube:not(#z) .level-chip:active { transform: scale(.92) !important; transition-duration: .05s !important; }
+/* Switches in Settings: the track dips when pressed */
+body.st-cube:not(#z) .set-switch span { transition: background-color .2s ease, transform .2s ease; }
+body.st-cube:not(#z) .set-switch:active span { transform: translateY(1px) scale(.97); }
+body.reduced-motion.st-cube:not(#z) :is(.announce-close, .gotd-close, .toast-close, #popupClose, .info-button, .shelf-arrow, .gcs-more, .gcs-cmds-btn, .gcs-never, .gcs-mapbox, .card-fav, .scene-pick, .status-pill, .level-chip) { transition: none !important; }
