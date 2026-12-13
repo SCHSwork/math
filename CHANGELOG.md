@@ -2,6 +2,12 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 13, 2026 — Home page, FNAF 4 clicks and 1024 Moves
+
+### Fixed
+- **Empty home page for players with a saved "Sort games by" choice.** Their sort ran before `js/library.js` had loaded and threw "renderPersonalRows is not defined" (24 times on Dec 10), which stopped the rest of `js/app.js`, so no games were listed. A slow download of `library.js` could also stop the game cards ("getZoneStats is not defined"). `app.js` no longer needs `library.js` to draw the first cards, and `library.js` sorts and redraws them (badges, ratings, Recent and Favorites) once it loads.
+- **FNAF 4 menus didn't respond to clicks** whenever the game didn't fit the frame (a 1280×720 game on most Chromebooks). Clickteam Fusion games work out where you clicked without counting the shrink and centering, so a click in the middle of the game landed in its top-left corner. `js/game-fit.js` now hands these games the click position they expect. Works for every Clickteam game (`#MMFCanvas`).
+
 ## December 12, 2026 — GN Craft browser sign-in works again
 
 ### Fixed

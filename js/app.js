@@ -998,9 +998,13 @@ function sortZones() {
         if (typeof compareAdded === "function") zones.sort(compareAdded);
         else zones.sort((a, b) => Number(b.id) - Number(a.id));
     } else if (sortBy === 'topRated') {
-        zones.sort((a, b) => ratingScore(b.id) - ratingScore(a.id) || a.name.localeCompare(b.name));
+        // library.js (ratings, play time) loads after this file; until it has,
+        // these sorts fall back to A to Z and library.js sorts again when it loads
+        const score = typeof ratingScore === "function" ? ratingScore : () => 0;
+        zones.sort((a, b) => score(b.id) - score(a.id) || a.name.localeCompare(b.name));
     } else if (sortBy === 'myPlaytime') {
-        zones.sort((a, b) => getPlaytime(b.id) - getPlaytime(a.id) || a.name.localeCompare(b.name));
+        const time = typeof getPlaytime === "function" ? getPlaytime : () => 0;
+        zones.sort((a, b) => time(b.id) - time(a.id) || a.name.localeCompare(b.name));
     }
     zones.sort((a, b) => (a.id === -1 ? -1 : b.id === -1 ? 1 : 0));
     if (featuredContainer.innerHTML === "") {
@@ -1011,7 +1015,10 @@ function sortZones() {
         displayFeaturedZones(featured);
     }
     applyFilters();
-    renderPersonalRows();
+    // A saved "Sort games by" choice runs this before library.js has loaded; calling
+    // renderPersonalRows then threw, which stopped the rest of this file and left
+    // the home page empty. library.js draws these rows itself when it loads.
+    if (typeof renderPersonalRows === "function") renderPersonalRows();
     if (typeof updateFilterCounts === "function") updateFilterCounts();
 }
 
@@ -1077,10 +1084,13 @@ function createZoneCard(file) {
     zoneItem.prepend(fav);
 
     // Badges: NEW for recently added games, warning for games many people reported broken
-    const stats = getZoneStats(file.id);
+    // Like isFavorite above: cards made before library.js loads get their badges
+    // when library.js redraws them
+    const libReady = typeof getZoneStats === "function";
+    const stats = libReady ? getZoneStats(file.id) : { up: 0, down: 0, reports: 0, v: {}, r: {} };
     const badges = document.createElement("div");
     badges.className = "card-badges";
-    if (isNewZone(file.id)) {
+    if (libReady && isNewZone(file.id)) {
         const nb = document.createElement("div");
         nb.className = "card-new";
         nb.textContent = "NEW";
@@ -1088,7 +1098,7 @@ function createZoneCard(file) {
         nb.title = when ? `Added ${when}` : "Recently added";
         badges.appendChild(nb);
     }
-    if (isFlaggedBroken(stats)) {
+    if (libReady && isFlaggedBroken(stats)) {
         const flag = document.createElement("div");
         flag.className = "card-flag";
         if (stats.reports >= BROKEN_FLAG_THRESHOLD) {
@@ -1132,7 +1142,7 @@ function createZoneCard(file) {
 
     // Your play time + community rating
     const metaParts = [];
-    const played = getPlaytime(file.id);
+    const played = libReady ? getPlaytime(file.id) : 0;
     if (played >= 60) metaParts.push(["timer", formatPlaytime(played)]);
     const votes = stats.up + stats.down;
     if (votes >= MIN_VOTES_TO_SHOW) metaParts.push(["thumbUp", `${Math.round(stats.up / votes * 100)}%`]);

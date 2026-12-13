@@ -816,3 +816,9 @@ setInterval(() => { if (!document.hidden) loadGameStats(); }, 60000);
     if (typeof original !== "function") return;
     window[name] = function (...args) { return withCardCache(() => original.apply(this, args)); };
 });
+// Games already drawn before this file loaded (a slow download of this file, or a
+// saved sort that drew them early) are missing their badges, ratings and the
+// Recent and Favorites rows: sort and draw them again now
+if (Array.isArray(zones) && zones.length && typeof sortZones === "function") {
+    try { featuredContainer.innerHTML = ""; sortZones(); } catch (e) { console.warn("Redrawing games after library.js loaded failed", e); }
+}

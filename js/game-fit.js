@@ -23,6 +23,32 @@ function gameFitHook() {
         Object.defineProperty(RP, "config", { configurable: true, enumerable: true,
             get: function () { return rcfg; }, set: function (v) { rcfg = Object.assign({ letterbox: "on" }, v || {}); } });
     } catch (e) {}
+    // Clickteam Fusion games (FNAF 4 and others) work out where you click from
+    // the page position of the click minus the canvas's offsetLeft/offsetTop, which
+    // ignore CSS transforms. Once the game is scaled and centered with a transform
+    // (it is whenever it doesn't fit the frame, like a 1280×720 game on a laptop)
+    // every click lands far from where you pressed, so menus never respond. Before
+    // the game sees a click, give it the page position that, worked out its way,
+    // points at the right spot on the canvas. Without a transform this changes nothing.
+    function clickteamCanvas(t) {
+        return !!t && t.tagName === "CANVAS" && t.id === "MMFCanvas";   // the canvas every Clickteam HTML5 export uses
+    }
+    function fixClickteamPoint(e) {
+        var t = e.target;
+        if (!clickteamCanvas(t) || typeof e.clientX !== "number") return;
+        var r = t.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
+        if (!r.width || !r.height || !w || !h) return;
+        var x = 0, y = 0;
+        for (var f = t; f && f.tagName !== "BODY"; f = f.offsetParent) { x += f.offsetLeft; y += f.offsetTop; }
+        var px = x + (e.clientX - r.left) * w / r.width, py = y + (e.clientY - r.top) * h / r.height;
+        try {
+            Object.defineProperty(e, "pageX", { configurable: true, value: px });
+            Object.defineProperty(e, "pageY", { configurable: true, value: py });
+        } catch (err) {}
+    }
+    ["pointerdown", "pointermove", "pointerup", "pointercancel", "mousedown", "mousemove", "mouseup", "click", "dblclick", "contextmenu"].forEach(function (type) {
+        window.addEventListener(type, fixClickteamPoint, true);
+    });
     var SURFACES = "canvas,embed,object,video,ruffle-player,ruffle-embed,ruffle-object";
     var cur = null;          // { el, box, ruffle, saved, savedEl, w, h, s }
     var stable = { el: null, w: 0, h: 0, n: 0 };
@@ -119,7 +145,8 @@ function gameFitHook() {
             if (w.Phaser || w.PIXI || w.pc || w.cc || w.BABYLON || w.PlayCanvas || w.Laya || w.createjs) return true;   // Phaser, PixiJS, PlayCanvas, Cocos, Babylon…
             if (w.cr_createRuntime || w.C3 || w.cr || w.c2_callFunction) return true;                              // Construct
             if (w.GameMaker_Init || w.g_pBuiltIn || w.GML_Init || (el.id === "canvas" && w.yyGetInt32)) return true;  // GameMaker
-            // Clickteam Fusion (MMFRuntime) is left out on purpose: some builds, like FNAF 4, ignore clicks once the canvas is scaled
+            // Clickteam Fusion (MMFRuntime) is left out on purpose: it isn't made bigger, only smaller when it
+            // doesn't fit, and fixClickteamPoint above keeps its clicks lined up when that happens
             if (w.Ruffle || w.RufflePlayer) return true;
             if (/unity|webgl-content|gameContainer/i.test((el.parentElement && el.parentElement.id) || "")) return true;
         } catch (e) {}
