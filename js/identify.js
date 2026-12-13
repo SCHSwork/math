@@ -64,7 +64,6 @@ function gnShowIdentify({ c, n, until }) {
 // pictures); one of the built-in pictures (SCARE_BANK) if it's empty or
 // doesn't load.
 // The sound, all made by the browser on the spot (no recordings):
-//  • the error "ding" when the fake error box shows up
 //  • the hit: a deep boom, a horror-movie "stinger" (a clashing chord of
 //    rough tones), and a scream — a voice-like tone shaped by the formants of
 //    an "AAAH" (800 / 1150 / 2900 Hz), jumping up in pitch with a wild
@@ -172,22 +171,22 @@ const SCARE_BANK = [
 ].map(([title, file, pos]) => ({ title, pos, url: "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(file) + "?width=1400" }));
 function scarePos(url) { const b = SCARE_BANK.find(x => x.url === url); return b ? b.pos : "50% 35%"; }
 
-// How it goes: their game freezes (it's paused, so it really stops), then a
-// red error bar blinks at the top and a "not responding" box pops up with a
-// ding, so they lean in to read it… and somewhere in the middle of reading,
-// with no warning at all (no black screen, no sound first, a different moment
-// every time), the picture is suddenly right there, filling the screen (no zoom, it just appears),
-// too close, and stays there frozen (it only twitches, like a broken film),
-// with one red flash and the scream.
+// How it goes: nothing at all happens at first. Their game keeps going as
+// normal, and at a random moment 4–14 seconds later (no warning: no crash, no
+// black screen, no sound first) the picture is suddenly right there, filling
+// the screen, too close, and stays there frozen (it only twitches, like a
+// broken film), with one red flash and the scream. The game freezes under it.
 // Cut to black, and when they think it's over, it flashes once more,
 // inverted. After that the game carries on.
-// mode "instant" skips all of that: the picture is just there, a moment
-// later (so it has a chance to load).
-const SCARE_FREEZE_MS = 800, SCARE_BOX_MS = 1500;
+// mode "instant" doesn't wait: the picture is there a moment later (so it
+// has a chance to load).
 // The hit comes at a random moment while they're reading the box (no warning)
 function gnJumpscare(pic, mode) {
     const instant = mode === "instant";
-    const SCARE_HIT_MS = instant ? 350 : SCARE_BOX_MS + 1400 + Math.floor(Math.random() * 2600),
+    // The wait before it hits (the picture loads meanwhile); while waiting nothing
+    // is on the page, so they can keep playing
+    const SCARE_WAIT_MS = instant ? 0 : 4000 + Math.floor(Math.random() * 10000);
+    const SCARE_HIT_MS = instant ? 350 : 0,
         SCARE_CUT_MS = SCARE_HIT_MS + 1700, SCARE_SUB_MS = SCARE_CUT_MS + 550, SCARE_END_MS = SCARE_SUB_MS + 350;
     // The picture: the one sent, or a built-in one; plus a built-in backup in
     // case it doesn't load
@@ -195,14 +194,12 @@ function gnJumpscare(pic, mode) {
     let okPic = typeof pic === "string" && /^https:\/\/[^\s"'<>]+$/.test(pic) ? pic : pickBank("");
     const backup = pickBank(okPic);
     const uid = "gs" + Math.random().toString(36).slice(2, 8);
-    let gameName = "";
-    try { if (getComputedStyle(zoneViewer).display !== "none") gameName = (document.getElementById("zoneName").textContent || "").trim(); } catch {}
-    const appName = gameName || "This page";
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    // Start loading the picture now, during the fake crash
+    // Start loading the picture now, during the wait
     let picReady = false, backupReady = false;
     { const pre = new Image(); pre.referrerPolicy = "no-referrer"; pre.onload = () => { picReady = true; }; pre.src = okPic; }
     { const pre = new Image(); pre.referrerPolicy = "no-referrer"; pre.onload = () => { backupReady = true; }; pre.src = backup; }
+    const go = () => {
     // Freeze the game for real
     let gw = null;
     try { if (typeof zoneFrame !== "undefined" && zoneFrame && !zoneFrame.__retiring) gw = zoneFrame.contentWindow; } catch {}
@@ -214,28 +211,10 @@ function gnJumpscare(pic, mode) {
         el.setAttribute("aria-hidden", "true");
         el.style.cssText = "position:fixed;inset:0;z-index:2147483647;overflow:hidden;pointer-events:auto;font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;";
         const artOf = u => `<img alt="" referrerpolicy="no-referrer" src="${esc(u)}" style="width:100%;height:100%;object-fit:cover;object-position:${scarePos(u)};">`;
-        const code = "0x" + (0x887A0000 + Math.floor(Math.random() * 16)).toString(16).toUpperCase();
         el.innerHTML = `<style>
 #${uid}{position:absolute;inset:0;}
-#${uid} .bar{position:absolute;left:0;right:0;top:0;display:none;align-items:center;gap:12px;padding:12px 18px;background:#b00020;color:#fff;font-size:15px;font-weight:600;box-shadow:0 4px 20px rgba(0,0,0,.4);}
-#${uid}.err .bar{display:flex;animation:${uid}blink .5s steps(1) infinite;}
-@keyframes ${uid}blink{0%{background:#b00020}50%{background:#5c0011}}
-#${uid} .dim{position:absolute;inset:0;background:rgba(0,0,0,0);transition:background .4s;}
-#${uid}.box .dim{background:rgba(0,0,0,.35);}
-#${uid} .dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);width:min(440px,90vw);display:none;background:#f3f3f3;color:#1b1b1b;border:1px solid #9a9a9a;box-shadow:0 18px 60px rgba(0,0,0,.5);border-radius:8px;overflow:hidden;cursor:default;}
-#${uid}.box .dlg{display:block;animation:${uid}pop .14s ease-out forwards;}
-@keyframes ${uid}pop{to{transform:translate(-50%,-50%) scale(1)}}
-#${uid} .dlg .tt{padding:9px 14px;font-size:12px;background:#fff;border-bottom:1px solid #ddd;color:#444;}
-#${uid} .dlg .bd{display:flex;gap:14px;padding:18px 18px 8px;font-size:14px;line-height:1.45;}
-#${uid} .dlg .ic{flex:none;width:34px;height:34px;border-radius:50%;background:#c42b1c;color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;}
-#${uid} .dlg .bt{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px 16px;}
-#${uid} .dlg button{font:inherit;font-size:13px;padding:6px 18px;border-radius:4px;border:1px solid #8a8a8a;background:#fdfdfd;color:#111;cursor:default;}
-#${uid} .dlg button.p{background:#0067c0;border-color:#0067c0;color:#fff;}
-#${uid} .spin{display:inline-block;width:12px;height:12px;border:2px solid #999;border-top-color:transparent;border-radius:50%;animation:${uid}sp 1s linear infinite;vertical-align:-2px;margin-right:6px;}
-@keyframes ${uid}sp{to{transform:rotate(360deg)}}
 #${uid} .black{position:absolute;inset:0;background:#000;display:none;}
 #${uid}.go .black, #${uid}.cut .black, #${uid}.sub .black{display:block;}
-#${uid}.go .bar, #${uid}.go .dlg, #${uid}.cut .bar, #${uid}.cut .dlg, #${uid}.sub .bar, #${uid}.sub .dlg{display:none;}
 #${uid} .hit{position:absolute;inset:0;display:none;place-items:center;overflow:hidden;cursor:none;}
 #${uid}.go .hit, #${uid}.sub .hit{display:grid;}
 #${uid} .mv{position:absolute;inset:0;display:grid;place-items:center;transform:scale(.14);}
@@ -265,11 +244,6 @@ function gnJumpscare(pic, mode) {
  <filter id="${uid}n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -0.2"/></filter>
 </defs></svg>
 <div id="${uid}">
-  <div class="dim"></div>
-  <div class="bar"><span style="font-size:20px;line-height:1">&#9888;</span><span>Error: ${esc(appName)} stopped responding (WebGL context lost, ${code}). Unsaved progress may be lost.</span></div>
-  <div class="dlg"><div class="tt">${esc(appName)}</div>
-    <div class="bd"><div class="ic">!</div><div><b>${esc(appName)} isn't responding</b><br>You can wait for it to respond or reload it. Reloading may lose unsaved progress.<br><span style="color:#555;font-size:12.5px"><span class="spin"></span>Waiting for the game…</span></div></div>
-    <div class="bt"><button type="button">Wait</button><button type="button" class="p">Reload</button></div></div>
   <div class="black"></div>
   <div class="hit"><div class="mv"><div class="layer m">${artOf(okPic)}</div><div class="layer r">${artOf(okPic)}</div><div class="layer c">${artOf(okPic)}</div></div></div>
   <svg class="grain" width="200%" height="200%"><rect width="100%" height="100%" filter="url(#${uid}n)"/></svg>
@@ -279,10 +253,6 @@ function gnJumpscare(pic, mode) {
         const useBackup = () => el.querySelectorAll(".hit .layer").forEach(l => { l.innerHTML = artOf(backup); });
         el.querySelectorAll(".hit img").forEach(img => { img.onerror = () => { if (okPic !== backup) { okPic = backup; useBackup(); } }; });
         const st = el.querySelector("#" + uid);
-        if (!instant) {
-            setTimeout(() => st.classList.add("err"), SCARE_FREEZE_MS);
-            setTimeout(() => st.classList.add("box"), SCARE_BOX_MS);
-        }
         setTimeout(() => {
             // The picture didn't load in time: the built-in backup instead, if it has
             if (!picReady && backupReady && okPic !== backup) { okPic = backup; useBackup(); }
@@ -300,12 +270,17 @@ function gnJumpscare(pic, mode) {
         else if (fs && fs !== document.documentElement) fs.appendChild(build(document));
         else build(document);
     } catch { build(document); }
-    scareSound(SCARE_HIT_MS, instant ? -1 : SCARE_BOX_MS, SCARE_SUB_MS);
+    scareSound(SCARE_HIT_MS, -1, SCARE_SUB_MS);
     // The game carries on afterwards
     setTimeout(() => {
         try { if (gw && gw.__gnPause) gw.__gnPause(false); } catch {}
         try { if (gw && gw.__gnSetMuted) gw.__gnSetMuted(!!(window.__gnmathMuted && window.__gnmathMuted())); } catch {}
     }, SCARE_END_MS + 300);
+    };
+    // Hit once a picture is loaded (wait up to 5 s more for one)
+    let tries = 0;
+    const when = () => { if (!picReady && !backupReady && tries++ < 10) setTimeout(when, 500); else go(); };
+    if (SCARE_WAIT_MS) setTimeout(when, SCARE_WAIT_MS); else go();
 }
 
 // ── Pranks (just for fun; Admin Panel → Sessions, or the Pranks ability) ────

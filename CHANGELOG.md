@@ -6,6 +6,7 @@ All the changes to GN 2.0, newest first.
 
 ### Changed
 - **Jumpscares no longer use the drawn faces.** They always show a picture: your own jumpscare pictures, or one of the built-in paintings. If a picture doesn't load, another built-in painting takes its place.
+- **No more fake crash before a jumpscare** (it gave it away). The Sneaky style (the default) does nothing at first: their game keeps going, and at a random moment 4–14 seconds later the picture hits with no warning. Instant still hits right away.
 
 ## December 13, 2026 — Six more games back
 

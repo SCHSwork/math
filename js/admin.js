@@ -426,15 +426,15 @@ const BOOT_TIMES = [["5m", "5 minutes", 5 * 60000], ["10m", "10 minutes", 10 * 6
 // Jumpscare pictures: links the admin adds (kept in this browser). Each
 // jumpscare picks one at random; with none, it uses the built-in pictures.
 const SCARE_PICS_KEY = "gnmath-scare-pics";
-// Jumpscare style, kept in this browser: "buildup" (fake crash, then the
-// picture) or "instant" (the picture right away)
+// Jumpscare style, kept in this browser: "buildup" (a random moment 4–14 s
+// later, no warning) or "instant" (the picture right away)
 const SCARE_STYLE_KEY = "gnmath-scare-style";
 function getScareStyle() { try { return localStorage.getItem(SCARE_STYLE_KEY) === "instant" ? "instant" : "buildup"; } catch { return "buildup"; } }
 function scareStylePicker() {
     const wrap = document.createElement("label");
     wrap.className = "scare-style";
     wrap.innerHTML = `${gnIcon("ghost")} Jumpscare style <select aria-label="Jumpscare style">
-        <option value="buildup">Build-up: fake crash first (about 7 s)</option>
+        <option value="buildup">Sneaky: hits at a random moment, no warning</option>
         <option value="instant">Instant: the picture right away</option></select>`;
     const sel = wrap.querySelector("select");
     sel.value = getScareStyle();
@@ -497,11 +497,11 @@ function findScreenButton(id, name) {
     const boo = document.createElement("button");
     boo.type = "button"; boo.className = "finder-chip";
     boo.innerHTML = gnIcon("ghost") + " Jumpscare";
-    boo.title = `Jumpscare ${name}: fake game crash, then a scary picture and a scream`;
+    boo.title = `Jumpscare ${name}: a scary picture and a scream, out of nowhere`;
     boo.onclick = async () => {
         if (!(await askConfirm(getScareStyle() === "instant"
             ? `Jumpscare ${name}? ${getScarePics().length ? "One of your jumpscare pictures" : "A scary picture"} fills their screen right away with a scream and two red flashes. About 2 seconds; their game carries on after.`
-            : `Jumpscare ${name}? Their game freezes, a fake error pops up, then ${getScarePics().length ? "one of your jumpscare pictures" : "a scary picture"} fills their screen with a scream and two red flashes. About 7 seconds; their game carries on after.`, { title: "Jumpscare?", confirmText: "Do it" }))) return;
+            : `Jumpscare ${name}? Nothing happens at first, then at a random moment in the next 4–14 seconds ${getScarePics().length ? "one of your jumpscare pictures" : "a scary picture"} fills their screen with a scream and two red flashes, with no warning. About 2 seconds; their game carries on after.`, { title: "Jumpscare?", confirmText: "Do it" }))) return;
         boo.disabled = true;
         try {
             // Your pictures if you've added some, otherwise the built-in public-domain ones
@@ -1205,7 +1205,7 @@ function adminRow(p) {
 // checks the cooldown, so it can't be skipped). They use them from Account →
 // Abilities.
 const PERKS = [
-    ["scare", "Jumpscare", "ghost", 30, "A fake game crash, then a scary picture and a scream on someone's screen"],
+    ["scare", "Jumpscare", "ghost", 30, "A scary picture and a scream on someone's screen, out of nowhere"],
     ["find", "Find screen", "eye", 5, "Lights up someone's screen with a color and number for 30 seconds"],
     ["boot", "Boot", "ban", 60, "Removes someone from the site for up to 15 minutes"],
     ["troll", "Pranks", "dice", 10, "Upside down, spin, earthquake, fart sound, fake update, a message and more on someone's screen"]
@@ -1386,7 +1386,7 @@ async function renderPerkSessions() {
             setTimeout(() => { tag.hidden = true; }, IDENTIFY_MS);
         });
         if ("scare" in perks) mk("scare", "Jumpscare", "ghost", async () => {
-            if (!(await askConfirm(`Jumpscare ${name}? ${getScareStyle() === "instant" ? "A scary picture fills their screen right away with a scream. About 2 seconds" : "Their game freezes, a fake error pops up, then a scary picture fills their screen with a scream. About 7 seconds"}; their game carries on after. You can do it again in ${cooldownText(perks.scare)}.`, { title: "Jumpscare?", confirmText: "Do it" }))) return;
+            if (!(await askConfirm(`Jumpscare ${name}? ${getScareStyle() === "instant" ? "A scary picture fills their screen right away with a scream. About 2 seconds" : "At a random moment in the next 4–14 seconds, with no warning, a scary picture fills their screen with a scream. About 2 seconds"}; their game carries on after. You can do it again in ${cooldownText(perks.scare)}.`, { title: "Jumpscare?", confirmText: "Do it" }))) return;
             const pool = typeof SCARE_BANK !== "undefined" ? SCARE_BANK.map(x => x.url) : [];
             const pic = pool.length ? pool[Math.floor(Math.random() * pool.length)] : "";
             await usePerk("scare", b => b.set(cloudDb.collection("identify").doc(p.id), {
