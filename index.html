@@ -134,6 +134,16 @@
         if (k && /^[a-z0-9]+$/.test(k) && window.GN_SKIN_CSS[k]) document.write('<link rel="stylesheet" id="skin-css-' + k + '" href="css/skins/' + k + '.css?v=' + window.GN_SKIN_CSS[k] + '">');
     })();
     </script>
+<script>
+    // The status page's benchmark opens this site in a hidden frame with ?gnbench and,
+    // from another site (status.learnresearch.org), can't look inside, so say when the
+    // games are on screen. Only a timestamp is sent.
+    (function () {
+        if (window.parent === window || !/[?&]gnbench=/.test(location.search)) return;
+        var t = setInterval(function () { if (document.querySelector("#container .zone-item")) { clearInterval(t); try { parent.postMessage({ gnBench: "games" }, "*"); } catch (e) {} } }, 25);
+        setTimeout(function () { clearInterval(t); }, 30000);
+    })();
+    </script>
     <meta name="theme-color" content="#fb2651">
 </head>
 <body class="dark-mode">
