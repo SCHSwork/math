@@ -24,7 +24,8 @@ body.st-cube:not(#z) {
     --cb-ink: #1a1a1a; --cb-muted: #6b7280;
     --cb-lit: rgba(255,255,255,.9);
     --cb-drop: rgba(15,23,42,.16);
-    --cb-grid: color-mix(in srgb, var(--primary) 30%, transparent);
+    --cb-grid: color-mix(in srgb, var(--primary) 42%, transparent);
+    --cb-wall: color-mix(in srgb, var(--primary) 32%, transparent);
     --cb-hot: var(--primary);
     --cb-hot2: color-mix(in srgb, var(--primary) 80%, black);
     --cb-hot-hi: color-mix(in srgb, var(--primary) 78%, white);
@@ -51,7 +52,8 @@ body.st-cube.dark-mode:not(#z) {
     --cb-ink: #f1f5f9; --cb-muted: #94a3b8;
     --cb-lit: rgba(255,255,255,.1);
     --cb-drop: rgba(0,0,0,.45);
-    --cb-grid: color-mix(in srgb, var(--primary) 34%, transparent);
+    --cb-grid: color-mix(in srgb, var(--primary) 55%, transparent);
+    --cb-wall: color-mix(in srgb, var(--primary) 44%, transparent);
     --accent-text: color-mix(in srgb, var(--primary) 62%, white);
 }
 /* Behind a scene or your own picture the slabs let a little of it through */
@@ -75,7 +77,7 @@ body.st-cube:not(.scene-theme):not(#z) {
    Reduce motion stops all of it. */
 @property --cb-drift { syntax: "<length>"; inherits: false; initial-value: 0px; }
 body.st-cube:not(.scene-theme):not(#z)::before, body.st-cube:not(#z) #zoneViewer::before {
-    content: ""; position: fixed; left: -50%; right: -50%; bottom: 0; height: 58vh; z-index: -1; pointer-events: none;
+    content: ""; position: fixed; left: -50%; right: -50%; bottom: 0; height: 66vh; z-index: -1; pointer-events: none;
     --cb-y: calc(var(--cb-scroll, 0px) + var(--cb-drift));
     background: linear-gradient(var(--cb-grid) 2px, transparent 2px) 0 var(--cb-y) / 70px 70px, linear-gradient(90deg, var(--cb-grid) 2px, transparent 2px) 0 var(--cb-y) / 70px 70px;
     transform: translateX(calc(var(--cb-lean, 0px) * -1)) perspective(380px) rotateX(62deg); transform-origin: 50% 100%;
@@ -388,3 +390,41 @@ body.st-cube:not(#z) .level-chip:active { transform: scale(.92) !important; tran
 body.st-cube:not(#z) .set-switch span { transition: background-color .2s ease, transform .2s ease; }
 body.st-cube:not(#z) .set-switch:active span { transform: translateY(1px) scale(.97); }
 body.reduced-motion.st-cube:not(#z) :is(.announce-close, .gotd-close, .toast-close, #popupClose, .info-button, .shelf-arrow, .gcs-more, .gcs-cmds-btn, .gcs-never, .gcs-mapbox, .card-fav, .scene-pick, .status-pill, .level-chip) { transition: none !important; }
+
+/* ── The back wall: a grid across the whole page with a dot where the lines cross, sliding
+   a little slower than the page as you scroll, so it sits behind everything. It fades out
+   where the floor starts, with a glowing line at the horizon. Floating see-through cubes
+   in your color drift in front of it (js/skins.js); Lighter effects holds them still. ── */
+body.st-cube:not(.scene-theme):not(#z)::after {
+    content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    --wy: calc(var(--cb-scroll, 0px) * -.4);
+    background:
+        radial-gradient(circle, color-mix(in srgb, var(--primary) 80%, white) 2.4px, transparent 3px) -1px calc(var(--wy) - 1px) / 56px 56px,
+        linear-gradient(var(--cb-wall) 1.5px, transparent 1.5px) 0 var(--wy) / 56px 56px,
+        linear-gradient(90deg, var(--cb-wall) 1.5px, transparent 1.5px) 0 var(--wy) / 56px 56px;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 40%, transparent 60%); mask-image: linear-gradient(180deg, #000 0%, #000 40%, transparent 60%);
+}
+body.st-cube:not(.scene-theme):not(#z) { background:
+    radial-gradient(ellipse 70% 50% at 50% -10%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg, transparent calc(34vh - 40px), color-mix(in srgb, var(--primary) 20%, transparent) 34vh, transparent calc(34vh + 60px)),
+    var(--cb-bg) !important; background-attachment: fixed !important; }
+.cb-floaters { display: none; }
+body.st-cube:not(.scene-theme):not(#z) .cb-floaters { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.cb-floaters .cbf { position: absolute; width: var(--s); height: var(--s); perspective: 600px; opacity: var(--o, .7);
+    animation: cbfBob var(--bt, 9s) ease-in-out infinite alternate; animation-delay: var(--bd, 0s); }
+.cb-floaters .cbf-c { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--rx0)) rotateY(var(--ry0));
+    animation: cbfSpin var(--st, 30s) linear infinite; animation-delay: var(--sd, 0s); }
+.cb-floaters .cbf-c i { position: absolute; inset: 0; border-radius: 16%; border: 2.5px solid color-mix(in srgb, var(--primary) 85%, white 10%);
+    background: color-mix(in srgb, var(--primary) 22%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--primary) 35%, transparent); }
+.cb-floaters .cbf-c i:nth-child(1) { transform: translateZ(calc(var(--s) / 2)); }
+.cb-floaters .cbf-c i:nth-child(2) { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); }
+.cb-floaters .cbf-c i:nth-child(3) { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
+.cb-floaters .cbf-c i:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); }
+.cb-floaters .cbf-c i:nth-child(5) { transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); background: color-mix(in srgb, var(--primary) 26%, transparent); }
+.cb-floaters .cbf-c i:nth-child(6) { transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); }
+@keyframes cbfSpin { to { transform: rotateX(calc(var(--rx0) + 360deg)) rotateY(calc(var(--ry0) + 360deg)); } }
+@keyframes cbfBob { from { translate: 0 0; } to { translate: 0 var(--by, -26px); } }
+body.st-cube.lite-fx:not(#z) .cb-floaters :is(.cbf, .cbf-c) { animation: none; }
+body.st-cube.reduced-motion:not(#z) .cb-floaters :is(.cbf, .cbf-c) { animation: none; }
+@media (prefers-reduced-motion: reduce) { body.st-cube:not(#z) .cb-floaters :is(.cbf, .cbf-c) { animation: none; } }
+@media (max-width: 640px) { body.st-cube:not(#z) .cb-floaters .cbf:nth-child(n+5) { display: none; } }

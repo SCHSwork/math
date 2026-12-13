@@ -605,3 +605,30 @@ if (typeof MutationObserver !== "undefined") {
     }
     addEventListener("scroll", () => { if (!fFrame) fFrame = requestAnimationFrame(floorPaint); }, { passive: true });
 })();
+
+// 3D: a few see-through cubes floating behind the page (css/skins/cube.css shows them
+// only in the 3D style, without a scene). Placed down the sides, so they peek out
+// between and around the cards. Same spots on every visit.
+(function () {
+    function make() {
+        if (document.querySelector(".cb-floaters") || !document.body) return;
+        const box = document.createElement("div");
+        box.className = "cb-floaters";
+        box.setAttribute("aria-hidden", "true");
+        // [left %, top %, size px, opacity]
+        const SPOTS = [[2.5, 30, 60, .85], [92, 14, 46, .8], [2, 70, 38, .75], [93, 52, 70, .85], [47, 11, 26, .6], [70, 88, 44, .7], [24, 93, 30, .6], [96, 86, 32, .7]];
+        SPOTS.forEach(([x, y, s, o], i) => {
+            const f = document.createElement("div");
+            f.className = "cbf";
+            f.style.cssText = `left:${x}%;top:${y}%;--s:${s}px;--o:${o};--bt:${7 + (i % 4) * 2}s;--bd:${-i * 1.3}s;--by:${-14 - (i % 3) * 10}px`;
+            const c = document.createElement("div");
+            c.className = "cbf-c";
+            c.style.cssText = `--rx0:${(i * 37) % 90 - 30}deg;--ry0:${(i * 53) % 90}deg;--st:${22 + (i % 5) * 7}s;--sd:${-i * 3}s`;
+            for (let k = 0; k < 6; k++) c.appendChild(document.createElement("i"));
+            f.appendChild(c);
+            box.appendChild(f);
+        });
+        document.body.prepend(box);
+    }
+    if (document.body) make(); else document.addEventListener("DOMContentLoaded", make);
+})();
