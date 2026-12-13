@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 12, 2026 — Loading bar for games that come in pieces
+
+### Fixed
+- **Big games that download in pieces** (Build.data.part1, .part2…) made the loading bar fill up for the first piece, sit near done, then start over for the next one, and sometimes say the game was ready between pieces. The bar now knows the whole size from the first piece (every piece's size is already in `config/part-sizes.json`), so it moves smoothly from start to finish and doesn't call the game ready while pieces are still coming.
+
 ## December 12, 2026 — No more freezing when switching games
 
 ### Fixed

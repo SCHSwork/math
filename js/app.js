@@ -1482,6 +1482,25 @@ function partGuardHook(SIZES, BIG) {
     }
     var note = function (m) { try { console.warn("[GN 2.0] " + m); } catch (e) {} };
 
+    // All pieces of the file this piece belongs to (X.data.part3 → X.data.part1…N),
+    // added up, sent once per file to the loading bar (loading-bar.js)
+    var toldPieces = {};
+    function tellPieceTotal(url) {
+        try {
+            var w = where(url); if (!w) return;
+            var base = w.path.replace(/\.part\d+$/, "");
+            var refs = [w.ref].concat(ALIASES.indexOf(w.ref) >= 0 ? ALIASES : []), list = null;
+            for (var i = 0; i < refs.length && !list; i++) list = SIZES[w.repo + "@" + refs[i]] || null;
+            if (!list) return;
+            var total = 0, count = 0;
+            for (var p in list) if (p.replace(/\.part\d+$/, "") === base && /\.part\d+$/.test(p)) { total += list[p]; count++; }
+            var key = base.split("/").pop().toLowerCase();
+            if (!total || toldPieces[key]) return;
+            toldPieces[key] = true;
+            if (window.parent && window.parent !== window && window.parent.__gnmathLoadProgress) window.parent.__gnmathLoadProgress({ t: "pieces", key: key, bytes: total, count: count });
+        } catch (e) {}
+    }
+
     // Files over jsDelivr's 20 MB limit (it won't serve them): get them from GitHub,
     // or githack (which also serves scripts with the right type)
     function bigAlt(url, forScript) {
@@ -1531,6 +1550,9 @@ function partGuardHook(SIZES, BIG) {
         // is only downloaded again when the server refused it or broke (jsDelivr now and then
         // answers 403 on big repos: Garten of Banban's clay-windows.ucas.10)
         var isPart = /\.part\d+(\?|#|$)/.test(url);
+        // Tell the loading bar how big the whole joined file is (every piece added
+        // up), so its % covers all pieces from the start instead of one at a time
+        if (isPart) tellPieceTotal(url);
         if (!isPart && !where(url)) return origFetch.apply(this, arguments);
         var want = sizeOf(url), fixed = locked(url), self = this, first = arguments, seen = {};
         // Where to get the piece on each try: where the game asked, then GitHub, then githack

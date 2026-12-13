@@ -8,6 +8,17 @@ function gameProgressHook() {
         try { if (window.parent && window.parent !== window && window.parent.__gnmathLoadProgress) window.parent.__gnmathLoadProgress(ev); } catch (e) {}
     };
     var seq = 0;
+    // A piece of a split file (Build/X.data.part3): which file it belongs to
+    var pieceOf = function (u) {
+        var m = String(u || "").split(/[?#]/)[0].match(/([^\/]+)\.part(\d+)$/i);
+        if (!m) return null;
+        var base; try { base = decodeURIComponent(m[1]); } catch (e) { base = m[1]; }
+        return { key: base.toLowerCase(), piece: Number(m[2]) };
+    };
+    var startEv = function (id, u) {
+        var p = pieceOf(u);
+        return p ? { t: "start", id: id, key: p.key, piece: p.piece } : { t: "start", id: id };
+    };
     var origFetch = window.fetch;
     if (origFetch) {
         window.fetch = function (input) {
@@ -15,7 +26,7 @@ function gameProgressHook() {
             var u = typeof input === "string" ? input : (input && input.url) || "";
             if (/^(blob|data):/i.test(u)) return origFetch.apply(this, arguments);
             var id = ++seq;
-            report({ t: "start", id: id });
+            report(startEv(id, u));
             return origFetch.apply(this, arguments).then(function (res) {
                 try {
                     var total = Number(res.headers.get("content-length")) || 0;
@@ -43,7 +54,7 @@ function gameProgressHook() {
     if (window.XMLHttpRequest) {
         var origOpen = XMLHttpRequest.prototype.open;
         XMLHttpRequest.prototype.open = function (method, url) {
-            try { this.__gnSelf = /^(blob|data):/i.test(String(url)); } catch (e) {}
+            try { this.__gnSelf = /^(blob|data):/i.test(String(url)); this.__gnUrl = String(url); } catch (e) {}
             return origOpen.apply(this, arguments);
         };
         var origSend = XMLHttpRequest.prototype.send;
@@ -51,7 +62,7 @@ function gameProgressHook() {
             // Files the page made itself (joined parts) were already counted
             if (this.__gnSelf) return origSend.apply(this, arguments);
             var id = ++seq;
-            report({ t: "start", id: id });
+            report(startEv(id, this.__gnUrl));
             this.addEventListener("progress", function (e) {
                 report({ t: "progress", id: id, loaded: e.loaded, total: e.lengthComputable ? e.total : 0 });
             });
@@ -94,7 +105,7 @@ function rememberLoadSize(id, bytes, ms) {
 }
 
 const SOURCE_NAMES = { jsdelivr: "jsDelivr", github: "GitHub", githack: "githack", fastly: "a jsDelivr backup", gcore: "a jsDelivr backup", testingcf: "a jsDelivr backup" };
-const gameLoad = { phase: "idle", id: "", name: "", cover: "", reqs: new Map(), fileBytes: 0, files: 0, samples: [], started: 0, pageWritten: 0, pageLoaded: false,
+const gameLoad = { phase: "idle", id: "", name: "", cover: "", reqs: new Map(), pieces: new Map(), fileBytes: 0, files: 0, samples: [], started: 0, pageWritten: 0, pageLoaded: false,
     lastActivity: 0, lastBytesAt: 0, lastBytes: 0, known: 0, shownPct: 0, eta: 0, stage: "", timer: null, showTimer: null };
 
 function gameLoadEl() {
@@ -157,7 +168,7 @@ function setGameLoadView({ title, pct, stats }) {
 function beginGameLoad(file) {
     endGameLoad(true);
     const saved = loadSizes()[String(file.id)];
-    Object.assign(gameLoad, { phase: "page", id: String(file.id), name: file.name, reqs: new Map(), fileBytes: 0, files: 0, samples: [], started: Date.now(),
+    Object.assign(gameLoad, { phase: "page", id: String(file.id), name: file.name, reqs: new Map(), pieces: new Map(), fileBytes: 0, files: 0, samples: [], started: Date.now(),
         pageWritten: 0, pageLoaded: false, lastActivity: Date.now(), lastBytesAt: Date.now(), lastBytes: 0,
         known: saved ? saved.b : 0, shownPct: 0, eta: 0, stage: "Finding the fastest source…" });
     const el = gameLoadEl();
@@ -205,8 +216,10 @@ window.__gnmathLoadProgress = function (ev) {
     gameLoad.lastActivity = now;
     if (ev.t === "pageload") { gameLoad.pageLoaded = true; return; }
     if (ev.t === "file") { gameLoad.files++; gameLoad.fileBytes += ev.bytes || 0; return; }
+    // A split file's full size (all its pieces), from the piece checker (partGuardHook in app.js)
+    if (ev.t === "pieces") { if (ev.key && ev.bytes > 0) gameLoad.pieces.set(ev.key, { total: ev.bytes, count: ev.count || 0 }); return; }
     let r = gameLoad.reqs.get(ev.id);
-    if (!r) { r = { loaded: 0, total: 0, done: false, updated: now }; gameLoad.reqs.set(ev.id, r); }
+    if (!r) { r = { loaded: 0, total: 0, done: false, updated: now, key: ev.key || "", piece: ev.piece || 0 }; gameLoad.reqs.set(ev.id, r); }
     if (typeof ev.loaded === "number") r.loaded = Math.max(r.loaded, ev.loaded);
     if (ev.total) r.total = ev.total;
     r.updated = now;
@@ -230,11 +243,20 @@ function renderGameLoad() {
     }
 
     let loaded = gameLoad.fileBytes, sized = 0, sizedTotal = 0, unsized = false, inFlight = 0;
+    // Split files whose full size is known: how much of each piece arrived (a
+    // piece downloaded again after a bad try counts once)
+    const pieceGot = new Map();
     for (const r of gameLoad.reqs.values()) {
         loaded += r.loaded;
         // A download that hasn't moved for 20s (e.g. a stream that never ends) stops counting
         const active = !r.done && now - r.updated < 20000;
         if (active) inFlight++;
+        if (r.key && gameLoad.pieces.has(r.key)) {
+            const got = pieceGot.get(r.key) || new Map();
+            got.set(r.piece, Math.max(got.get(r.piece) || 0, r.loaded));
+            pieceGot.set(r.key, got);
+            continue;
+        }
         // Compressed downloads report a size smaller than what's read, so only trust
         // sizes that the loaded amount stays within
         if (r.total && r.loaded <= r.total) { sized += r.loaded; sizedTotal += r.total; }
@@ -248,15 +270,27 @@ function renderGameLoad() {
     const [t0, b0] = gameLoad.samples[0];
     const speed = now - t0 > 500 ? (loaded - b0) / ((now - t0) / 1000) : 0;
 
-    // Finished: the page has loaded and nothing has been downloading for a moment
+    // What's left of split files: all their pieces, including ones not started yet
+    let piecesLeft = 0;
+    for (const [key, info] of gameLoad.pieces) {
+        let got = 0;
+        for (const n of (pieceGot.get(key) || new Map()).values()) got += n;
+        piecesLeft += Math.max(0, info.total - got);
+    }
+
+    // Finished: the page has loaded and nothing has been downloading for a moment.
+    // Not between the pieces of a split file (the game may be joining one before
+    // asking for the next), unless nothing has happened for 20 s.
     const quietFor = now - gameLoad.lastActivity;
     const nearKnown = gameLoad.known && loaded >= gameLoad.known * 0.9;
-    if (inFlight === 0 && ((gameLoad.pageLoaded && quietFor > (nearKnown ? 600 : 1500)) || quietFor > 8000)) { endGameLoad(); return; }
+    const piecesPending = piecesLeft > 0 && quietFor < 20000;
+    if (inFlight === 0 && !piecesPending && ((gameLoad.pageLoaded && quietFor > (nearKnown ? 600 : 1500)) || quietFor > 8000)) { endGameLoad(); return; }
 
     // Expected total: last time's size when known, else the sizes reported so far
+    // (plus the pieces of split files that haven't arrived yet)
     let total = 0;
-    if (gameLoad.known) total = Math.max(gameLoad.known, loaded * 1.02);
-    else if (sizedTotal && !unsized) total = loaded - sized + sizedTotal;
+    if (gameLoad.known) total = Math.max(gameLoad.known, loaded * 1.02, loaded + piecesLeft);
+    else if (!unsized && (sizedTotal || gameLoad.pieces.size)) total = loaded - sized + sizedTotal + piecesLeft;
 
     let pct = null;
     if (total > 0) {
