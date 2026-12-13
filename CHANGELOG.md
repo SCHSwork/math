@@ -2,6 +2,15 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 13, 2026 — Three more games back, and two fixed again
+
+### Fixed
+- **Love Letters** asked for its game files whole, but its source keeps them in parts. It now joins the parts.
+- **Human Expenditure Program** stopped with "effekseer is not defined". It now loads from its port's own repo.
+- **Doge Miner** loaded a broken one-line script from its source that stopped the page. That script is gone.
+- **Ice Dodo** still stopped when its news request to onionfist.com failed. That request now gets an empty answer.
+- **Doom 3** still couldn't start: the repo it used never had the game's data. It now loads from a copy that does.
+
 ## December 13, 2026 — Jumpscares use real pictures only
 
 ### Changed

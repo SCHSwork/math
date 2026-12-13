@@ -1,4 +1,4 @@
-<!-- Ice Dodo: the library's page (5-fix2.html) stopped with "aiptag is not defined": the game's ads.js checks for the AdinPlay ad library, which isn't on the page. Declaring aiptag (left empty) makes ads.js skip its ads and the game starts. Also drops the page's Google Analytics tag. -->
+<!-- Ice Dodo: the library's page (5-fix2.html) stopped with "aiptag is not defined": the game's ads.js checks for the AdinPlay ad library, which isn't on the page. Declaring aiptag (left empty) makes ads.js skip its ads and the game starts. Its news request to onionfist.com is answered with no news, since a failed request stopped the game too. Also drops the page's Google Analytics tag. -->
 <html><head>
    
     <title>Ice Dodo - Play Online at Onionfist.com</title>
@@ -8,7 +8,18 @@
     <meta name="keywords" content="Ice Dodo, icedodo, Onionfist, 3d game, slope">
     <meta name="author" content="Seojoon Yeon">
     <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
-    <script>var aiptag; // GN 2.0: no ad library here; ads.js checks this and skips its ads</script>
+    <script>
+    var aiptag; // GN 2.0: no ad library here; ads.js checks this and skips its ads
+    // news.js asks onionfist.com for news and doesn't catch the error when that fails
+    // ("Failed to fetch"), so answer it here with no news instead.
+    (function (f) {
+        window.fetch = function (u) {
+            if (typeof u === "string" && /onionfist\.com\/chrx_news/.test(u))
+                return Promise.resolve(new Response("null", { status: 200, headers: { "Content-Type": "application/json" } }));
+            return f.apply(this, arguments);
+        };
+    })(window.fetch);
+    </script>
     <script type="text/javascript" src="https://cdn.jsdelivr.net/gh/bubblfan/ice-dodo@b950830c255518c930fbc2a0bd3182e7d4cc920c/libs/jquery-3.3.1.js"></script>
     <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/gh/bubblfan/ice-dodo@b950830c255518c930fbc2a0bd3182e7d4cc920c/css/world.css">
     <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/gh/bubblfan/ice-dodo@b950830c255518c930fbc2a0bd3182e7d4cc920c/css/screen.css">

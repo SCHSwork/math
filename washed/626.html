@@ -1,15 +1,15 @@
-<!-- Doom 3: the library's page (626-fix2.html) loaded its files from web-ports/doom-3@master, but that repo's branch is now called main, so every file was a 404. This copy pins the repo's current version and drops the page's Google Analytics tag. -->
+<!-- Doom 3: the library's page (626-fix2.html) loaded its files from web-ports/doom-3@master. That branch is now called main, and that repo never had the game's data files (demo_bootstrap.data and the rest), so the game couldn't start. eazy-man/shHH has the same build with its data, the biggest file split in 20 parts that its demo_game01.js joins, so this copy loads the game from there, pinned. The font still comes from web-ports/doom-3. Also drops the page's Google Analytics tag.-->
 <!doctype html>
 <html lang="en-us">
 <head>
-  <base href="https://cdn.jsdelivr.net/gh/web-ports/doom-3@aaffbdd22620170ebfa86990a3cd76e501af4d46/">
+  <base href="https://cdn.jsdelivr.net/gh/eazy-man/shHH@83ad015d330009ba801f662bce541bae5edb9e34/wasm/d3wasm/">
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <title>doom 3</title>
     <style>
         @font-face {
             font-family: 'SteamConsole';
-            src: url('SteamConsole.ttf') format('truetype');
+            src: url('https://cdn.jsdelivr.net/gh/web-ports/doom-3@aaffbdd22620170ebfa86990a3cd76e501af4d46/SteamConsole.ttf') format('truetype');
             font-weight: normal;
             font-style: normal;
         }
