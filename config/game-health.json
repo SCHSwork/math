@@ -28,13 +28,12 @@
   "5": {
    "s": "broken",
    "at": "2026-12-13",
-   "t": "2026-12-13T02:06:22.748Z",
-   "why": "The game crashed: aiptag is not defined",
+   "t": "2026-12-13T17:38:04.121Z",
+   "why": "The game crashed: Failed to fetch",
    "errors": [
-    "Script error: aiptag is not defined",
+    "Failed https://cdn.jsdelivr.net/gh/bubblfan/ice-dodo@60a66beea9d2a1aacb6ca48384112029cd52cebd/assets/music/env2.mp3",
     "Failed https://fn.onionfist.com/chrx_news?chrx=icedodo",
-    "Script error: Failed to fetch",
-    "Failed https://cdn.jsdelivr.net/gh/bubblfan/ice-dodo@60a66beea9d2a1aacb6ca48384112029cd52cebd/assets/music/env2.mp3"
+    "Script error: Failed to fetch"
    ],
    "since": "2026-12-09"
   },
@@ -3065,11 +3064,11 @@
   "626": {
    "s": "broken",
    "at": "2026-12-13",
-   "t": "2026-12-13T02:13:51.225Z",
+   "t": "2026-12-13T17:37:17.400Z",
    "why": "The game couldn't start: Script error.",
    "errors": [
-    "HTTP 404 https://cdn.jsdelivr.net/gh/web-ports/doom-3@master/demo_bootstrap.data",
-    "Script error: Not Found : https://cdn.jsdelivr.net/gh/web-ports/doom-3@master/demo_bootstrap.data"
+    "HTTP 404 https://cdn.jsdelivr.net/gh/web-ports/doom-3@aaffbdd22620170ebfa86990a3cd76e501af4d46/demo_bootstrap.data",
+    "Script error: Not Found : https://cdn.jsdelivr.net/gh/web-ports/doom-3@aaffbdd22620170ebfa86990a3cd76e501af4d46/demo_bootstrap.data"
    ],
    "since": "2026-12-06"
   },
@@ -3724,17 +3723,9 @@
    "t": "2026-12-09T19:38:48.441Z"
   },
   "757": {
-   "s": "broken",
+   "s": "ok",
    "at": "2026-12-13",
-   "t": "2026-12-13T02:15:03.041Z",
-   "why": "The game couldn't start: Uncaught ReferenceError: Engine is not defined",
-   "errors": [
-    "HTTP 404 https://cdn.jsdelivr.net/gh/shartshrek/ultrapoolwebport-nothreads@main/index2.png",
-    "HTTP 404 https://cdn.jsdelivr.net/gh/shartshrek/ultrapoolwebport-nothreads@main/main.js",
-    "Failed https://cdn.jsdelivr.net/gh/shartshrek/ultrapoolwebport-nothreads@main/main.js",
-    "HTTP 404 https://fastly.jsdelivr.net/gh/shartshrek/ultrapoolwebport-nothreads@main/main.js"
-   ],
-   "since": "2026-12-06"
+   "t": "2026-12-13T17:38:03.121Z"
   },
   "758": {
    "s": "ok",
@@ -3917,17 +3908,9 @@
    "t": "2026-12-09T19:41:29.303Z"
   },
   "794": {
-   "s": "broken",
+   "s": "ok",
    "at": "2026-12-13",
-   "t": "2026-12-13T02:16:17.573Z",
-   "why": "The game crashed: Cannot read properties of null (reading 'style')",
-   "errors": [
-    "HTTP 404 https://cdn.jsdelivr.net/gh/web-ports/fear-and-hunger-2@b52a0b60d2308a6d7addd16a4b4f2458c10ce9a3/js/plugins/UltraMode7.js",
-    "Failed https://cdn.jsdelivr.net/gh/web-ports/fear-and-hunger-2@b52a0b60d2308a6d7addd16a4b4f2458c10ce9a3/js/plugins/UltraMode7.js",
-    "HTTP 404 https://cdn.jsdelivr.net/gh/web-ports/fear-and-hunger-2@b52a0b60d2308a6d7addd16a4b4f2458c10ce9a3/js/plugins/YSP_VideoPlayer.js",
-    "Failed https://cdn.jsdelivr.net/gh/web-ports/fear-and-hunger-2@b52a0b60d2308a6d7addd16a4b4f2458c10ce9a3/js/plugins/YSP_VideoPlayer.js"
-   ],
-   "since": "2026-12-09"
+   "t": "2026-12-13T17:38:30.433Z"
   },
   "795": {
    "s": "ok",
@@ -3985,14 +3968,9 @@
    "t": "2026-12-09T19:40:17.498Z"
   },
   "806": {
-   "s": "broken",
+   "s": "ok",
    "at": "2026-12-13",
-   "t": "2026-12-13T02:16:57.744Z",
-   "why": "The game couldn't start: Uncaught TypeError: Cannot read properties of undefined (reading 'instantiate')",
-   "errors": [
-    "Script error: Cannot read properties of undefined (reading 'instantiate')"
-   ],
-   "since": "2026-12-06"
+   "t": "2026-12-13T17:38:36.242Z"
   },
   "807": {
    "s": "ok",
@@ -4235,15 +4213,9 @@
    "t": "2026-12-09T19:44:06.249Z"
   },
   "855": {
-   "s": "broken",
+   "s": "ok",
    "at": "2026-12-13",
-   "t": "2026-12-13T02:18:19.370Z",
-   "why": "The game crashed: An error occurred running the Unity content on this page. See your browser JavaScript console for more info. The error w",
-   "errors": [
-    "HTTP 404 https://cdn.jsdelivr.net/gh/wasmdotrip/wasm.rip@fcde5e23db32b7c9029a3c90cc65b65f3ec16ec1/files/tchamp/Build/web.json",
-    "Script error: Unexpected token 'C', \"Couldn't f\"... is not valid JSON"
-   ],
-   "since": "2026-12-09"
+   "t": "2026-12-13T17:39:00.236Z"
   },
   "856": {
    "s": "ok",
@@ -12049,11 +12021,11 @@
   }
  },
  "next": 1936,
- "updated": "2026-12-13T17:02:47.301Z",
+ "updated": "2026-12-13T17:39:01.655Z",
  "total": 2378,
  "counts": {
-  "ok": 2350,
-  "broken": 24,
+  "ok": 2354,
+  "broken": 20,
   "slow": 4
  }
 }
