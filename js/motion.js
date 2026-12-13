@@ -124,27 +124,19 @@
                 }
                 document.body.appendChild(fx);
                 if (document.body.classList.contains("st-cube")) {
-                    // 3D style: the card flips over as it grows. Its cover turns away edge-on
-                    // halfway, and the back of the card (the game) turns to face you.
-                    // Turned around the card's middle, in a room as deep as the screen.
-                    fx.classList.add("zv-flip");
-                    const W = innerWidth, H = innerHeight, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-                    const at = (t, ry) => {
-                        const k = t, sx = (r.width / W) + (1 - r.width / W) * k, sy = (r.height / H) + (1 - r.height / H) * k;
-                        const tx = (cx - W / 2) * (1 - k), ty = (cy - H / 2) * (1 - k);
-                        return `perspective(${Math.round(Math.max(W, H) * 1.6)}px) translate(${tx}px, ${ty}px) scale(${sx}, ${sy}) rotateY(${ry}deg)`;
-                    };
+                    // 3D style: like opening an app on a phone. The card grows to fill the
+                    // screen, keeping its round corners until it lands, the cover fading
+                    // into the game as it gets there.
+                    fx.classList.add("zv-app");
+                    const rad = parseFloat(getComputedStyle(card).borderTopLeftRadius) || 14;
                     const pic = fx.querySelector("img");
                     if (pic) pic.getAnimations().forEach(a => a.cancel());
                     fx.animate([
-                        { transform: at(0, 0), offset: 0 },
-                        { transform: at(0.18, -20), offset: 0.22 },
-                        { transform: at(0.5, -90), offset: 0.5 },
-                        { transform: at(0.5, 90), offset: 0.5001 },
-                        { transform: at(1, 0), offset: 1 }
-                    ], { duration: 560, easing: "cubic-bezier(0.45, 0.05, 0.3, 1)", fill: "forwards" });
-                    if (pic) pic.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4999 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], { duration: 560, fill: "forwards" });
-                    setTimeout(() => fx.remove(), 720);
+                        { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: rad + "px" },
+                        { left: "0px", top: "0px", width: innerWidth + "px", height: innerHeight + "px", borderRadius: "0px" }
+                    ], { duration: 440, easing: "cubic-bezier(0.2, 0.9, 0.22, 1)", fill: "forwards" });
+                    if (pic) pic.animate([{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 480, easing: "ease-out", fill: "forwards" });
+                    setTimeout(() => fx.remove(), 640);
                 } else {
                     fx.animate([{ transform: toRect(r) }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" });
                     setTimeout(() => fx.remove(), 520);

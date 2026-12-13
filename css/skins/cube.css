@@ -24,8 +24,8 @@ body.st-cube:not(#z) {
     --cb-ink: #1a1a1a; --cb-muted: #6b7280;
     --cb-lit: rgba(255,255,255,.9);
     --cb-drop: rgba(15,23,42,.16);
-    --cb-grid: color-mix(in srgb, var(--primary) 42%, transparent);
-    --cb-wall: color-mix(in srgb, var(--primary) 32%, transparent);
+    --cb-grid: color-mix(in srgb, var(--primary) 30%, transparent);
+    --cb-wall: color-mix(in srgb, var(--primary) 14%, transparent);
     --cb-hot: var(--primary);
     --cb-hot2: color-mix(in srgb, var(--primary) 80%, black);
     --cb-hot-hi: color-mix(in srgb, var(--primary) 78%, white);
@@ -52,8 +52,8 @@ body.st-cube.dark-mode:not(#z) {
     --cb-ink: #f1f5f9; --cb-muted: #94a3b8;
     --cb-lit: rgba(255,255,255,.1);
     --cb-drop: rgba(0,0,0,.45);
-    --cb-grid: color-mix(in srgb, var(--primary) 55%, transparent);
-    --cb-wall: color-mix(in srgb, var(--primary) 44%, transparent);
+    --cb-grid: color-mix(in srgb, var(--primary) 38%, transparent);
+    --cb-wall: color-mix(in srgb, var(--primary) 18%, transparent);
     --accent-text: color-mix(in srgb, var(--primary) 62%, white);
 }
 /* Behind a scene or your own picture the slabs let a little of it through */
@@ -339,10 +339,10 @@ body.st-cube:not(#z) .zone-item img { transition: transform .4s cubic-bezier(.2,
 body.st-cube:not(#z) .zone-item:hover img { transform: scale(1.05); }
 @media (hover: none) { body.st-cube:not(#z) .zone-item:hover img { transform: none; } }
 
-/* ── Opening a game: the card flips over as it grows (js/motion.js); its back is your color ── */
-body.st-cube:not(#z) .zv-expand.zv-flip { transform-origin: 50% 50%; background: linear-gradient(180deg, var(--cb-hot), var(--cb-hot2)); border-radius: 14px; backface-visibility: visible; }
-body.st-cube:not(#z) #zoneViewer.zv-from-card { animation-delay: .42s; }
-body.st-cube:not(#z) #zoneViewer.zv-from-card > .zone-header { animation-delay: .46s; }
+/* ── Opening a game: the card grows to fill the screen like an app opening (js/motion.js) ── */
+body.st-cube:not(#z) .zv-expand.zv-app { transform: none; background: var(--cb-bg); box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+body.st-cube:not(#z) #zoneViewer.zv-from-card { animation-delay: .34s; }
+body.st-cube:not(#z) #zoneViewer.zv-from-card > .zone-header { animation-delay: .38s; }
 
 /* ── The game screen: set into a frame over the grid floor, like a screen in a cabinet ── */
 body.st-cube:not(#z) #zoneViewer { background: var(--cb-bg); isolation: isolate; }
@@ -399,23 +399,23 @@ body.st-cube:not(.scene-theme):not(#z)::after {
     content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
     --wy: calc(var(--cb-scroll, 0px) * -.4);
     background:
-        radial-gradient(circle, color-mix(in srgb, var(--primary) 80%, white) 2.4px, transparent 3px) -1px calc(var(--wy) - 1px) / 56px 56px,
-        linear-gradient(var(--cb-wall) 1.5px, transparent 1.5px) 0 var(--wy) / 56px 56px,
-        linear-gradient(90deg, var(--cb-wall) 1.5px, transparent 1.5px) 0 var(--wy) / 56px 56px;
+        radial-gradient(circle, color-mix(in srgb, var(--primary) 45%, transparent) 1.8px, transparent 2.4px) -1px calc(var(--wy) - 1px) / 56px 56px,
+        linear-gradient(var(--cb-wall) 1px, transparent 1px) 0 var(--wy) / 56px 56px,
+        linear-gradient(90deg, var(--cb-wall) 1px, transparent 1px) 0 var(--wy) / 56px 56px;
     -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 40%, transparent 60%); mask-image: linear-gradient(180deg, #000 0%, #000 40%, transparent 60%);
 }
 body.st-cube:not(.scene-theme):not(#z) { background:
     radial-gradient(ellipse 70% 50% at 50% -10%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 70%),
-    linear-gradient(180deg, transparent calc(34vh - 40px), color-mix(in srgb, var(--primary) 20%, transparent) 34vh, transparent calc(34vh + 60px)),
+    linear-gradient(180deg, transparent calc(34vh - 40px), color-mix(in srgb, var(--primary) 10%, transparent) 34vh, transparent calc(34vh + 60px)),
     var(--cb-bg) !important; background-attachment: fixed !important; }
 .cb-floaters { display: none; }
 body.st-cube:not(.scene-theme):not(#z) .cb-floaters { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.cb-floaters .cbf { position: absolute; width: var(--s); height: var(--s); perspective: 600px; opacity: var(--o, .7);
+.cb-floaters .cbf { position: absolute; width: var(--s); height: var(--s); perspective: 600px; opacity: calc(var(--o, .7) * .55);
     animation: cbfBob var(--bt, 9s) ease-in-out infinite alternate; animation-delay: var(--bd, 0s); }
 .cb-floaters .cbf-c { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--rx0)) rotateY(var(--ry0));
     animation: cbfSpin var(--st, 30s) linear infinite; animation-delay: var(--sd, 0s); }
-.cb-floaters .cbf-c i { position: absolute; inset: 0; border-radius: 16%; border: 2.5px solid color-mix(in srgb, var(--primary) 85%, white 10%);
-    background: color-mix(in srgb, var(--primary) 22%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--primary) 35%, transparent); }
+.cb-floaters .cbf-c i { position: absolute; inset: 0; border-radius: 16%; border: 1.5px solid color-mix(in srgb, var(--primary) 70%, transparent);
+    background: color-mix(in srgb, var(--primary) 12%, transparent); }
 .cb-floaters .cbf-c i:nth-child(1) { transform: translateZ(calc(var(--s) / 2)); }
 .cb-floaters .cbf-c i:nth-child(2) { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); }
 .cb-floaters .cbf-c i:nth-child(3) { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
