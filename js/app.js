@@ -111,6 +111,8 @@ const REPLACED_LIBRARY_GAMES = {
     "511": "washed:washed/511.html",
     // Love Letters: its source keeps the game files split in parts
     "538": "washed:washed/538.html",
+    // Rio Rex: jsDelivr won't serve its 20 MB data file; the game files come from GitHub
+    "643": "washed:washed/643.html",
     // n-gon: the library's copy was from October 8; its maker updates it every few days
     "180": "washed:washed/180.html",
     // Sandboxels: the library has 1.11.2; this is 1.13.2 from R74n's own repo. R74n's

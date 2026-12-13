@@ -1,0 +1,24 @@
+<!-- Rio Rex: the library's page (643-fix.html) loaded its game files through jsDelivr, which won't serve the 20 MB data file, so Unity stopped with "Invalid or unexpected token". The game files now come straight from GitHub (pinned), the page's scripts from jsDelivr (pinned), and the tracking tag and the two Silvergames scripts (blocked, and not needed to play) are gone. -->
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <base href="https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/rio-rex/">
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <title>Rio Rex</title>
+  <link rel="stylesheet" href="TemplateData/style.css">
+  <style>html,body{margin:0;padding:0;overflow:hidden;background:#231F20}</style>
+  <script src="TemplateData/UnityProgress.js"></script>
+  <script src="Build/UnityLoader.js"></script>
+  <script>
+    var gameInstance = UnityLoader.instantiate("gameContainer", "https://raw.githubusercontent.com/bubbls/UGS-Assets/9cf433220236bb0471ab3a68ec8fe3e0a2799e36/rio-rex/Build/webgl_silvergames.json", {
+      onProgress: UnityProgress
+    });
+  </script>
+</head>
+<body>
+  <div class="webgl-content">
+    <div id="gameContainer" style="width: 100vw; height: 100vh"></div>
+  </div>
+</body>
+</html>
