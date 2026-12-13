@@ -429,13 +429,13 @@ const SCARE_PICS_KEY = "gnmath-scare-pics";
 // Jumpscare style, kept in this browser: "buildup" (fake crash, then the
 // picture) or "instant" (the picture right away)
 const SCARE_STYLE_KEY = "gnmath-scare-style";
-function getScareStyle() { try { return localStorage.getItem(SCARE_STYLE_KEY) === "instant" ? "instant" : "buildup"; } catch { return "buildup"; } }
+function getScareStyle() { try { return localStorage.getItem(SCARE_STYLE_KEY) === "buildup" ? "buildup" : "instant"; } catch { return "instant"; } }
 function scareStylePicker() {
     const wrap = document.createElement("label");
     wrap.className = "scare-style";
     wrap.innerHTML = `${gnIcon("ghost")} Jumpscare style <select aria-label="Jumpscare style">
-        <option value="buildup">Build-up: fake crash first (about 7 s)</option>
-        <option value="instant">Instant: the picture right away</option></select>`;
+        <option value="instant">Instant: the picture right away</option>
+        <option value="buildup">Build-up: fake crash first (about 7 s)</option></select>`;
     const sel = wrap.querySelector("select");
     sel.value = getScareStyle();
     sel.onchange = () => { try { localStorage.setItem(SCARE_STYLE_KEY, sel.value); } catch {} };
