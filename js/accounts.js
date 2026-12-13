@@ -647,11 +647,18 @@ async function fetchCloudMeta() {
 // • Autosave asks the open game to write what it keeps in memory first (Unity).
 // • Saves when the tab is hidden too (switching tabs, closing the Chromebook).
 let cloudQueue = null, cloudRetryTimer = null, cloudRetryDelay = 0, cloudFailRetryable = false;
+let cloudTokenRefreshed = false;   // one fresh sign-in pass per page, after Firebase said no
 let cloudConflictWarned = "";
 let cloudConflictNoted = "";
 let cloudNewerCheckAt = 0, cloudNewerBusy = false, cloudNewerAsked = "";   // checkNewerCloudSave
+// Cloud saves are on for this account: signed in, and (for a new-style account)
+// its email is verified and it has a username. Firebase refuses anything else.
+function cloudSavesOn(user = cloudUser) { return !!user && !accountNeedsVerify(user) && !accountNeedsUsername(user); }
 function uploadCloudSave(opts = {}) {
-    if (!cloudUser) return Promise.resolve(false);
+    // A new account still waiting on its email link (or a username) has no cloud
+    // saves yet, but closing a game and the other save triggers still tried, and
+    // Firebase answered "Missing or insufficient permissions" (25 error reports).
+    if (!cloudSavesOn()) return Promise.resolve(false);
     if (cloudBusy) {
         if (!cloudQueue) {
             let resolve;
@@ -939,6 +946,19 @@ async function uploadCloudSaveNow({ force = false, background = false } = {}) {
         setCloudStatus("Saved to cloud — " + new Date().toLocaleTimeString() + (left.length ? `. Left out (too big, kept on this device): ${left.map(l => `${l.files} item${l.files === 1 ? "" : "s"} from ${l.name} (${l.mb} MB)`).join(", ")}` : ""));
         return true;
     } catch (e) {
+        // Verified the email in another tab or on another device: this tab's
+        // sign-in pass can still say "not verified" for up to an hour, so Firebase
+        // refuses. Get a fresh pass once and try again soon, without an error.
+        if (e && e.code === "permission-denied" && cloudUser && !isLegacyAccount() && !cloudTokenRefreshed) {
+            cloudTokenRefreshed = true;
+            let fresh = false;
+            try { await cloudUser.getIdToken(true); fresh = true; } catch {}
+            if (fresh) {
+                cloudFailRetryable = true;
+                noteSaveState("retry", { error: cloudErrorText(e) });
+                return false;
+            }
+        }
         console.error("Cloud save failed", e);
         // Not the daily-limit pause, and not just being offline
         if (typeof reportError === "function" && !(typeof noteFbError === "function" && /resource-exhausted|quota/i.test(String(e && (e.code || e.message)))) && navigator.onLine !== false && e && e.code !== "unavailable") {
@@ -2293,8 +2313,8 @@ async function initCloudAccounts() {
             let name = "";
             try { if (zoneViewer.style.display !== "none" && !window.gnNoSaveGame) name = (document.getElementById("zoneName").textContent || "").trim(); } catch {}
             const r = originalCloseZone.apply(this, arguments);
-            if (cloudUser && name) showCloseSaveToast(name);
-            if (cloudUser) Promise.race([Promise.resolve(window.gnGameFlush), new Promise(res => setTimeout(res, 4000))]).then(() => uploadCloudSave());
+            if (cloudSavesOn() && name) showCloseSaveToast(name);
+            if (cloudSavesOn()) Promise.race([Promise.resolve(window.gnGameFlush), new Promise(res => setTimeout(res, 4000))]).then(() => uploadCloudSave());
             return r;
         };
     } catch (e) {

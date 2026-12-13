@@ -1,0 +1,58 @@
+<!-- Rolling Sky: the library's page (553-fix2.html) was saved from a site that used Cloudflare's Rocket Loader, so Unity's loader only ran through rocket-loader.min.js, and a second start-up script asked for Build/WebGL.json's unsplit files, which the source doesn't have (404, then "An error occurred running the Unity content"). This page keeps only the loader that joins the split files (.part1, .part2), locked to bubbls/UGS-Assets commit 9cf43322. Removed: Rocket Loader and Cloudflare's analytics beacon. -->
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <base href="https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/rolling-sky/">
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Rolling Sky</title>
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000; }
+    #gameContainer { width: 100vw; height: 100vh; display: block; margin: 0 auto; }
+    canvas { width: 100% !important; height: 100% !important; }
+    #loading-text { position: fixed; left: 0; right: 0; top: 45%; color: #fff; font: 24px sans-serif; text-align: center; }
+  </style>
+  <script src="Build/UnityLoader.js"></script>
+</head>
+<body>
+  <div id="gameContainer"></div>
+  <div id="loading-text">Loading...</div>
+  <script>
+    function joinParts(parts) {
+      return Promise.all(parts.map(function (p) {
+        return fetch(p).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status + " " + p); return r.arrayBuffer(); });
+      })).then(function (bufs) { return URL.createObjectURL(new Blob(bufs)); });
+    }
+    function parts(file, n) { var a = []; for (var i = 1; i <= n; i++) a.push(file + ".part" + i); return a; }
+    function resizeUnityContainer() {
+      var c = document.getElementById("gameContainer");
+      c.style.width = window.innerWidth + "px";
+      c.style.height = window.innerHeight + "px";
+    }
+    window.addEventListener("resize", resizeUnityContainer);
+    function onProgress(gameInstance, progress) {
+      var t = document.getElementById("loading-text");
+      if (!t) return;
+      if (progress >= 1) { t.remove(); return; }
+      t.textContent = "Loading... " + Math.round(progress * 100) + "%";
+    }
+    fetch("Build/WebGL.json").then(function (r) { return r.json(); }).then(function (config) {
+      return Promise.all([
+        joinParts(parts("Build/WebGL.data.unityweb", 1)),
+        joinParts(parts("Build/WebGL.asm.code.unityweb", 2)),
+        joinParts(parts("Build/WebGL.asm.memory.unityweb", 1)),
+        joinParts(parts("Build/WebGL.asm.framework.unityweb", 1))
+      ]).then(function (urls) {
+        config.dataUrl = urls[0];
+        config.asmCodeUrl = urls[1];
+        config.asmMemoryUrl = urls[2];
+        config.asmFrameworkUrl = urls[3];
+        var json = URL.createObjectURL(new Blob([JSON.stringify(config)], { type: "application/json" }));
+        resizeUnityContainer();
+        window.gameInstance = UnityLoader.instantiate("gameContainer", json, { onProgress: onProgress });
+      });
+    }).catch(function (err) { console.error("Rolling Sky couldn't load", err); throw err; });
+  </script>
+</body>
+</html>

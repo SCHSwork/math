@@ -2,6 +2,15 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 13, 2026 — Cloud saves on new accounts, and three games back
+
+### Fixed
+- **Cloud saves failed for accounts that hadn't verified their email or picked a username.** Closing a game tried to save to the cloud, the save rules turned it down, and each try sent a "Missing or insufficient permissions" error report (25 of them). GN 2.0 now waits until the account is ready before saving, and refreshes the sign-in once before giving up on a save.
+- **"Transition was skipped" errors** from page animations that the browser cut short. These were harmless but filled the error reports, so they're now ignored.
+- **Parking Fury 3D** stopped at "abort(184)". It now loads a newer build (1.2.5) of the game.
+- **Rolling Sky** asked for files its source doesn't have. It now joins the game's split files the way its source stores them.
+- **Blumgi Rocket** asked for a script its source had renamed. It now asks for the new name.
+
 ## December 13, 2026 — Home page, FNAF 4 clicks and 1024 Moves
 
 ### Fixed

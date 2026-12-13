@@ -32,7 +32,7 @@
                     { clipPath: [`circle(0px at ${lastX}px ${lastY}px)`, `circle(${r}px at ${lastX}px ${lastY}px)`] },
                     { duration: 550, easing: "cubic-bezier(0.4, 0, 0.2, 1)", pseudoElement: "::view-transition-new(root)" });
             }).catch(() => {});
-            t.finished.finally(() => document.documentElement.classList.remove("vt-reveal"));
+            t.finished.catch(() => {}).finally(() => document.documentElement.classList.remove("vt-reveal"));
             return t.updateCallbackDone.catch(() => {});
         };
     }
@@ -45,7 +45,10 @@
             // Only for clicks by the visitor (not when the page restores saved settings)
             const quiet = args[1] && args[1].persist === false;
             if (quiet || !canTransition() || !document.body.classList.length) return plain.apply(this, args);
-            document.startViewTransition(() => plain.apply(this, args));
+            // A second click before the fade ends skips the first fade, and its
+            // promises then fail ("Transition was skipped"): an error report each time
+            const t = document.startViewTransition(() => plain.apply(this, args));
+            t.ready.catch(() => {}); t.finished.catch(() => {});
         };
     };
     wrapFade("setTheme");

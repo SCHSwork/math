@@ -81,6 +81,14 @@ const REPLACED_LIBRARY_GAMES = {
     // That's Not My Neighbor: the library's page points at a commit that no longer
     // exists (its repo's history was rewritten); this one points at the current one
     "216": "washed:washed/216.html",
+    // Parking Fury 3D: the library's copy is an old 2018 build that crashes while
+    // starting (abort(184)); this is the game's newer WebAssembly build (1.2.5)
+    "367": "washed:washed/367.html",
+    // Blumgi Rocket: its source renamed the project script Construct 3 asks for
+    "353": "washed:washed/353.html",
+    // Rolling Sky: the library's page only ran through Cloudflare's Rocket Loader and
+    // also asked for files the source doesn't have
+    "553": "washed:washed/553.html",
     // n-gon: the library's copy was from October 8; its maker updates it every few days
     "180": "washed:washed/180.html",
     // Sandboxels: the library has 1.11.2; this is 1.13.2 from R74n's own repo. R74n's

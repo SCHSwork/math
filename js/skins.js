@@ -171,7 +171,7 @@ function setSiteSkin(skin) {
     // load the style's file first, so the switch happens in one smooth step
     ensureSkinCss(skin, () => {
         if (getSiteSkin() !== skin) return;   // picked another one meanwhile
-        if (typeof document.startViewTransition === "function" && !reduced) document.startViewTransition(run); else run();
+        if (typeof document.startViewTransition === "function" && !reduced) { const t = document.startViewTransition(run); t.ready.catch(() => {}); t.finished.catch(() => {}); } else run();
     });
     if (typeof syncScrollbarColors === "function") setTimeout(syncScrollbarColors, 400);
 }
