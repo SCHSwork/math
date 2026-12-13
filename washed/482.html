@@ -14,6 +14,15 @@
     
 </head>
     <body style="background-color: black">
+        <!-- The game's pictures come from jsDelivr, another site, so WebGL refused them ("contains cross-origin data"). Ask for them with CORS, which jsDelivr allows. -->
+        <script>
+            (function () {
+                var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+                if (!d || !d.set) return;
+                Object.defineProperty(HTMLImageElement.prototype, "src", { configurable: true, enumerable: d.enumerable, get: d.get,
+                    set: function (v) { if (!this.hasAttribute("crossorigin") && !/^(data|blob):/.test(String(v))) this.crossOrigin = "anonymous"; d.set.call(this, v); } });
+            })();
+        </script>
         <script type="text/javascript" src="js/main.js"></script>
     
 
