@@ -1681,15 +1681,9 @@
    "t": "2026-12-09T19:22:25.073Z"
   },
   "353": {
-   "s": "broken",
+   "s": "ok",
    "at": "2026-12-13",
-   "t": "2026-12-13T02:08:53.430Z",
-   "why": "The game crashed: Failed to load project main script (scripts/project/main.js). Check all your JavaScript code has valid syntax. Press F12",
-   "errors": [
-    "HTTP 404 https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/blumgi-rocket/scripts/project/main.js",
-    "Failed https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/blumgi-rocket/scripts/project/main.js"
-   ],
-   "since": "2026-12-09"
+   "t": "2026-12-13T17:02:03.787Z"
   },
   "354": {
    "s": "ok",
@@ -1757,15 +1751,9 @@
    "t": "2026-12-09T19:23:30.099Z"
   },
   "367": {
-   "s": "broken",
+   "s": "ok",
    "at": "2026-12-13",
-   "t": "2026-12-13T02:09:28.820Z",
-   "why": "The game crashed: An error occurred running the Unity content on this page. See your browser JavaScript console for more info. The error w",
-   "errors": [
-    "HTTP 404 http://127.0.0.1:8080/Assets/data",
-    "Script error: abort(184) at Error"
-   ],
-   "since": "2026-12-09"
+   "t": "2026-12-13T17:02:17.603Z"
   },
   "368": {
    "s": "ok",
@@ -2714,17 +2702,9 @@
    "t": "2026-12-09T19:28:53.142Z"
   },
   "553": {
-   "s": "broken",
+   "s": "ok",
    "at": "2026-12-13",
-   "t": "2026-12-13T02:13:23.048Z",
-   "why": "The game crashed: An error occurred running the Unity content on this page. See your browser JavaScript console for more info. The error w",
-   "errors": [
-    "HTTP 404 https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/rolling-sky/Build/WebGL.asm.code.unityweb",
-    "HTTP 404 https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/rolling-sky/Build/WebGL.asm.memory.unityweb",
-    "HTTP 404 https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/rolling-sky/Build/WebGL.asm.framework.unityweb",
-    "HTTP 404 https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/rolling-sky/Build/WebGL.data.unityweb"
-   ],
-   "since": "2026-12-09"
+   "t": "2026-12-13T17:02:26.543Z"
   },
   "554": {
    "s": "ok",
@@ -4948,14 +4928,9 @@
    "t": "2026-12-09T19:48:35.625Z"
   },
   "100066": {
-   "s": "broken",
+   "s": "ok",
    "at": "2026-12-13",
-   "t": "2026-12-13T02:18:50.656Z",
-   "why": "The game crashed: An error occured while downloading Emberwind, please clear your cache and try again.",
-   "errors": [
-    "Failed https://cdn.jsdelivr.net/gh/SCHSwork/GN-originals@main/games/emberwind/resources/audio/music.ogg"
-   ],
-   "since": "2026-12-09"
+   "t": "2026-12-13T17:02:47.052Z"
   },
   "100067": {
    "s": "ok",
@@ -12074,11 +12049,11 @@
   }
  },
  "next": 1936,
- "updated": "2026-12-13T02:21:50.046Z",
+ "updated": "2026-12-13T17:02:47.301Z",
  "total": 2378,
  "counts": {
-  "ok": 2346,
-  "broken": 28,
+  "ok": 2350,
+  "broken": 24,
   "slow": 4
  }
 }
