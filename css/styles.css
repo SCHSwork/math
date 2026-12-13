@@ -3313,6 +3313,10 @@ body:not(.st-fresh) .fresh-options { display: none; }
 .skin-prev-metro i:nth-child(n+2) { top: 19px; width: 15px; height: 15px; border-radius: 50%; background: #fff; border: 3px solid #14171c; }
 .skin-prev-metro i:nth-child(2) { left: 10px; }
 .skin-prev-metro i:nth-child(3) { left: 44px; }
+.skin-prev-hub .skin-art { background: #070b09; }
+.skin-prev-hub i:nth-child(1) { height: 8px; background: #0d1410; border-bottom: 1px solid color-mix(in srgb, var(--primary) 45%, transparent); }
+.skin-prev-hub i:nth-child(2) { left: 4px; top: 13px; bottom: 4px; width: 12px; border-radius: 3px; background: #0f1813; border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent); box-shadow: inset 0 3px 0 var(--primary); }
+.skin-prev-hub i:nth-child(3) { left: 20px; right: 4px; top: 13px; bottom: 4px; border-radius: 3px; background: #0f1813; border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent); box-shadow: inset 0 -10px 0 #142019, inset 0 0 0 99px rgba(0,0,0,0); }
 .skin-prev-cube .skin-art { background: linear-gradient(color-mix(in srgb, var(--primary) 35%, transparent) 1px, transparent 1px) 0 0 / 9px 9px, linear-gradient(90deg, color-mix(in srgb, var(--primary) 35%, transparent) 1px, transparent 1px) 0 0 / 9px 9px, #14161f; }
 .skin-prev-cube i:nth-child(1) { height: 8px; background: #2e3244; box-shadow: 0 3px 0 #0b0c12; }
 .skin-prev-cube i:nth-child(n+2) { top: 15px; height: 18px; border-radius: 5px; background: #33384c; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 4px 0 #0b0c12; }

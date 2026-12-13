@@ -1,0 +1,157 @@
+/* GN 2.0 site style: Game hub
+   Loaded only while this style is on (see js/skins.js). Shared parts, picker
+   previews and fonts stay in css/styles.css.
+   ─────────────────────────────────────────────────────────────────────────
+   A game launcher's dashboard: a near-black page tinted with your color, a
+   menu down the left side (the game lists, with Today's pick under them like
+   "now playing"), panels with thin glowing edges, the game you'd play next as
+   a big banner, and a status bar along the bottom. Always dark; your color
+   theme is the glow. Phones and narrow windows keep the menu along the top.
+   ───────────────────────────────────────────────────────────────────────── */
+body.st-hub:not(#z) {
+    --hb-bg: color-mix(in srgb, var(--primary) 5%, #050807);
+    --hb-panel: color-mix(in srgb, var(--primary) 7%, #0b100e);
+    --hb-panel2: color-mix(in srgb, var(--primary) 10%, #101714);
+    --hb-line: color-mix(in srgb, var(--primary) 24%, transparent);
+    --hb-line-soft: color-mix(in srgb, var(--primary) 12%, transparent);
+    --hb-glow: color-mix(in srgb, var(--primary) 45%, transparent);
+    --hb-hi: color-mix(in srgb, var(--primary) 70%, white);
+    --hb-ink: #eef3ef; --hb-muted: #93a19a;
+    --hb-side: 222px;
+    --text: var(--hb-ink); --text-muted: var(--hb-muted); --text-light: #7b8982; --accent-text: var(--hb-hi);
+    --bg: var(--hb-bg); --bg-secondary: var(--hb-panel); --surface: var(--hb-panel); --surface-hover: var(--hb-panel2);
+    --border: var(--hb-line-soft); --border-light: var(--hb-line-soft);
+    --glass: var(--hb-panel); --gradient-surface: var(--hb-panel);
+    --radius: 12px; --radius-sm: 8px; --radius-lg: 14px; --radius-xl: 16px;
+    --shadow-sm: none; --shadow: none; --shadow-lg: 0 12px 34px rgba(0,0,0,.55); --shadow-xl: 0 18px 50px rgba(0,0,0,.6);
+    color-scheme: dark;
+    background: radial-gradient(ellipse 60% 40% at 30% 0%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 70%), var(--hb-bg) !important;
+    background-attachment: fixed !important;
+    color: var(--hb-ink);
+}
+body.st-hub:not(#z) #scene { display: none !important; }
+body.st-hub:not(#z) .zone-item::before { display: none; }
+body.st-hub:not(#z) ::selection { background: var(--primary); color: #fff; }
+
+/* ── Header: a dark bar with a thin line in your color, the logo on a slanted edge ── */
+body.st-hub:not(#z) header { background: color-mix(in srgb, var(--primary) 4%, #070b09) !important; border-bottom: 1px solid var(--hb-line) !important;
+    box-shadow: 0 6px 24px rgba(0,0,0,.45) !important; backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--hb-ink); }
+body.st-hub:not(#z) header .logo { position: relative; color: var(--hb-hi); -webkit-text-fill-color: currentColor; background: none; font-weight: 800; letter-spacing: -.02em; padding-right: 26px; }
+body.st-hub:not(#z) header .logo::after { content: ""; position: absolute; left: -24px; right: 0; bottom: -16px; height: 2px; pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--primary) 30%, var(--primary)); border-radius: 2px; }
+body.st-hub:not(#z) header .logo::before { content: ""; position: absolute; right: 0; bottom: -16px; width: 2px; height: 46px; pointer-events: none;
+    background: var(--primary); transform-origin: 100% 100%; transform: skewX(-28deg); border-radius: 2px; }
+/* Search: a dark pill with a thin edge */
+body.st-hub:not(#z) #searchBar { background: color-mix(in srgb, var(--primary) 6%, #0a0f0c) !important; color: var(--hb-ink) !important; border: 1px solid var(--hb-line) !important; border-radius: 999px !important; box-shadow: none !important; }
+body.st-hub:not(#z) #searchBar:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 3px var(--hb-line-soft), 0 0 18px var(--hb-line-soft) !important; }
+body.st-hub:not(#z) #searchBar::placeholder, body.st-hub:not(#z) .search-field :is(.search-icon, .search-kbd) { color: var(--hb-muted); }
+body.st-hub:not(#z) .search-kbd { border-color: var(--hb-line) !important; background: transparent !important; }
+/* The header buttons sit together in one rounded box, like a launcher's account bar */
+body.st-hub:not(#z) header .control-buttons { gap: 4px; padding: 4px; border: 1px solid var(--hb-line); border-radius: 14px; background: color-mix(in srgb, var(--primary) 5%, #0a0f0c); }
+body.st-hub:not(#z) :is(header .control-button, #filterButton) { background: transparent !important; border: 1px solid transparent !important; color: var(--hb-ink) !important; box-shadow: none !important; border-radius: 10px !important;
+    transition: background-color .2s ease, color .2s ease, border-color .2s ease, transform .25s cubic-bezier(.3,1.6,.5,1) !important; }
+body.st-hub:not(#z) :is(header .control-button, #filterButton):hover { background: var(--hb-line-soft) !important; color: var(--hb-hi) !important; transform: translateY(-1px); }
+body.st-hub:not(#z) :is(header .control-button, #filterButton):active { transform: scale(.93); transition-duration: .06s !important; }
+body.st-hub:not(#z) #filterButton { border-color: var(--hb-line) !important; border-radius: 999px !important; }
+body.st-hub:not(#z) header .control-button :is(svg, .control-icon) { color: currentColor; }
+body.st-hub:not(#z) .level-chip { background: var(--hb-panel2); color: var(--hb-ink); }
+
+/* ── Panels: dark, with a thin edge in your color ── */
+body.st-hub:not(#z) :is(#owner-announcement-bar, #gncraftSpot, .home-section:not(#homeTabs), .settings-section, .filter-menu, #yourGames) {
+    background: var(--hb-panel) !important; border: 1px solid var(--hb-line) !important; border-radius: 14px !important; box-shadow: none !important; }
+body.st-hub:not(#z) .home-section:not(#homeTabs) { padding: 14px 16px 16px; margin-bottom: 18px; }
+body.st-hub:not(#z) #homeTabs { background: none !important; border: 0 !important; padding: 0; animation: none !important; transform: none !important; }
+body.st-hub:not(#z) #homeTabs > .home-section { margin-left: 0; margin-right: 0; }
+body.st-hub:not(#z) :is(.section-title, summary.section-title) { color: var(--hb-hi) !important; font-size: 1.05rem !important; font-weight: 700; letter-spacing: 0; text-shadow: none; -webkit-text-fill-color: currentColor; background: none; }
+body.st-hub:not(#z) .section-note, body.st-hub:not(#z) summary .section-count { color: var(--hb-muted); }
+body.st-hub:not(#z) .popup { background: var(--hb-panel) !important; border: 1px solid var(--hb-line) !important; }
+body.st-hub:not(#z) .popup-header { background: color-mix(in srgb, var(--primary) 8%, #0a0f0c) !important; border-bottom: 1px solid var(--hb-line); color: var(--hb-ink) !important; }
+body.st-hub:not(#z) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]), select, textarea) { background: #0a0f0c !important; color: var(--hb-ink) !important; border: 1px solid var(--hb-line) !important; }
+
+/* GN Craft as the big banner at the top, like a featured game */
+body.st-hub:not(#z) #gncraftSpot { position: relative; overflow: hidden;
+    background: radial-gradient(ellipse 80% 120% at 100% 0%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 60%), var(--hb-panel) !important; }
+body.st-hub:not(#z) #gncraftSpot h2, body.st-hub:not(#z) #gncraftSpot h3 { font-size: 1.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+
+/* ── Buttons you press: solid in your color, like "Play now" ── */
+body.st-hub:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, .gcs-play) {
+    background: var(--primary) !important; color: #fff !important; border: 0 !important; border-radius: 8px !important; font-weight: 800; box-shadow: 0 0 0 0 var(--hb-glow) !important;
+    transition: transform .25s cubic-bezier(.3,1.6,.5,1), box-shadow .25s ease, filter .2s ease !important; }
+body.st-hub:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, .gcs-play):hover { transform: translateY(-2px); box-shadow: 0 6px 20px var(--hb-glow) !important; filter: brightness(1.08); }
+body.st-hub:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, .gcs-play):active { transform: scale(.95); transition-duration: .06s !important; }
+/* Small outlined buttons, like "See all" */
+body.st-hub:not(#z) :is(.settings-button.set-secondary, .finder-chip, .filter-reset, .seg button, .set-tabs button, .theme-button:not(.scene-pick), .skin-pick, .zone-controls > button, .zone-rating > button) {
+    background: transparent !important; border: 1px solid var(--hb-line) !important; color: var(--hb-ink) !important; border-radius: 8px !important; box-shadow: none !important;
+    transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .25s cubic-bezier(.3,1.6,.5,1) !important; }
+body.st-hub:not(#z) :is(.settings-button.set-secondary, .finder-chip, .filter-reset, .seg button, .set-tabs button, .theme-button:not(.scene-pick), .skin-pick, .zone-controls > button, .zone-rating > button):hover {
+    border-color: var(--primary) !important; color: var(--hb-hi) !important; background: var(--hb-line-soft) !important; transform: translateY(-1px); }
+body.st-hub:not(#z) :is(.settings-button.set-secondary, .finder-chip, .filter-reset, .seg button, .set-tabs button, .theme-button:not(.scene-pick), .skin-pick, .zone-controls > button, .zone-rating > button):active { transform: scale(.95); transition-duration: .06s !important; }
+body.st-hub:not(#z) :is(.seg button[aria-selected="true"], .set-tabs button[aria-selected="true"], :is(.theme-button, .finder-chip, .skin-pick).active, .zone-rating > button.voted) {
+    background: var(--primary) !important; border-color: var(--primary) !important; color: #fff !important; }
+
+/* ── Game cards: a dark tile with the cover inset, the name under it; the edge lights up ── */
+body.st-hub:not(#z) .zone-item { background: var(--hb-panel2) !important; border: 1px solid var(--hb-line-soft) !important; border-radius: 12px !important; box-shadow: none !important; padding: 6px; overflow: hidden;
+    transition: border-color .2s ease, box-shadow .25s ease, transform .3s cubic-bezier(.3,1.5,.5,1) !important; }
+body.st-hub:not(#z) .zone-item img { border-radius: 8px; }
+body.st-hub:not(#z) .zone-item:hover { border-color: var(--primary) !important; box-shadow: 0 0 0 1px var(--primary), 0 8px 26px var(--hb-glow) !important; transform: translateY(-4px); }
+body.st-hub:not(#z) .zone-item:active { transform: translateY(-1px) scale(.97); transition-duration: .08s !important; }
+body.st-hub:not(#z) .zone-item button { color: var(--hb-ink); font-weight: 700; text-align: left; }
+body.st-hub:not(#z) .zone-item :is(.zone-meta, .card-meta, small) { color: var(--hb-muted); }
+/* Top 10 numbers: outlined in your color */
+body.st-hub:not(#z) .t10-rank { color: var(--hb-bg); -webkit-text-stroke: 2px var(--primary); text-shadow: 0 0 22px var(--hb-glow); }
+body.st-hub:not(#z) .t10-item:nth-child(-n+3) .t10-rank { color: var(--primary); }
+
+/* ── The menu down the left: the game lists, then Today's pick under them ── */
+body.st-hub:not(#z) .ht-tab { position: relative; display: flex; align-items: center; gap: 10px; background: transparent !important; border: 1px solid transparent !important; color: var(--hb-ink) !important;
+    border-radius: 9px !important; font-weight: 700; box-shadow: none !important; transition: background-color .2s ease, color .2s ease, transform .25s cubic-bezier(.3,1.6,.5,1) !important; }
+body.st-hub:not(#z) .ht-tab:hover { background: var(--hb-line-soft) !important; color: var(--hb-hi) !important; transform: translateX(3px); }
+body.st-hub:not(#z) .ht-tab:active { transform: scale(.96); transition-duration: .06s !important; }
+body.st-hub:not(#z) .ht-tab[aria-selected="true"] { background: var(--primary) !important; color: #fff !important; box-shadow: 0 4px 16px var(--hb-glow) !important; }
+body.st-hub:not(#z) .ht-tab .ht-count { margin-left: auto; opacity: .75; }
+body.st-hub:not(#z) #gotd { background: var(--hb-panel) !important; border: 1px solid var(--hb-line) !important; border-radius: 12px !important; }
+body.st-hub:not(#z) #gotd .gotd-label { color: var(--hb-hi); }
+body.st-hub:not(#z) #gotd .gotd-label::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 8px var(--primary); margin-right: 6px; vertical-align: 1px; }
+@media (min-width: 1000px) {
+    body.st-hub:not(#z) :is(main, #owner-announcement-bar, footer) { margin-left: calc(var(--hb-side) + 26px) !important; }
+    body.st-hub:not(#z) #owner-announcement-bar { width: auto; max-width: none; margin-right: 16px !important; }
+    body.st-hub:not(#z) .home-tabbar { position: fixed; z-index: 40; left: 12px; top: calc(var(--hb-top, 85px) + 12px); width: var(--hb-side); max-height: calc(100vh - var(--hb-top, 85px) - 60px); overflow-y: auto;
+        display: flex; flex-direction: column; align-items: stretch; gap: 14px; margin: 0; padding: 10px; scrollbar-width: none;
+        background: var(--hb-panel); border: 1px solid var(--hb-line); border-radius: 14px; }
+    body.st-hub:not(#z) .home-tabbar .ht-tabs { flex-direction: column; gap: 4px; overflow: visible; padding: 0; }
+    body.st-hub:not(#z) .home-tabbar .ht-tab { width: 100%; justify-content: flex-start; padding: 10px 12px; }
+    /* Today's pick, like "now playing": the cover on top, the name and Play under it */
+    body.st-hub:not(#z) .home-tabbar #gotd { flex-direction: column; align-items: stretch; gap: 8px; margin: 0; padding: 10px; text-align: left; }
+    body.st-hub:not(#z) .home-tabbar #gotd img { width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 9px !important; }
+    body.st-hub:not(#z) .home-tabbar #gotd .gotd-play { width: 100%; }
+    body.st-hub:not(#z) .home-tabbar #gotd .gotd-close { position: absolute; top: 14px; right: 14px; transform: none; background: rgba(0,0,0,.6); color: #fff; }
+    body.st-hub:not(#z) .home-tabbar #gotd .gotd-close:hover { transform: scale(1.12); }
+}
+
+/* ── A status bar along the bottom, like a launcher's connection bar ── */
+body.st-hub:not(#z) #siteStatus .status-pill { background: color-mix(in srgb, var(--primary) 5%, #070b09) !important; border: 1px solid var(--hb-line) !important; color: var(--hb-muted) !important; border-radius: 8px !important; box-shadow: none !important; }
+body.st-hub:not(#z) #siteStatus .status-pill::before { content: "GN 2.0"; font-weight: 800; letter-spacing: .06em; color: var(--hb-hi); padding-right: 8px; margin-right: 8px; border-right: 1px solid var(--hb-line); font-size: 11px; }
+body.st-hub:not(#z) footer { background: transparent !important; border-top: 1px solid var(--hb-line-soft); }
+
+/* ── Game player: the bar matches the header ── */
+body.st-hub:not(#z) .zone-header { background: color-mix(in srgb, var(--primary) 4%, #070b09) !important; border-bottom: 1px solid var(--hb-line); color: var(--hb-ink) !important; box-shadow: none !important; }
+body.st-hub:not(#z) .zone-header :is(h2, a, #zoneName, #zoneAuthor, .info-button) { color: var(--hb-ink) !important; }
+body.st-hub:not(#z) .zone-header #zoneName { color: var(--hb-hi) !important; }
+body.st-hub:not(#z) #zoneViewer { background: var(--hb-bg); }
+
+/* Little buttons (close ×, info, arrows, star) */
+body.st-hub:not(#z) :is(.announce-close, .gotd-close, .toast-close, #popupClose, .info-button, .shelf-arrow) { transition: transform .25s cubic-bezier(.3,1.7,.5,1), background-color .2s ease, color .2s ease !important; }
+body.st-hub:not(#z) :is(.announce-close, .gotd-close, .toast-close, #popupClose, .info-button, .shelf-arrow):hover { transform: scale(1.12); color: var(--hb-hi); }
+body.st-hub:not(#z) :is(.announce-close, .gotd-close, .toast-close, #popupClose, .info-button, .shelf-arrow):active { transform: scale(.9); }
+body.st-hub:not(#z) .shelf-arrow { background: var(--hb-panel2) !important; border: 1px solid var(--hb-line) !important; color: var(--hb-ink) !important; }
+body.st-hub:not(#z) .toast { background: var(--hb-panel) !important; border: 1px solid var(--hb-line) !important; color: var(--hb-ink); }
+
+/* Reduce motion: no moving, just the colors */
+body.reduced-motion.st-hub:not(#z) :is(.zone-item, .ht-tab, .control-button, #filterButton, .finder-chip, .settings-button, #gotd .gotd-play, .gcs-play):is(:hover, :active) { transform: none !important; }
+@media (prefers-reduced-motion: reduce) {
+    body.st-hub:not(#z) :is(.zone-item, .ht-tab, .control-button, #filterButton, .finder-chip, .settings-button, #gotd .gotd-play, .gcs-play):is(:hover, :active) { transform: none !important; }
+}
+@media (max-width: 640px) {
+    body.st-hub:not(#z) header .logo { padding-right: 0; }
+    body.st-hub:not(#z) header .logo::before { display: none; }
+    body.st-hub:not(#z) header .logo::after { left: 0; bottom: -6px; }
+}

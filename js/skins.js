@@ -7,6 +7,7 @@
 const SITE_SKINS = {
     cube:     { label: "3D",             note: "The GN 2.0 look: chunky 3D buttons you press down, cards that lean toward the mouse, a grid floor and a dice that rolls (uses your colors, light/dark mode and scenes)" },
     glass:    { label: "Glass",          note: "Frosted see-through panels" },
+    hub:      { label: "Game hub",       note: "A game launcher's dashboard: a menu down the left, panels with glowing edges and a status bar (always dark, glows in your color)" },
     default:  { label: "Flat",           note: "The original GN 2.0 look, before 3D: flat and simple (uses your colors, light/dark mode and scenes)" },
     terminal: { label: "Hacker terminal", note: "Green text on black, like a computer terminal" },
     desktop:  { label: "Retro desktop",  note: "Gray 90s computer windows and buttons" },
