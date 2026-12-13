@@ -57,45 +57,12 @@ function gnShowIdentify({ c, n, until }) {
 }
 
 // ── Jumpscare (just for fun; Admin Panel → Sessions) ────────────────────────
-// A face of our own (drawn here, no characters from anything) lunges at the
-// screen with a scream made on the spot by the browser. It flashes red once
-// and inverted once, well under the safe limit for people sensitive to
-// flashing lights (no more than 3 a second).
+// A scary picture lunges at the screen with a scream made on the spot by the
+// browser. It flashes red once and inverted once, well under the safe limit
+// for people sensitive to flashing lights (no more than 3 a second).
 // pic: a picture link the admin added (Admin Panel → Sessions → Jumpscare
-// pictures); one of the built-in faces if it's empty or doesn't load.
-const SCARE_FACE = `<svg viewBox="0 0 200 260" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-  <defs><radialGradient id="gnsk" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#d9d3c2"/><stop offset=".55" stop-color="#8a8370"/><stop offset="1" stop-color="#141210"/></radialGradient>
-  <radialGradient id="gnse" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#000"/><stop offset=".8" stop-color="#000"/><stop offset="1" stop-color="#2b0a06"/></radialGradient>
-  <radialGradient id="gnsp" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff2c0"/><stop offset=".35" stop-color="#ff3b1f"/><stop offset="1" stop-color="#ff3b1f" stop-opacity="0"/></radialGradient></defs>
-  <path d="M100 4C42 4 14 54 16 110c2 50 22 88 42 112 15 18 28 34 42 34s27-16 42-34c20-24 40-62 42-112 2-56-26-106-84-106Z" fill="url(#gnsk)"/>
-  <path d="M30 104c4-26 24-40 46-32 10 4 12 30 2 48-11 20-38 22-46 4-3-6-3-13-2-20ZM170 104c-4-26-24-40-46-32-10 4-12 30-2 48 11 20 38 22 46 4 3-6 3-13 2-20Z" fill="url(#gnse)"/>
-  <circle cx="58" cy="104" r="9" fill="url(#gnsp)"/><circle cx="142" cy="104" r="9" fill="url(#gnsp)"/>
-  <circle cx="58" cy="104" r="2.4" fill="#fff"/><circle cx="142" cy="104" r="2.4" fill="#fff"/>
-  <path d="M94 136l6-20 6 20-6 5Z" fill="#0b0a08"/>
-  <path d="M44 158c16 6 36 9 56 9s40-3 56-9c-2 52-26 90-56 90s-54-38-56-90Z" fill="#0a0000"/>
-  <path d="M46 160l6 20 6-18 6 22 6-20 6 24 6-22 6 24 6-24 6 22 6-24 6 22 6-20 6 18 6-20 6 18 4-16Z" fill="#e6dfc8"/>
-  <path d="M56 236l6-22 6 18 6-24 6 22 6-26 6 24 6-24 6 22 6-24 6 18 6-20 6 22 4-14c-8 14-24 24-38 24s-30-10-36-16Z" fill="#cfc7ae"/>
-  <path d="M78 30l8 18-6 14 10 12M136 40l-6 16 8 10-4 14M24 150l14 6 4 14" fill="none" stroke="#2a251c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
-</svg>`;
-// Two more of our own, so it isn't the same one every time
-const SCARE_FACES = [SCARE_FACE,
-`<svg viewBox="0 0 200 260" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-  <defs><radialGradient id="gnsk2" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#b9c2b4"/><stop offset=".6" stop-color="#5d6658"/><stop offset="1" stop-color="#0d0f0c"/></radialGradient></defs>
-  <path d="M100 2C58 2 34 40 34 92c0 40 8 76 22 108 12 28 28 58 44 58s32-30 44-58c14-32 22-68 22-108C166 40 142 2 100 2Z" fill="url(#gnsk2)"/>
-  <ellipse cx="70" cy="104" rx="20" ry="30" fill="#000"/><ellipse cx="130" cy="104" rx="20" ry="30" fill="#000"/>
-  <path d="M60 140c-2 14 0 30 6 40M140 140c2 14 0 30-6 40" stroke="#000" stroke-width="4" fill="none" opacity=".6"/>
-  <ellipse cx="100" cy="206" rx="26" ry="44" fill="#000"/>
-  <path d="M84 176c6-4 26-4 32 0M80 236c10 6 30 6 40 0" stroke="#3a0000" stroke-width="3" fill="none"/>
-  <path d="M70 136l-4 26M130 136l4 26" stroke="#5a0000" stroke-width="3" stroke-linecap="round"/>
-</svg>`,
-`<svg viewBox="0 0 240 240" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-  <defs><radialGradient id="gnsk3" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#3a1a12"/><stop offset="1" stop-color="#000"/></radialGradient>
-  <radialGradient id="gnse3" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff7b0"/><stop offset=".4" stop-color="#ffb000"/><stop offset="1" stop-color="#ff3000" stop-opacity="0"/></radialGradient></defs>
-  <circle cx="120" cy="120" r="112" fill="url(#gnsk3)"/>
-  ${[[78, 86, 15], [162, 86, 15], [104, 64, 9], [136, 64, 9], [120, 98, 11], [56, 112, 8], [184, 112, 8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r * 1.8}" fill="url(#gnse3)"/><circle cx="${x}" cy="${y}" r="${r * .35}" fill="#000"/>`).join("")}
-  <path d="M40 150c30 22 130 22 160 0-8 50-44 78-80 78s-72-28-80-78Z" fill="#050000"/>
-  <path d="M42 152l10 26 9-22 10 30 10-28 10 32 9-30 10 32 10-32 9 30 10-32 10 28 10-30 9 22 10-26" fill="#d8ccb0"/>
-</svg>`];
+// pictures); one of the built-in pictures (SCARE_BANK) if it's empty or
+// doesn't load.
 // The sound, all made by the browser on the spot (no recordings):
 //  • the error "ding" when the fake error box shows up
 //  • the hit: a deep boom, a horror-movie "stinger" (a clashing chord of
@@ -209,30 +176,33 @@ function scarePos(url) { const b = SCARE_BANK.find(x => x.url === url); return b
 // red error bar blinks at the top and a "not responding" box pops up with a
 // ding, so they lean in to read it… and somewhere in the middle of reading,
 // with no warning at all (no black screen, no sound first, a different moment
-// every time), a face is suddenly right there, filling the screen (no zoom, it just appears),
+// every time), the picture is suddenly right there, filling the screen (no zoom, it just appears),
 // too close, and stays there frozen (it only twitches, like a broken film),
 // with one red flash and the scream.
 // Cut to black, and when they think it's over, it flashes once more,
 // inverted. After that the game carries on.
-// mode "instant" skips all of that: the face is just there, right away
-// (a moment later if it's a picture link, so it has a chance to load).
+// mode "instant" skips all of that: the picture is just there, a moment
+// later (so it has a chance to load).
 const SCARE_FREEZE_MS = 800, SCARE_BOX_MS = 1500;
 // The hit comes at a random moment while they're reading the box (no warning)
 function gnJumpscare(pic, mode) {
     const instant = mode === "instant";
-    const okPic0 = typeof pic === "string" && /^https:\/\/[^\s"'<>]+$/.test(pic);
-    const SCARE_HIT_MS = instant ? (okPic0 ? 350 : 0) : SCARE_BOX_MS + 1400 + Math.floor(Math.random() * 2600),
+    const SCARE_HIT_MS = instant ? 350 : SCARE_BOX_MS + 1400 + Math.floor(Math.random() * 2600),
         SCARE_CUT_MS = SCARE_HIT_MS + 1700, SCARE_SUB_MS = SCARE_CUT_MS + 550, SCARE_END_MS = SCARE_SUB_MS + 350;
-    const face = SCARE_FACES[Math.floor(Math.random() * SCARE_FACES.length)];
-    const okPic = typeof pic === "string" && /^https:\/\/[^\s"'<>]+$/.test(pic) ? pic : "";
+    // The picture: the one sent, or a built-in one; plus a built-in backup in
+    // case it doesn't load
+    const bank = SCARE_BANK.map(b => b.url), pickBank = not => { const l = bank.filter(u => u !== not); return l[Math.floor(Math.random() * l.length)] || bank[0]; };
+    let okPic = typeof pic === "string" && /^https:\/\/[^\s"'<>]+$/.test(pic) ? pic : pickBank("");
+    const backup = pickBank(okPic);
     const uid = "gs" + Math.random().toString(36).slice(2, 8);
     let gameName = "";
     try { if (getComputedStyle(zoneViewer).display !== "none") gameName = (document.getElementById("zoneName").textContent || "").trim(); } catch {}
     const appName = gameName || "This page";
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     // Start loading the picture now, during the fake crash
-    let picReady = false;
-    if (okPic) { const pre = new Image(); pre.referrerPolicy = "no-referrer"; pre.onload = () => { picReady = true; }; pre.src = okPic; }
+    let picReady = false, backupReady = false;
+    { const pre = new Image(); pre.referrerPolicy = "no-referrer"; pre.onload = () => { picReady = true; }; pre.src = okPic; }
+    { const pre = new Image(); pre.referrerPolicy = "no-referrer"; pre.onload = () => { backupReady = true; }; pre.src = backup; }
     // Freeze the game for real
     let gw = null;
     try { if (typeof zoneFrame !== "undefined" && zoneFrame && !zoneFrame.__retiring) gw = zoneFrame.contentWindow; } catch {}
@@ -243,9 +213,7 @@ function gnJumpscare(pic, mode) {
         el.className = "gn-scare";
         el.setAttribute("aria-hidden", "true");
         el.style.cssText = "position:fixed;inset:0;z-index:2147483647;overflow:hidden;pointer-events:auto;font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;";
-        let copies = 0;
-        const own = svg => { const suf = "_" + uid + (copies++); return svg.replace(/id="(gns[a-z0-9]*)"/g, `id="$1${suf}"`).replace(/url\(#(gns[a-z0-9]*)\)/g, `url(#$1${suf})`); };
-        const artOf = () => okPic ? `<img alt="" referrerpolicy="no-referrer" src="${esc(okPic)}" style="width:100%;height:100%;object-fit:cover;object-position:${scarePos(okPic)};">` : own(face);
+        const artOf = u => `<img alt="" referrerpolicy="no-referrer" src="${esc(u)}" style="width:100%;height:100%;object-fit:cover;object-position:${scarePos(u)};">`;
         const code = "0x" + (0x887A0000 + Math.floor(Math.random() * 16)).toString(16).toUpperCase();
         el.innerHTML = `<style>
 #${uid}{position:absolute;inset:0;}
@@ -277,7 +245,6 @@ function gnJumpscare(pic, mode) {
 #${uid}.sub .mv{opacity:1;animation:none;transform:scale(1.45);filter:invert(1) contrast(1.8) brightness(1.1);}
 #${uid} .layer{position:absolute;inset:0;display:grid;place-items:center;}
 #${uid} .layer > *{width:100%;height:100%;}
-#${uid} .layer > svg{width:auto;height:112vh;max-width:none;}
 #${uid} .r, #${uid} .c{mix-blend-mode:screen;opacity:0;}
 #${uid} .r{filter:sepia(1) saturate(8) hue-rotate(-40deg);--dx:-26px;}
 #${uid} .c{filter:sepia(1) saturate(6) hue-rotate(140deg);--dx:26px;}
@@ -304,20 +271,21 @@ function gnJumpscare(pic, mode) {
     <div class="bd"><div class="ic">!</div><div><b>${esc(appName)} isn't responding</b><br>You can wait for it to respond or reload it. Reloading may lose unsaved progress.<br><span style="color:#555;font-size:12.5px"><span class="spin"></span>Waiting for the game…</span></div></div>
     <div class="bt"><button type="button">Wait</button><button type="button" class="p">Reload</button></div></div>
   <div class="black"></div>
-  <div class="hit"><div class="mv"><div class="layer m">${artOf()}</div><div class="layer r">${artOf()}</div><div class="layer c">${artOf()}</div></div></div>
+  <div class="hit"><div class="mv"><div class="layer m">${artOf(okPic)}</div><div class="layer r">${artOf(okPic)}</div><div class="layer c">${artOf(okPic)}</div></div></div>
   <svg class="grain" width="200%" height="200%"><rect width="100%" height="100%" filter="url(#${uid}n)"/></svg>
   <div class="vig"></div><div class="red"></div>
 </div>`;
         doc.documentElement.appendChild(el);
-        el.querySelectorAll(".hit img").forEach(img => { img.onerror = () => { const l = img.parentNode; if (l) l.innerHTML = own(face); }; });
+        const useBackup = () => el.querySelectorAll(".hit .layer").forEach(l => { l.innerHTML = artOf(backup); });
+        el.querySelectorAll(".hit img").forEach(img => { img.onerror = () => { if (okPic !== backup) { okPic = backup; useBackup(); } }; });
         const st = el.querySelector("#" + uid);
         if (!instant) {
             setTimeout(() => st.classList.add("err"), SCARE_FREEZE_MS);
             setTimeout(() => st.classList.add("box"), SCARE_BOX_MS);
         }
         setTimeout(() => {
-            // The picture didn't load in time: a built-in face instead
-            if (okPic && !picReady) el.querySelectorAll(".hit .layer").forEach(l => { l.innerHTML = own(face); });
+            // The picture didn't load in time: the built-in backup instead, if it has
+            if (!picReady && backupReady && okPic !== backup) { okPic = backup; useBackup(); }
             st.classList.add("go");
         }, SCARE_HIT_MS);
         setTimeout(() => { st.classList.remove("go"); st.classList.add("cut"); }, SCARE_CUT_MS);

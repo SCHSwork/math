@@ -424,10 +424,10 @@ async function renderVisitors() {
 const BOOT_TIMES = [["5m", "5 minutes", 5 * 60000], ["10m", "10 minutes", 10 * 60000], ["30m", "30 minutes", 30 * 60000], ["1h", "1 hour", 3600000],
     ["1d", "1 day", 86400000], ["7d", "1 week", 7 * 86400000], ["forever", "Until I lift it", 50 * 365 * 86400000], ["custom", "Custom time…", 0]];
 // Jumpscare pictures: links the admin adds (kept in this browser). Each
-// jumpscare picks one at random; with none, it uses the built-in faces.
+// jumpscare picks one at random; with none, it uses the built-in pictures.
 const SCARE_PICS_KEY = "gnmath-scare-pics";
 // Jumpscare style, kept in this browser: "buildup" (fake crash, then the
-// face) or "instant" (the face right away)
+// picture) or "instant" (the picture right away)
 const SCARE_STYLE_KEY = "gnmath-scare-style";
 function getScareStyle() { try { return localStorage.getItem(SCARE_STYLE_KEY) === "instant" ? "instant" : "buildup"; } catch { return "buildup"; } }
 function scareStylePicker() {
@@ -435,7 +435,7 @@ function scareStylePicker() {
     wrap.className = "scare-style";
     wrap.innerHTML = `${gnIcon("ghost")} Jumpscare style <select aria-label="Jumpscare style">
         <option value="buildup">Build-up: fake crash first (about 7 s)</option>
-        <option value="instant">Instant: the face right away</option></select>`;
+        <option value="instant">Instant: the picture right away</option></select>`;
     const sel = wrap.querySelector("select");
     sel.value = getScareStyle();
     sel.onchange = () => { try { localStorage.setItem(SCARE_STYLE_KEY, sel.value); } catch {} };
@@ -448,7 +448,7 @@ function scarePicsEditor() {
     const d = document.createElement("details");
     d.className = "scare-pics";
     d.innerHTML = `<summary>Jumpscare pictures (${getScarePics().length || "built-in"})</summary>
-        <p class="admin-footnote">Paste picture links (https), one per line. Each jumpscare picks one at random. Leave it empty to use the built-in pictures: ${typeof SCARE_BANK !== "undefined" ? SCARE_BANK.map(b => escapeHtml(b.title)).join(", ") : ""} (public-domain paintings from Wikimedia Commons). Kept in this browser only. Links to pictures (.png, .jpg, .gif or .webp) work best; if one doesn't load, they get a built-in face.</p>
+        <p class="admin-footnote">Paste picture links (https), one per line. Each jumpscare picks one at random. Leave it empty to use the built-in pictures: ${typeof SCARE_BANK !== "undefined" ? SCARE_BANK.map(b => escapeHtml(b.title)).join(", ") : ""} (public-domain paintings from Wikimedia Commons). Kept in this browser only. Links to pictures (.png, .jpg, .gif or .webp) work best; if one doesn't load, they get a built-in picture.</p>
         <textarea class="submit-note" rows="4" spellcheck="false" placeholder="https://example.com/scary.jpg"></textarea>
         <div class="admin-actions"><button type="button" class="finder-chip">Save pictures</button><span class="admin-id"></span></div>`;
     const ta = d.querySelector("textarea"), save = d.querySelector("button"), msg = d.querySelector(".admin-id");
@@ -493,7 +493,7 @@ function findScreenButton(id, name) {
         } catch (e) { notify("That didn't work: " + (e.message || e), { type: "error" }); }
         btn.disabled = false;
     };
-    // Jumpscare, just for fun: a face and a scream on their screen for 1.5 s
+    // Jumpscare, just for fun: a scary picture and a scream on their screen for 1.5 s
     const boo = document.createElement("button");
     boo.type = "button"; boo.className = "finder-chip";
     boo.innerHTML = gnIcon("ghost") + " Jumpscare";

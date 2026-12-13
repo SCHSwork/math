@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 13, 2026 — Jumpscares use real pictures only
+
+### Changed
+- **Jumpscares no longer use the drawn faces.** They always show a picture: your own jumpscare pictures, or one of the built-in paintings. If a picture doesn't load, another built-in painting takes its place.
+
 ## December 13, 2026 — Six more games back
 
 ### Fixed
