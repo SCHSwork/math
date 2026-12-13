@@ -88,7 +88,7 @@ function getLiveSiteModeAt() {
             if (at) { if (played(at)) return; markPlayed(at); }
             let r = "ok";
             if (d.k === "troll") { if (typeof gnTroll === "function") r = gnTroll(String(d.t || ""), typeof d.x === "string" ? d.x : "", String(d.by || "")) || "ok"; }
-            else if (d.k === "scare") { if (typeof gnJumpscare === "function") gnJumpscare(typeof d.u === "string" ? d.u : "", d.m === "instant" ? "instant" : "buildup"); }
+            else if (d.k === "scare") { if (typeof gnJumpscare === "function") gnJumpscare(typeof d.u === "string" ? d.u : "", (d.m === "instant" || d.m === "sneaky") ? d.m : "buildup"); }
             else { gnShowIdentify({ c: String(d.c || ""), n: Number(d.n), until }); return; }
             // (lazy-loaded prank code answers with a promise the first time)
             // (nothing back: the prank code couldn't load, e.g. a dropped connection)

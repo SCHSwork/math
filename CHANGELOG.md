@@ -7,6 +7,7 @@ All the changes to GN 2.0, newest first.
 ### Changed
 - **Jumpscares no longer use the drawn faces.** They always show a picture: your own jumpscare pictures, or one of the built-in paintings. If a picture doesn't load, another built-in painting takes its place.
 - **Instant is now the default jumpscare style.** The Build-up style (fake crash first) is still there to pick in Admin Panel → Sessions.
+- **New jumpscare style: Random wait.** Nothing happens at first, their game keeps going, and at a random moment 4–14 seconds later the picture hits with no warning. Pick it next to Instant and Build-up.
 
 ## December 13, 2026 — Six more games back
 

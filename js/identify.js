@@ -181,13 +181,17 @@ function scarePos(url) { const b = SCARE_BANK.find(x => x.url === url); return b
 // with one red flash and the scream.
 // Cut to black, and when they think it's over, it flashes once more,
 // inverted. After that the game carries on.
+// mode "sneaky": no crash either. Nothing happens at first, their game keeps
+// going, and at a random moment 4–14 seconds later the picture hits with no
+// warning (the picture loads meanwhile).
 // mode "instant" skips all of that: the picture is just there, a moment
 // later (so it has a chance to load).
 const SCARE_FREEZE_MS = 800, SCARE_BOX_MS = 1500;
 // The hit comes at a random moment while they're reading the box (no warning)
 function gnJumpscare(pic, mode) {
-    const instant = mode === "instant";
-    const SCARE_HIT_MS = instant ? 350 : SCARE_BOX_MS + 1400 + Math.floor(Math.random() * 2600),
+    const sneaky = mode === "sneaky", instant = mode === "instant" || sneaky;
+    const SCARE_WAIT_MS = sneaky ? 4000 + Math.floor(Math.random() * 10000) : 0;
+    const SCARE_HIT_MS = sneaky ? 0 : instant ? 350 : SCARE_BOX_MS + 1400 + Math.floor(Math.random() * 2600),
         SCARE_CUT_MS = SCARE_HIT_MS + 1700, SCARE_SUB_MS = SCARE_CUT_MS + 550, SCARE_END_MS = SCARE_SUB_MS + 350;
     // The picture: the one sent, or a built-in one; plus a built-in backup in
     // case it doesn't load
@@ -203,6 +207,7 @@ function gnJumpscare(pic, mode) {
     let picReady = false, backupReady = false;
     { const pre = new Image(); pre.referrerPolicy = "no-referrer"; pre.onload = () => { picReady = true; }; pre.src = okPic; }
     { const pre = new Image(); pre.referrerPolicy = "no-referrer"; pre.onload = () => { backupReady = true; }; pre.src = backup; }
+    const go = () => {
     // Freeze the game for real
     let gw = null;
     try { if (typeof zoneFrame !== "undefined" && zoneFrame && !zoneFrame.__retiring) gw = zoneFrame.contentWindow; } catch {}
@@ -306,6 +311,12 @@ function gnJumpscare(pic, mode) {
         try { if (gw && gw.__gnPause) gw.__gnPause(false); } catch {}
         try { if (gw && gw.__gnSetMuted) gw.__gnSetMuted(!!(window.__gnmathMuted && window.__gnmathMuted())); } catch {}
     }, SCARE_END_MS + 300);
+    };
+    if (!SCARE_WAIT_MS) { go(); return; }
+    // Sneaky: hit once the wait is over and a picture is loaded (up to 5 s more)
+    let tries = 0;
+    const when = () => { if (!picReady && !backupReady && tries++ < 10) setTimeout(when, 500); else go(); };
+    setTimeout(when, SCARE_WAIT_MS);
 }
 
 // ── Pranks (just for fun; Admin Panel → Sessions, or the Pranks ability) ────
