@@ -950,7 +950,8 @@ function loadCachedPopularity() {
         const c = JSON.parse(localStorage.getItem(POPULARITY_CACHE_KEY));
         if (c && c.data) {
             for (const [period, map] of Object.entries(c.data)) popularityData[period] = map;
-            return Date.now() - c.t < POPULARITY_CACHE_MS;
+            if (c.src) Object.assign(popularitySource, c.src);
+            return !!c.src && Date.now() - c.t < POPULARITY_CACHE_MS;   // older caches didn't save where the counts came from
         }
     } catch {}
     return false;
@@ -1002,7 +1003,7 @@ async function refreshPopularity() {
     tagCardRarity();   // cards drawn before the play counts arrived
     if (typeof renderTop10 === "function") renderTop10();
     if (results.some(Boolean)) {
-        try { localStorage.setItem(POPULARITY_CACHE_KEY, JSON.stringify({ t: Date.now(), data: popularityData })); } catch {}
+        try { localStorage.setItem(POPULARITY_CACHE_KEY, JSON.stringify({ t: Date.now(), data: popularityData, src: popularitySource })); } catch {}
     }
 }
 

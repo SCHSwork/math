@@ -18,7 +18,8 @@ const LIVE = {
     activeMs: 5 * 60 * 1000,       // presence seen this recently = online
     sharedKey: "gnmath-live-shared",
     weekKey: "gnmath-cache-live-week",
-    top10Min: 3                    // a game needs this many snapshots to count as "played here"
+    top10Min: 3,                   // a game needs this many snapshots to count as "played here"
+    top10MinPlays: 5               // ...or this many plays in the last 7 days (GN 2.0 Server counts)
 };
 let liveNow = null;     // { online, games: Map id→n, at }
 let liveWeek = null;    // { week, p: { id: n }, readAt }
@@ -62,15 +63,27 @@ function top10List() {
     const ok = z => z && !isZoneDisabled(z.id) && !(typeof isPartnerZone === "function" && isPartnerZone(z)) && Number(z.id) >= 0;
     const byId = new Map(zones.map(z => [String(z.id), z]));
     const out = [], seen = new Set();
-    // Played here this week (most snapshots first)
+    const add = (id, here) => { const z = byId.get(id); if (ok(z) && out.length < 10 && !seen.has(id)) { out.push({ z, here }); seen.add(id); } };
+    const pd = typeof popularityData !== "undefined" ? popularityData : {};
+    const src = typeof popularitySource !== "undefined" ? popularitySource : {};
+    // Best: the GN 2.0 Server's plays over the last 7 days (one count per person
+    // per game per half hour), so it ranks how many people play a game, not how
+    // long one person sits in it, and it never starts over on Monday. A game
+    // needs a few plays to count; ties go to the game with more plays all time.
+    if (src.week === "gn2" && pd.week) {
+        const all = pd.year || {};
+        Object.entries(pd.week).filter(([, n]) => n >= LIVE.top10MinPlays)
+            .sort((a, b) => b[1] - a[1] || (all[b[0]] || 0) - (all[a[0]] || 0))
+            .forEach(([id]) => add(id, true));
+    }
+    // Server not reachable: played here this week (most snapshots first)
     const p = liveWeek && liveWeek.week === liveWeekId() ? liveWeek.p : {};
-    Object.entries(p || {}).filter(([, n]) => n >= LIVE.top10Min).sort((a, b) => b[1] - a[1])
-        .forEach(([id]) => { const z = byId.get(id); if (ok(z) && out.length < 10 && !seen.has(id)) { out.push({ z, here: true }); seen.add(id); } });
-    // Not enough yet (start of the week): fill up with what's popular this week
+    if (!out.length) Object.entries(p || {}).filter(([, n]) => n >= LIVE.top10Min).sort((a, b) => b[1] - a[1])
+        .forEach(([id]) => add(id, true));
+    // Not enough yet: fill up with what's popular this week
     // across every site that uses the game library
-    const week = (typeof popularityData !== "undefined" && popularityData.week) || {};
-    Object.entries(week).sort((a, b) => b[1] - a[1])
-        .forEach(([id]) => { const z = byId.get(id); if (ok(z) && out.length < 10 && !seen.has(id)) { out.push({ z, here: false }); seen.add(id); } });
+    if (out.length < 10 && src.week !== "gn2") Object.entries(pd.week || {}).sort((a, b) => b[1] - a[1])
+        .forEach(([id]) => add(id, false));
     return out;
 }
 function renderTop10() {
