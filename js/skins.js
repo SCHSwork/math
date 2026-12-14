@@ -183,6 +183,88 @@ function siteSkinPickerHtml() {
 }
 if (document.body) applySiteSkin(); else document.addEventListener("DOMContentLoaded", () => applySiteSkin());
 
+// ── "How do you like 3D?" ────────────────────────────────────────────────────
+// Shown once to the people who were moved to 3D automatically (index.html marks
+// them on their first load: "moved"). Thumbs up or down, and a reminder they can
+// switch back to Flat. The vote goes to the GN 2.0 Server (one per browser, no
+// account); the owner sees the totals in the Owner Panel.
+const POLL_3D_KEY = "gnmath-3d-poll";   // "moved" → show; "no" never; "done" answered/closed
+function send3dVote(vote) {
+    try {
+        if (typeof HOME_SERVER === "undefined") return;
+        const v = typeof homeVisitorId === "function" ? homeVisitorId() : "";
+        const body = new Blob([JSON.stringify({ vote, v })], { type: "text/plain" });
+        if (navigator.sendBeacon) navigator.sendBeacon(HOME_SERVER + "/api/style-vote", body);
+        else fetch(HOME_SERVER + "/api/style-vote", { method: "POST", body, keepalive: true, mode: "no-cors" }).catch(() => {});
+    } catch {}
+}
+function open3dLookSettings() {
+    try { localStorage.setItem("gnmath-settings-tab", "look"); } catch {}
+    const b = document.getElementById("settings");
+    if (b) b.click();
+}
+function show3dPoll() {
+    let state = null;
+    try { state = localStorage.getItem(POLL_3D_KEY); } catch { return; }
+    if (state !== "moved" || document.getElementById("poll3d")) return;
+    // Already picked a style themselves (anything saved that isn't the old flat key): don't ask
+    let saved = null;
+    try { saved = localStorage.getItem(SKIN_KEY); } catch {}
+    if (saved && saved !== "default") { try { localStorage.setItem(POLL_3D_KEY, "done"); } catch {} return; }
+    // Never over a game or an open panel: try again in a bit
+    const viewer = document.getElementById("zoneViewer"), pop = document.getElementById("popupOverlay");
+    if ((viewer && viewer.style.display === "flex") || (pop && pop.style.display === "flex") || document.querySelector(".dialog-overlay") || document.hidden) {
+        setTimeout(show3dPoll, 20000);
+        return;
+    }
+    const done = () => { try { localStorage.setItem(POLL_3D_KEY, "done"); } catch {} };
+    const ic = n => typeof gnIcon === "function" ? gnIcon(n) : "";
+    const box = document.createElement("div");
+    box.id = "poll3d";
+    box.className = "poll3d";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-labelledby", "poll3dTitle");
+    box.innerHTML = `<button type="button" class="poll3d-x" aria-label="Close">×</button>
+        <b id="poll3dTitle">GN 2.0 got a new 3D look</b>
+        <p>Your site was switched to it automatically. Do you like it?</p>
+        <div class="poll3d-votes">
+            <button type="button" class="poll3d-vote" data-vote="up" aria-label="I like it">${ic("thumbUp")}<span>Like it</span></button>
+            <button type="button" class="poll3d-vote" data-vote="down" aria-label="I don't like it">${ic("thumbDown")}<span>Not really</span></button>
+        </div>
+        <p class="poll3d-note">Don't like it? You can change it back to the old look any time in Settings → Look → <b>Flat</b>.</p>`;
+    document.body.appendChild(box);
+    const close = () => { box.classList.add("poll3d-leaving"); setTimeout(() => box.remove(), 200); };
+    box.querySelector(".poll3d-x").onclick = () => { done(); close(); };
+    box.querySelectorAll(".poll3d-vote").forEach(btn => btn.onclick = () => {
+        const vote = btn.dataset.vote;
+        done();
+        send3dVote(vote);
+        if (vote === "up") {
+            box.innerHTML = `<b>Thanks!</b><p>Glad you like it. If you ever want the old look, it's in Settings → Look → <b>Flat</b>.</p>`;
+            setTimeout(close, 4500);
+            return;
+        }
+        box.innerHTML = `<button type="button" class="poll3d-x" aria-label="Close">×</button>
+            <b>Thanks for telling us</b>
+            <p>Want the old look back? You can switch now, or any time later in Settings → Look.</p>
+            <div class="poll3d-votes">
+                <button type="button" class="poll3d-btn primary" data-act="flat">Switch back to Flat</button>
+                <button type="button" class="poll3d-btn" data-act="pick">See all styles</button>
+                <button type="button" class="poll3d-btn" data-act="keep">Keep 3D</button>
+            </div>`;
+        box.querySelector(".poll3d-x").onclick = close;
+        box.querySelector('[data-act="flat"]').onclick = () => {
+            send3dVote("back");
+            setSiteSkin("default");
+            close();
+            if (typeof notify === "function") notify("Switched back to Flat. You can try 3D again in Settings → Look.", { type: "success" });
+        };
+        box.querySelector('[data-act="pick"]').onclick = () => { close(); open3dLookSettings(); };
+        box.querySelector('[data-act="keep"]').onclick = close;
+    });
+}
+setTimeout(show3dPoll, 6000);
+
 // ── Fresh style: every color and the mark by the logo can be changed ─────────
 // Saved on this device as { light: {...}, dark: {...}, mark }. Light and dark
 // mode keep their own colors; the picker edits whichever mode is on now.

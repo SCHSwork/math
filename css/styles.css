@@ -3669,3 +3669,52 @@ body:has(#zoneViewer[style*="flex"]) > :is(header, main, footer, #owner-announce
 .status-graph .sg-tip { position: absolute; top: -26px; white-space: nowrap; padding: 3px 8px; border-radius: 6px; background: var(--text); color: var(--bg, #111); font-size: 11.5px; font-weight: 600; pointer-events: none; }
 .status-graph [hidden] { display: none; }
 .status-graph .sg-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* ── "How do you like 3D?" card (js/skins.js) ───────────────────────────── */
+.poll3d {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    z-index: 2000001;
+    width: min(380px, calc(100vw - 32px));
+    padding: 1rem 1.1rem;
+    border-radius: 16px;
+    border: 1px solid var(--border, #334155);
+    border-top: 3px solid var(--primary, #fc2651);
+    background: var(--surface, #1e293b);
+    color: var(--text, #f1f5f9);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    font-size: 14px;
+    animation: toastIn 0.2s ease-out;
+    transition: opacity 0.2s, transform 0.2s;
+}
+.poll3d.poll3d-leaving { opacity: 0; transform: translate(-50%, 10px); }
+.poll3d > b { display: block; font-size: 1.05rem; margin: 0 1.5rem 0.3rem 0; }
+.poll3d p { margin: 0 0 0.75rem; color: var(--text-muted, #94a3b8); line-height: 1.45; }
+.poll3d p b { color: var(--text, #f1f5f9); }
+.poll3d .poll3d-note { margin: 0.75rem 0 0; font-size: 12.5px; }
+.poll3d-x { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: var(--text-muted, #94a3b8); font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 6px; }
+.poll3d-x:hover { color: var(--text, #fff); }
+.poll3d-votes { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.poll3d-vote, .poll3d-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--border, #334155);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text, #f1f5f9);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.poll3d-vote svg { width: 20px; height: 20px; }
+.poll3d-vote:hover, .poll3d-btn:hover { background: var(--primary-light, rgba(252, 38, 81, 0.15)); border-color: var(--primary, #fc2651); }
+.poll3d-btn.primary { flex-basis: 100%; background: var(--primary, #fc2651); border-color: transparent; color: #fff; }
+.poll3d-btn.primary:hover { filter: brightness(1.08); background: var(--primary, #fc2651); }
+.poll3d button:focus-visible { outline: 2px solid var(--text, #fff); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .poll3d { animation: none; transition: none; } }

@@ -85,6 +85,18 @@ async function ownerOffsiteStatus() {
     el.textContent = o.configured ? "Keys saved. The first copy goes up within 10 minutes." : "Not set up yet: save backups and the only copies of games deleted from GitHub exist on your PC alone.";
 }
 
+// ── 3D look poll results (js/skins.js asks; the GN 2.0 Server counts) ───────
+async function owner3dPoll() {
+    const el = document.getElementById("owner-3d-poll");
+    if (!el) return;
+    let r = null;
+    try { const res = await fetch(HOME_SERVER + "/api/style-vote", { cache: "no-store" }); if (res.ok) r = await res.json(); } catch {}
+    if (!document.getElementById("owner-3d-poll")) return;
+    if (!r) { el.textContent = "The GN 2.0 Server can't be reached right now."; return; }
+    const total = r.up + r.down, pct = total ? Math.round(r.up / total * 100) : 0;
+    el.textContent = total ? `Like it: ${r.up} · Not really: ${r.down} (${pct}% like it). ${r.switchedBack} switched back to Flat from the poll.` : "No answers yet.";
+}
+
 // ── Server Activity: what the GN 2.0 Server did by itself (owner only) ─────
 const OWNER_ACT_GROUPS = [
     { id: "all",     label: "Everything", kinds: [] },
@@ -501,6 +513,12 @@ function renderOwnerPanel() {
     </div>
 
     <div class="settings-section">
+        <h4>3D Look Poll</h4>
+        <p style="margin:0 0 0.5rem;font-size:13px;color:var(--text-muted);">What the people moved to 3D automatically said when the site asked them (one answer per browser).</p>
+        <p id="owner-3d-poll" style="margin:0;font-size:13px;">Checking…</p>
+    </div>
+
+    <div class="settings-section">
         <h4>Zone Cache</h4>
         <button class="settings-button" type="button" onclick="forceRefreshZones()">Force Refresh Zones</button>
     </div>
@@ -514,6 +532,7 @@ function renderOwnerPanel() {
     `;
 
     ownerOffsiteStatus();
+    owner3dPoll();
     ownerActivity();
     ownerMinecraft();
     ownerMaintStatus();

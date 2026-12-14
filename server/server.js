@@ -21,6 +21,8 @@
 //   GET  /api/net                        bot check: is this visitor on a cloud network (and is that network trusted)
 //   POST /api/trap                       bot check: something opened the hidden trap link
 //   GET  /api/bots                       bot check counts per day, last 30 days
+//   POST /api/style-vote                 "how do you like 3D?" answer  {vote: up|down|back, v}
+//   GET  /api/style-vote                 those answers added up
 //   POST /api/play                       count a play  {id, v}
 //   GET  /api/plays?period=day|week|month|year
 //   GET|HEAD|PUT|DELETE /api/saves/:uid/:kind/:name   cloud save parts (Firebase sign-in required)
@@ -776,6 +778,31 @@ async function saveReach() {
     for (const k of Object.keys(reach)) if (!keep.includes(k)) delete reach[k];
     await writeJson(REACH_FILE, reach).catch(() => {});
 }
+
+// ── "How do you like 3D?" (js/skins.js) ─────────────────────────────────────
+// Asked once of everyone moved to the 3D look automatically. One answer per
+// browser (its random id, not an account); a later answer replaces the earlier
+// one, except "back" (switched back to Flat) is kept next to it.
+const STYLE_VOTE_FILE = path.join(STATE_DIR, "style-votes.json");
+let styleVotes = readJson(STYLE_VOTE_FILE, { votes: {}, back: {} });
+styleVotes.votes ||= {}; styleVotes.back ||= {};
+let styleVoteSaveTimer = null;
+app.post("/api/style-vote", express.text({ type: "*/*", limit: "1kb" }), (req, res) => {
+    res.set("Cache-Control", "no-store");
+    let b; try { b = JSON.parse(req.body || "{}"); } catch { return res.sendStatus(400); }
+    const vote = String(b.vote || ""), v = String(b.v || "").slice(0, 40);
+    if (!["up", "down", "back"].includes(vote) || !/^[a-z0-9]{6,40}$/.test(v)) return res.sendStatus(400);
+    if (!ipAllowed(req, 400)) return res.sendStatus(429);
+    if (vote === "back") styleVotes.back[v] = Date.now();
+    else styleVotes.votes[v] = { vote, t: Date.now() };
+    if (!styleVoteSaveTimer) styleVoteSaveTimer = setTimeout(() => { styleVoteSaveTimer = null; writeJson(STYLE_VOTE_FILE, styleVotes).catch(() => {}); }, 5000);
+    res.sendStatus(204);
+});
+app.get("/api/style-vote", (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const all = Object.values(styleVotes.votes);
+    res.json({ up: all.filter(x => x.vote === "up").length, down: all.filter(x => x.vote === "down").length, switchedBack: Object.keys(styleVotes.back).length });
+});
 
 // ── Error reports go through the server (js/errors.js) ──────────────────────
 // Browsers send their error reports here instead of writing to Firestore
