@@ -3698,7 +3698,7 @@ function showOwnerPanel() {
 const OWNER_TABS = [
     { id: "site",   label: "Site",   icon: "eye",     sections: ["Website Status", "Announcement Banner", "Message of the Day", "Status Indicator", "New Visitor Defaults", "Custom Footer Links"] },
     { id: "games",  label: "Games",  icon: "game",    sections: ["Game Submissions", "Broken Reports", "Trusted Reporters", "Disable Games", "Zone Cache"] },
-    { id: "server", label: "Server", icon: "bolt",    sections: ["GN 2.0 Server Maintenance", "Off-PC Save Backup", "Minecraft Server"] },
+    { id: "server", label: "Server", icon: "bolt",    sections: ["Server Activity", "GN 2.0 Server Maintenance", "Off-PC Save Backup", "Minecraft Server"] },
     { id: "setup",  label: "Setup",  icon: "shield",  sections: ["GitHub Sync", "Danger Zone"] }
 ];
 

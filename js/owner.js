@@ -85,6 +85,70 @@ async function ownerOffsiteStatus() {
     el.textContent = o.configured ? "Keys saved. The first copy goes up within 10 minutes." : "Not set up yet: save backups and the only copies of games deleted from GitHub exist on your PC alone.";
 }
 
+// ── Server Activity: what the GN 2.0 Server did by itself (owner only) ─────
+const OWNER_ACT_GROUPS = [
+    { id: "all",     label: "Everything", kinds: [] },
+    { id: "problems", label: "Problems",  kinds: ["warn"] },
+    { id: "updates", label: "Updates",    kinds: ["update", "start"] },
+    { id: "saves",   label: "Saves & backups", kinds: ["sync", "backup"] },
+    { id: "games",   label: "Games & library", kinds: ["mirror"] },
+    { id: "mc",      label: "Minecraft & AMP", kinds: ["mc"] },
+    { id: "system",  label: "VM & services", kinds: ["system"] },
+    { id: "summary", label: "Hourly summaries", kinds: ["summary"] }
+];
+const OWNER_ACT_LOOK = {
+    warn:    ["#ef4444", "Problem"],  start: ["#22c55e", "Started"], update: ["#6366f1", "Update"],
+    sync:    ["#0ea5e9", "Sync"],     backup: ["#14b8a6", "Backup"], mirror: ["#a855f7", "Library"],
+    mc:      ["#84cc16", "Minecraft"], system: ["#94a3b8", "System"], summary: ["#64748b", "Hour"]
+};
+const ownerAct = { group: "all", items: [], more: false, timer: null };
+async function ownerActivity(older) {
+    const el = document.getElementById("owner-act");
+    if (!el) { clearInterval(ownerAct.timer); ownerAct.timer = null; return; }
+    if (typeof cloudUser === "undefined" || !cloudUser) { el.textContent = "Sign in to see this."; return; }
+    const fil = document.getElementById("owner-act-filters");
+    if (fil && !fil.childElementCount) {
+        fil.innerHTML = OWNER_ACT_GROUPS.map(g => `<button type="button" class="settings-button" data-g="${g.id}" style="min-width:0;padding:0.25rem 0.7rem;font-size:12px;">${g.label}</button>`).join("");
+        fil.querySelectorAll("button").forEach(b => b.onclick = () => { ownerAct.group = b.dataset.g; ownerActivity(); });
+    }
+    if (fil) fil.querySelectorAll("button").forEach(b => { const on = b.dataset.g === ownerAct.group; b.style.background = on ? "" : "var(--surface-hover)"; b.setAttribute("aria-pressed", on); });
+    const group = OWNER_ACT_GROUPS.find(g => g.id === ownerAct.group) || OWNER_ACT_GROUPS[0];
+    const before = older && ownerAct.items.length ? ownerAct.items[ownerAct.items.length - 1].t : "";
+    let d = null, err = "";
+    try {
+        const q = `?limit=200${group.kinds.length ? "&kinds=" + group.kinds.join(",") : ""}${before ? "&before=" + before : ""}`;
+        const r = await fetch(HOME_SERVER + "/api/owner/activity" + q, { headers: { Authorization: "Bearer " + await cloudUser.getIdToken() }, cache: "no-store" });
+        if (r.ok) d = await r.json(); else err = r.status === 404 ? "The server hasn't updated to the version with this yet. Try again in a few minutes." : "The server said " + r.status;
+    } catch { err = "The GN 2.0 Server can't be reached right now."; }
+    if (!document.getElementById("owner-act")) return;
+    if (!d) { if (!older) el.textContent = err; else notify(err, { type: "error" }); return; }
+    ownerAct.items = older ? ownerAct.items.concat(d.items) : d.items;
+    ownerAct.more = d.more;
+    const more = document.getElementById("owner-act-more");
+    if (more) more.hidden = !d.more;
+    const c = d.last24h || {}, probs = c.warn || 0;
+    const sum = document.getElementById("owner-act-sum");
+    if (sum) sum.innerHTML = `Last 24 hours: ${probs ? `<b style="color:#ef4444">${probs} problem${probs === 1 ? "" : "s"}</b>` : "no problems"} · ${c.update || 0} update${c.update === 1 ? "" : "s"} · ${c.sync || 0} Firebase syncs · VM up since ${new Date(d.bootedAt).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`;
+    if (!ownerAct.items.length) { el.innerHTML = `<p style="font-size:13px;color:var(--text-muted);">Nothing here yet. The server starts keeping this log once it has updated.</p>`; return; }
+    const day = t => new Date(t).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+    const time = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    let html = "", lastDay = "";
+    for (const a of ownerAct.items) {
+        const dd = day(a.t);
+        if (dd !== lastDay) { html += `<div style="position:sticky;top:0;background:var(--bg-secondary,var(--surface));padding:0.45rem 0 0.25rem;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;">${dd}</div>`; lastDay = dd; }
+        const [color, tag] = OWNER_ACT_LOOK[a.kind] || ["#94a3b8", a.kind];
+        html += `<div style="display:grid;grid-template-columns:4.5rem 5.5rem 1fr;gap:0.5rem;align-items:baseline;padding:0.35rem 0;border-top:1px solid var(--border);font-size:13px;${a.kind === "summary" ? "color:var(--text-muted);" : ""}">
+            <span style="font-variant-numeric:tabular-nums;color:var(--text-muted);font-size:12px;">${time(a.t)}</span>
+            <span style="font-size:11px;font-weight:600;color:${color};white-space:nowrap;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${color};margin-right:0.3rem;"></span>${tag}</span>
+            <span style="overflow-wrap:anywhere;">${escapeHtml(a.text)}</span></div>`;
+    }
+    const keep = older ? el.scrollTop : 0;
+    el.innerHTML = html;
+    el.scrollTop = keep;
+    // Keeps itself up to date while the Owner Panel is open
+    if (!ownerAct.timer) ownerAct.timer = setInterval(() => { if (!document.getElementById("owner-act") || document.getElementById("popupOverlay").style.display === "none") { clearInterval(ownerAct.timer); ownerAct.timer = null; return; } if (!ownerAct.items.length || ownerAct.items.length <= 200) ownerActivity(); }, 60000);
+}
+
 // ── Minecraft hosting on the GN 2.0 server (owner only) ─────────────────────
 async function ownerMinecraft() {
     const el = document.getElementById("owner-mc");
@@ -396,6 +460,18 @@ function renderOwnerPanel() {
     </div>
 
     <div class="settings-section">
+        <h4>Server Activity</h4>
+        <p style="margin:0 0 0.5rem;font-size:13px;color:var(--text-muted);">Everything the GN 2.0 Server did by itself in the last 30 days: updates, backups, Firebase syncs, the library copy, Minecraft and AMP, the VM starting up, network or disk trouble, and a summary of each hour. Only you can see this.</p>
+        <div id="owner-act-filters" style="display:flex;gap:0.35rem;flex-wrap:wrap;margin-bottom:0.5rem;"></div>
+        <p id="owner-act-sum" style="margin:0 0 0.5rem;font-size:12px;color:var(--text-muted);min-height:1.2em;"></p>
+        <div id="owner-act" style="max-height:28rem;overflow:auto;border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 0.6rem;">Loading…</div>
+        <div style="display:flex;gap:0.5rem;margin-top:0.5rem;">
+            <button id="owner-act-more" class="settings-button" type="button" style="min-width:0;flex:1;background:var(--surface-hover);" onclick="ownerActivity(true)" hidden>Show older</button>
+            <button class="settings-button" type="button" style="min-width:0;flex:1;" onclick="ownerActivity()">Refresh</button>
+        </div>
+    </div>
+
+    <div class="settings-section">
         <h4>GN 2.0 Server Maintenance</h4>
         <p style="margin:0 0 0.5rem;font-size:13px;color:var(--text-muted);">Planning to restart or work on the server? While maintenance is on, the status pages show it in amber as "Down for maintenance, back in about X min" instead of down, and it doesn't count as an outage.</p>
         <p id="owner-maint-status" style="margin:0 0 0.75rem;font-size:13px;">Checking…</p>
@@ -438,6 +514,7 @@ function renderOwnerPanel() {
     `;
 
     ownerOffsiteStatus();
+    ownerActivity();
     ownerMinecraft();
     ownerMaintStatus();
     const ownerGameList = document.getElementById("owner-game-list");

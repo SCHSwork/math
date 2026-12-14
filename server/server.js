@@ -87,7 +87,36 @@ function event(kind, text) {
     events.push({ t: Date.now(), kind, text });
     while (events.length > 50) events.shift();
     writeJson(path.join(STATE_DIR, "events.json"), events).catch(() => {});
+    activity(kind, text);
 }
+
+// ── Server activity (Owner Panel → Server → Server Activity) ────────────────
+// Everything the server does on its own, kept 30 days: every event above, plus
+// updates installed, VM startups, network and disk trouble from the system log,
+// services (cloudflared, playit, AMP) and AMP instances starting and stopping,
+// pm2 programs restarting, and an hourly summary of what players did.
+// One JSON line each in state/activity.jsonl. Owner only (/api/owner/activity).
+const ACTIVITY_FILE = path.join(STATE_DIR, "activity.jsonl");
+const ACTIVITY_KEEP_MS = 30 * 86400000, ACTIVITY_MAX = 20000;
+const activityLog = (() => {
+    try {
+        const cut = Date.now() - ACTIVITY_KEEP_MS;
+        return fs.readFileSync(ACTIVITY_FILE, "utf8").split("\n").map(l => { try { return JSON.parse(l); } catch { return null; } })
+            .filter(a => a && a.t >= cut).slice(-ACTIVITY_MAX);
+    } catch { return []; }
+})();
+function activity(kind, text, t = Date.now()) {
+    const a = { t, kind, text: String(text).slice(0, 600) };
+    activityLog.push(a);
+    if (t < (activityLog[activityLog.length - 2] || a).t) activityLog.sort((x, y) => x.t - y.t);
+    fs.appendFile(ACTIVITY_FILE, JSON.stringify(a) + "\n", () => {});
+}
+// Once a day, drop entries older than 30 days from the file
+setInterval(() => {
+    const cut = Date.now() - ACTIVITY_KEEP_MS;
+    let n = 0; while (activityLog.length && (activityLog[0].t < cut || activityLog.length > ACTIVITY_MAX)) { activityLog.shift(); n++; }
+    if (n) writeAtomic(ACTIVITY_FILE, activityLog.map(a => JSON.stringify(a)).join("\n") + "\n").catch(() => {});
+}, 24 * 3600000);
 const blankMinute = () => ({ t: Math.floor(Date.now() / 60000) * 60000, req: 0, saves: 0, gh: 0, plays: 0, bytes: 0, errors: 0, msTotal: 0 });
 let minute = blankMinute();
 function rollMinute() {
@@ -278,7 +307,9 @@ async function trimCache() {
     let total = all.reduce((n, x) => n + x.size, 0);
     if (total > CACHE_MAX_BYTES) {
         all.sort((a, b) => a.at - b.at);
+        const was = total;
         for (const x of all) { if (total <= CACHE_MAX_BYTES * 0.9) break; await fsp.unlink(x.f).catch(() => {}); total -= x.size; x.gone = true; }
+        activity("system", `Game file cache was full: cleared ${Math.round((was - total) / 1e6)} MB of the least-used files`);
     }
     const left = all.filter(x => !x.gone);
     cacheStats = { files: left.length, bytes: left.reduce((n, x) => n + x.size, 0) };
@@ -903,6 +934,229 @@ app.get("/api/owner/minecraft", async (req, res) => {
     await applyGeyserNxs().catch(() => {});
     res.json({ status: st, ampUp, playit, geyser: geyserNxs, setup: mcSetupSummary(), log: logText.split("\n").filter(Boolean).slice(-40) });
 });
+
+// ── Server activity: the owner's view, and the watchers that fill it ───────
+app.get("/api/owner/activity", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const bad = await authed(req, OWNER_UID);
+    if (bad) return res.sendStatus(bad);
+    const before = Number(req.query.before) || Infinity;
+    const kinds = String(req.query.kinds || "").split(",").filter(Boolean);
+    const limit = Math.min(500, Math.max(1, Number(req.query.limit) || 200));
+    const out = [];
+    for (let i = activityLog.length - 1; i >= 0 && out.length < limit; i--) {
+        const a = activityLog[i];
+        if (a.t >= before) continue;
+        if (kinds.length && !kinds.includes(a.kind)) continue;
+        out.push(a);
+    }
+    const dayAgo = Date.now() - 86400000, counts = {};
+    for (const a of activityLog) if (a.t >= dayAgo) counts[a.kind] = (counts[a.kind] || 0) + 1;
+    res.json({ items: out, more: out.length === limit, oldest: activityLog.length ? activityLog[0].t : null, last24h: counts, bootedAt: Date.now() - os.uptime() * 1000, version: VERSION });
+});
+
+// Read a file from where we stopped last time (state/activity-pos.json keeps the places)
+const ACT_POS_FILE = path.join(STATE_DIR, "activity-pos.json");
+const actPos = readJson(ACT_POS_FILE, {});
+async function newLines(file, key) {
+    const st = await exists(file);
+    if (!st) return [];
+    let from = actPos[key];
+    if (from == null) { actPos[key] = st.size; await writeJson(ACT_POS_FILE, actPos).catch(() => {}); return []; }   // first look: start from now
+    if (st.size < from) from = 0;   // the file was started over
+    if (st.size === from) return [];
+    const fh = await fsp.open(file, "r");
+    try {
+        const len = Math.min(st.size - from, 1 << 20);
+        const buf = Buffer.alloc(len);
+        await fh.read(buf, 0, len, st.size - len);
+        actPos[key] = st.size;
+        await writeJson(ACT_POS_FILE, actPos).catch(() => {});
+        return buf.toString("utf8").split("\n").filter(l => l.trim());
+    } finally { await fh.close(); }
+}
+
+// The updater's log (update.sh): new versions installed, roll-backs, setup scripts run
+async function watchUpdateLog() {
+    for (const line of await newLines(path.join(STATE_DIR, "update.log"), "update.log")) {
+        const m = /^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (.*)$/.exec(line);
+        const text = (m ? m[2] : line).trim();
+        if (!text) continue;
+        const t = m ? new Date(m[1].replace(" ", "T")).getTime() || Date.now() : Date.now();
+        const bad = /didn't start|rolling back|syntax error|not valid|couldn't|failed|error/i.test(text);
+        const quiet = /not updated \(couldn't download it, or it isn't signed yet\)|likely still being signed/i.test(text);
+        if (quiet) continue;   // normal for a minute or two after each change
+        activity(bad ? "warn" : "update", "Updater: " + text, Math.min(t, Date.now()));
+    }
+}
+
+// The system log: network card trouble, disk errors, out of memory, crashes.
+// Messages are put in plain words where we know what they mean.
+const SYS_PATTERNS = [
+    [/NETDEV WATCHDOG|transmit queue \d+ timed out/i, "warn", "The VM's network card froze (transmit timed out), so the server was cut off the internet until it reset"],
+    [/e1000.*Reset adapter|virtio_net.*reset/i, "system", "The VM's network card was reset"],
+    [/Out of memory|oom-kill|Killed process/i, "warn", "Ran out of memory and Linux stopped a program"],
+    [/I\/O error|Buffer I\/O error|EXT4-fs error|blk_update_request/i, "warn", "Disk error"],
+    [/soft lockup|hard LOCKUP|hung_task|blocked for more than/i, "warn", "The VM froze for a while (CPU stuck)"],
+    [/link is down|Link is Down/i, "warn", "The VM's network link went down"],
+    [/link is up|Link is Up/i, "system", "The VM's network link is up"],
+    [/segfault/i, "warn", "A program crashed (segfault)"],
+    [/clocksource.*unstable|time went backwards|Clock: inserting leap second/i, "system", "The VM's clock jumped (the PC was likely busy or asleep)"]
+];
+let sysCursor = actPos.journalCursor || null;
+const sysSeen = new Map();
+async function watchSystemLog() {
+    const args = ["-n", "journalctl", "-k", "-p", "warning", "--no-pager", "-o", "json", "--output-fields=MESSAGE,__REALTIME_TIMESTAMP"];
+    if (sysCursor) args.push("--after-cursor", sysCursor); else args.push("--since", "-6min");
+    const out = await runAny("sudo", args);
+    for (const line of out.split("\n")) {
+        let j; try { j = JSON.parse(line); } catch { continue; }
+        sysCursor = j.__CURSOR || sysCursor;
+        const msg = Array.isArray(j.MESSAGE) ? Buffer.from(j.MESSAGE).toString() : String(j.MESSAGE || "");
+        const t = Math.round(Number(j.__REALTIME_TIMESTAMP) / 1000) || Date.now();
+        const hit = SYS_PATTERNS.find(([re]) => re.test(msg));
+        if (!hit) continue;
+        const [, kind, plain] = hit;
+        // the same thing many times in a row is one line
+        if (t - (sysSeen.get(plain) || 0) < 10 * 60000) continue;
+        sysSeen.set(plain, t);
+        activity(kind, `${plain}. System log: ${msg.replace(/\s+/g, " ").slice(0, 200)}`, t);
+    }
+    if (sysCursor && sysCursor !== actPos.journalCursor) { actPos.journalCursor = sysCursor; await writeJson(ACT_POS_FILE, actPos).catch(() => {}); }
+}
+
+// The VM starting up: told once per boot, with what happened just before it went off
+async function noteBoot() {
+    const bootedAt = Math.round((Date.now() - os.uptime() * 1000) / 1000) * 1000;
+    const known = readJson(path.join(STATE_DIR, "activity-boot.json"), {});
+    if (known.bootedAt && Math.abs(known.bootedAt - bootedAt) < 120000) return;
+    const prevFile = await exists(path.join(STATE_DIR, "previous-boot.log"));
+    if ((!prevFile || prevFile.mtimeMs < bootedAt) && os.uptime() < 900) { setTimeout(() => noteBoot().catch(() => {}), 120000); return; }   // update.sh saves it within 5 minutes of startup
+    await writeJson(path.join(STATE_DIR, "activity-boot.json"), { bootedAt }).catch(() => {});
+    const prev = prevFile && prevFile.mtimeMs >= bootedAt ? (await fsp.readFile(path.join(STATE_DIR, "previous-boot.log"), "utf8").catch(() => "")).trim().split("\n").filter(Boolean) : [];
+    const last = prev.length ? prev[prev.length - 1] : "";
+    const clean = /reboot|power-?off|shutdown|Shutting down|Stopped target|Reached target.*(Power-Off|Reboot|Shutdown)/i.test(prev.slice(-15).join("\n"));
+    activity(clean ? "system" : "warn", "The VM started up" + (prev.length ? (clean ? " (it was shut down or restarted normally)" : ` (it went off without shutting down; last thing logged before: ${last.replace(/\s+/g, " ").slice(0, 200)})`) : ""), bootedAt);
+}
+
+// Services: cloudflared (the tunnel), playit (Minecraft's address), AMP
+const SERVICES_WATCHED = { cloudflared: "Cloudflare tunnel (cloudflared)", playit: "playit (GN Craft's address)", ampinstmgr: "AMP", chrony: "Clock sync (chrony)" };
+const svcState = {};
+async function watchServices() {
+    for (const [unit, name] of Object.entries(SERVICES_WATCHED)) {
+        const s = (await runAny("systemctl", ["is-active", unit])).trim() || "unknown";
+        if (s === "unknown" || s === "inactive" && svcState[unit] === undefined) { svcState[unit] = s; continue; }
+        if (svcState[unit] !== undefined && svcState[unit] !== s && !(s === "activating" || s === "deactivating")) {
+            activity(s === "active" ? "start" : "warn", `${name} is ${s === "active" ? "running again" : s === "failed" ? "failed (stopped with an error)" : "stopped"}`);
+        }
+        if (!(s === "activating" || s === "deactivating")) svcState[unit] = s;
+    }
+}
+
+// pm2 programs (this server, the updater, the multiplayer games): restarts and crashes
+const pm2State = {};
+async function watchPm2() {
+    const bin = [path.join(os.homedir(), ".npm-global/bin/pm2"), "/usr/local/bin/pm2", "/usr/bin/pm2"].find(f => fs.existsSync(f)) || "pm2";
+    let list; try { list = JSON.parse(await runAny(bin, ["jlist"])); } catch { return; }
+    if (!Array.isArray(list)) return;
+    for (const p of list) {
+        const name = p.name, st = p.pm2_env || {}, status = st.status, restarts = st.restart_time || 0, unstable = st.unstable_restarts || 0;
+        if (!name || name === "gn-data" || name === "gn-update") { pm2State[name] = { status, restarts }; continue; }   // gn-data shows as "Server started", gn-update runs and stops every 5 min
+        const before = pm2State[name];
+        pm2State[name] = { status, restarts };
+        if (!before) continue;
+        if (restarts > before.restarts) activity(unstable ? "warn" : "system", `${name} restarted${unstable ? " (it keeps crashing)" : ""}`);
+        else if (before.status !== status && (status === "online" || status === "stopped" || status === "errored")) activity(status === "online" ? "start" : "warn", `${name} is ${status === "errored" ? "crashed (pm2 gave up restarting it)" : status === "online" ? "running" : "stopped"}`);
+    }
+}
+
+// AMP instances (GN Craft, GN Proxy...): both whether the instance is on and whether its
+// game server inside is running. Uses the AMP login minecraft.sh saved.
+const AMP_STATES = { "-1": "unknown", 0: "stopped", 5: "getting ready to start", 7: "being set up", 10: "starting", 20: "running", 30: "restarting", 40: "stopping", 45: "waiting for players to leave before stopping", 50: "sleeping", 60: "waiting", 70: "installing", 75: "updating", 80: "waiting for user info", 100: "failed", 200: "suspended", 250: "being fixed up", 999: "unknown" };
+let ampSession = null, ampLoginFailedAt = 0, ampLoginWarned = false;
+const ampState = {};
+async function ampCall(method, body) {
+    const r = await fetch(`http://127.0.0.1:8081/API/${method}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error("AMP said " + r.status);
+    return r.json();
+}
+async function watchAmp() {
+    const login = (readJson(path.join(STATE_DIR, "minecraft.json"), {}) || {}).amp;
+    if (!login || !login.user || !login.pass) return;
+    try {
+        if (!ampSession) {
+            if (Date.now() - ampLoginFailedAt < 30 * 60000) return;
+            const r = await ampCall("Core/Login", { username: login.user, password: login.pass, token: "", rememberMe: false });
+            if (!r || !r.success || !r.sessionID) {
+                ampLoginFailedAt = Date.now();
+                if (!ampLoginWarned) { ampLoginWarned = true; activity("warn", "Couldn't sign in to AMP to watch GN Craft and GN Proxy (was the gnadmin password changed?). Trying again every 30 minutes."); }
+                return;
+            }
+            ampSession = r.sessionID; ampLoginWarned = false;
+        }
+        let r = await ampCall("ADSModule/GetInstances", { SESSIONID: ampSession });
+        if (r && r.result !== undefined) r = r.result;
+        if (r && (r.Title === "Unauthorized Access" || r.success === false)) { ampSession = null; return; }
+        if (!Array.isArray(r)) return;
+        for (const target of r) for (const inst of target.AvailableInstances || []) {
+            if (!inst || inst.Module === "ADS") continue;
+            const id = inst.InstanceID || inst.InstanceName, name = inst.FriendlyName || inst.InstanceName || "an AMP instance";
+            const before = ampState[id];
+            const now = { on: !!inst.Running, app: inst.AppState == null ? null : Number(inst.AppState) };
+            now.onSince = now.on ? (before && before.on ? before.onSince : before ? Date.now() : Date.now() - Math.min(os.uptime() * 1000, 3600000)) : null;
+            now.appSince = before && before.app === now.app ? before.appSince : !before && os.uptime() < 1800 ? now.onSince || Date.now() : Date.now();
+            now.warned = before && before.app === now.app && before.on === now.on ? before.warned : false;
+            ampState[id] = now;
+            // On for 3+ minutes (or since the VM started) and its server still isn't running: it didn't start by itself
+            if (now.on && now.app === 0 && !now.warned && now.appSince <= now.onSince + 60000 && Date.now() - now.onSince > 3 * 60000) {
+                now.warned = true;
+                activity("warn", `${name}: the AMP instance is on, but its server isn't running. It didn't start by itself (turn on its auto-start in AMP).`);
+            }
+            if (!before) continue;
+            if (before.on !== now.on) activity(now.on ? "start" : "warn", `${name}: AMP instance ${now.on ? "started" : "stopped"}`);
+            if (now.on && before.app !== now.app && now.app != null) {
+                const word = AMP_STATES[now.app] || ("state " + now.app);
+                if ([20, 0, 100, 50, 30].includes(now.app)) activity(now.app === 20 ? "start" : now.app === 0 || now.app === 50 ? "mc" : "warn", `${name}: server ${word}`);
+            }
+        }
+    } catch (e) { ampSession = null; }
+}
+
+// Every hour: what players did in that hour (from the per-minute stats)
+let lastSummaryHour = Math.floor(Date.now() / 3600000), promotedAtHour = null;
+function hourlySummary() {
+    const hour = Math.floor(Date.now() / 3600000);
+    if (hour === lastSummaryHour) return;
+    const from = lastSummaryHour * 3600000, to = hour * 3600000;
+    lastSummaryHour = hour;
+    const pts = history.filter(p => p.t >= from && p.t < to);
+    if (!pts.length) return;
+    const sum = k => pts.reduce((n, p) => n + (p[k] || 0), 0);
+    const req = sum("req"), peak = Math.max(0, ...pts.map(p => p.online || 0));
+    const promoted = promotedAtHour == null ? null : Math.max(0, liveSavesPromoted - promotedAtHour);
+    promotedAtHour = liveSavesPromoted;
+    if (!req && !peak) return;
+    const ms = req ? Math.round(pts.reduce((n, p) => n + (p.ms || 0) * (p.req || 0), 0) / req) : 0;
+    const parts = [`${actNum(req)} requests`, `up to ${peak} ${peak === 1 ? "person" : "people"} online`, `${actNum(sum("plays"))} games started`, `${actNum(sum("saves"))} cloud save uploads`, `${actNum(sum("gh"))} game files served`];
+    if (promoted) parts.push(`${promoted} Live Save${promoted === 1 ? "" : "s"} sent to Firebase`);
+    if (sum("errors")) parts.push(`${sum("errors")} server errors`);
+    parts.push(`${actSize(sum("bytes"))} sent`, `${ms} ms average`);
+    const label = new Date(from).toLocaleTimeString("en-US", { hour: "numeric", timeZone: "America/Denver" });
+    activity("summary", `Hour from ${label}: ` + parts.join(" · "), to - 1);
+}
+function actNum(n) { return Number(n || 0).toLocaleString("en-US"); }
+function actSize(b) { return b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : b >= 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.round(b / 1e3) + " KB"; }
+
+function startActivityWatchers() {
+    const safe = f => () => f().catch(e => log("activity watcher", f.name, e.message));
+    setTimeout(safe(noteBoot), 5000);
+    setTimeout(() => { safe(watchUpdateLog)(); setInterval(safe(watchUpdateLog), 60000); }, 10000);
+    setTimeout(() => { safe(watchSystemLog)(); setInterval(safe(watchSystemLog), 60000); }, 15000);
+    setTimeout(() => { safe(watchServices)(); setInterval(safe(watchServices), 60000); }, 20000);
+    setTimeout(() => { safe(watchPm2)(); setInterval(safe(watchPm2), 120000); }, 25000);
+    setTimeout(() => { safe(watchAmp)(); setInterval(safe(watchAmp), 60000); }, 30000);
+    setInterval(hourlySummary, 60000);
+}
 
 // ── Update right away: when a new commit lands on GitHub (SCHSwork/math main),
 // run the updater now instead of waiting for its 5-minute timer. git ls-remote
@@ -2434,6 +2688,7 @@ async function ptTotwRefresh() {
             c[field] = mine(kind);
         }
     }
+    if (c && c.trackId && !(ptTotw.body && ptTotw.body.current && ptTotw.body.current.trackId === c.trackId)) activity("mirror", `Poly Track: downloaded this week's Track of the Week${c.name ? ` ("${String(c.name).slice(0, 60)}")` : ""}`);
     ptTotw = { at: Date.now(), body: j, serverAt: new Date(j.serverTime).getTime(), files, trying: null };
     ptTotwArchive(j.current, files);
 }
@@ -3042,6 +3297,7 @@ app.use((req, res) => res.status(404).json({ error: "not found" }));
 const httpServer = app.listen(8080, "127.0.0.1", () => {
     log(`GN 2.0 Server listening on 8080 (Firebase sync ${db ? "on" : "off: no firebase-key.json"})`);
     event("start", `Server started (version ${VERSION})`);
+    startActivityWatchers();
     trimCache(); setInterval(trimCache, 60 * 60 * 1000);
     countSaves(); setInterval(countSaves, 10 * 60 * 1000);
     liveStartup().then(() => setTimeout(liveRound, 30000));

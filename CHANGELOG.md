@@ -2,6 +2,12 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 13, 2026 — Server Activity log
+
+### Added
+- **Owner Panel → Server → Server Activity.** A log of everything the GN 2.0 Server did by itself in the last 30 days, grouped by day, with filters (Problems, Updates, Saves & backups, Games & library, Minecraft & AMP, VM & services, Hourly summaries). Only the owner can see it.
+- The server now records much more on its own: every update the updater installs or rolls back, the VM starting up (and whether it shut down normally first), network-card freezes, disk errors and out-of-memory from the system log, cloudflared/playit/AMP stopping or starting, multiplayer game programs crashing or restarting, AMP instances and their servers starting and stopping (including an instance that's on but whose server never started), the game cache being cleared, Track of the Week downloads, and a summary of each hour (requests, people online, games started, cloud saves, game files served).
+
 ## December 13, 2026 — Three more games back, and two fixed again
 
 ### Fixed
