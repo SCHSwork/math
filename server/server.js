@@ -1185,6 +1185,109 @@ function startActivityWatchers() {
     setInterval(hourlySummary, 60000);
 }
 
+// ── Status uploads: this server runs the status page's monitor itself ──────
+// GitHub was meant to run the status monitor (SCHSwork/Homework- .github/scripts/monitor.mjs)
+// every 10 minutes but skipped most runs. So this server runs a signed copy of it
+// (status-monitor.mjs) every 10 minutes and uploads the results to the status-data
+// branch with the owner's GitHub token (Owner Panel → Server → Status Uploads,
+// Firestore serverSecrets/github: a fine-grained token with Contents read/write on
+// SCHSwork/Homework- only). GitHub's own run stands down while these keep coming,
+// and takes over if this server stops.
+const STATUS_REPO = "SCHSwork/Homework-", STATUS_BRANCH = "status-data";
+const STATUS_DIR = path.join(STATE_DIR, "status-run");
+let statusUp = { configured: false, lastOk: null, lastErr: null, lastErrAt: null, lastRun: null, running: false, commits: 0, warnedAt: 0 };
+let ghToken = null, ghTokenAt = 0;
+async function loadGhToken() {
+    if (!db) return null;
+    if (Date.now() - ghTokenAt < 30 * 60000 && ghToken) return ghToken;
+    try {
+        const d = await db.collection("serverSecrets").doc("github").get();
+        const t = d.exists ? String(d.data().token || "") : "";
+        ghToken = /^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t) ? t : null;
+        ghTokenAt = Date.now();
+    } catch (e) { log("github token", e.message); }
+    statusUp.configured = !!ghToken;
+    return ghToken;
+}
+async function gh(method, p, body) {
+    const r = await fetch("https://api.github.com/repos/" + STATUS_REPO + p, {
+        method, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(30000),
+        headers: { Authorization: "Bearer " + ghToken, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "GN-2.0-Server", ...(body ? { "Content-Type": "application/json" } : {}) }
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(r.status === 401 ? "GitHub didn't accept the token (wrong or expired)" : r.status === 403 || r.status === 404 ? `the token can't ${method === "GET" ? "read" : "write to"} ${STATUS_REPO} (it needs Contents: read and write on that repo)` : `GitHub said ${r.status}: ${j.message || ""}`); e.status = r.status; throw e; }
+    return j;
+}
+async function statusUpload() {
+    if (statusUp.running) return;
+    if (!await loadGhToken()) return;
+    statusUp.running = true; statusUp.lastRun = Date.now();
+    try {
+        // 1. The status-data branch as it is now
+        const ref = await gh("GET", `/git/ref/heads/${STATUS_BRANCH}`);
+        const head = ref.object.sha;
+        const commit = await gh("GET", `/git/commits/${head}`);
+        const tree = await gh("GET", `/git/trees/${commit.tree.sha}`);
+        await fsp.rm(STATUS_DIR, { recursive: true, force: true });
+        await fsp.mkdir(STATUS_DIR, { recursive: true });
+        const before = {};
+        for (const f of tree.tree) {
+            if (f.type !== "blob" || !/^[\w.-]+\.json$/.test(f.path)) continue;
+            const b = await gh("GET", `/git/blobs/${f.sha}`);
+            const buf = Buffer.from(b.content || "", b.encoding === "base64" ? "base64" : "utf8");
+            await fsp.writeFile(path.join(STATUS_DIR, f.path), buf);
+            before[f.path] = buf;
+        }
+        // 2. The checks (the same script GitHub runs)
+        const out = await new Promise(resolve => execFile(process.execPath, [path.join(ROOT, "status-monitor.mjs"), STATUS_DIR], { timeout: 5 * 60000, maxBuffer: 1 << 20, env: { ...process.env, MONITOR_BY: "server" } }, (err, o, e) => resolve(err ? { err: (String(e || "").trim().split("\n").pop() || err.message).slice(0, 200) } : { out: o })));
+        if (out.err) throw new Error("the checks failed: " + out.err);
+        // 3. Upload whatever changed, as one commit
+        const changes = [];
+        for (const f of await fsp.readdir(STATUS_DIR)) {
+            if (!/^[\w.-]+\.json$/.test(f)) continue;
+            const buf = await fsp.readFile(path.join(STATUS_DIR, f));
+            if (before[f] && before[f].equals(buf)) continue;
+            const blob = await gh("POST", "/git/blobs", { content: buf.toString("base64"), encoding: "base64" });
+            changes.push({ path: f, mode: "100644", type: "blob", sha: blob.sha });
+        }
+        if (changes.length) {
+            const t = await gh("POST", "/git/trees", { base_tree: commit.tree.sha, tree: changes });
+            const c = await gh("POST", "/git/commits", { message: `Status check ${new Date().toISOString().slice(0, 16)}Z (GN 2.0 Server)`, tree: t.sha, parents: [head], author: { name: "SCHSwork", email: "stggnmath@gmail.com" } });
+            // Not forced: if GitHub's backup run saved something in the meantime, skip this one
+            await gh("PATCH", `/git/refs/heads/${STATUS_BRANCH}`, { sha: c.sha, force: false });
+            statusUp.commits++;
+        }
+        if (statusUp.lastErr) activity("sync", "Status uploads to GitHub are working again");
+        statusUp.lastOk = Date.now(); statusUp.lastErr = null; statusUp.lastErrAt = null;
+    } catch (e) {
+        statusUp.lastErr = e.message; statusUp.lastErrAt = Date.now();
+        if (e.status === 401) ghTokenAt = 0;   // read it again next time, in case a new one was saved
+        if (Date.now() - statusUp.warnedAt > 6 * 3600000 && !(e.status === 422)) { statusUp.warnedAt = Date.now(); activity("warn", "Couldn't upload the status check to GitHub: " + e.message); }
+        log("status upload", e.message);
+    } finally { statusUp.running = false; }
+}
+app.get("/api/owner/status-upload", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const bad = await authed(req, OWNER_UID);
+    if (bad) return res.sendStatus(bad);
+    if (req.query.recheck) ghTokenAt = 0;
+    await loadGhToken();
+    res.json({ configured: statusUp.configured, lastOk: statusUp.lastOk, lastErr: statusUp.lastErr, lastErrAt: statusUp.lastErrAt, lastRun: statusUp.lastRun, running: statusUp.running });
+});
+app.post("/api/owner/status-upload/run", async (req, res) => {
+    const bad = await authed(req, OWNER_UID);
+    if (bad) return res.sendStatus(bad);
+    ghTokenAt = 0;
+    statusUpload().catch(() => {});
+    res.json({ started: true });
+});
+// Every 10 minutes, at 3 past (GitHub's backup is set for 7 past)
+function startStatusUploads() {
+    const next = () => { const m = 10 * 60000, off = 3 * 60000; return (m - ((Date.now() - off) % m)) % m || m; };
+    const tick = () => { statusUpload().catch(() => {}); setTimeout(tick, next()); };
+    setTimeout(tick, Math.max(90000, next()));
+}
+
 // ── Update right away: when a new commit lands on GitHub (SCHSwork/math main),
 // run the updater now instead of waiting for its 5-minute timer. git ls-remote
 // is one tiny request and isn't rate limited or cached. If the updater is
@@ -3325,6 +3428,7 @@ const httpServer = app.listen(8080, "127.0.0.1", () => {
     log(`GN 2.0 Server listening on 8080 (Firebase sync ${db ? "on" : "off: no firebase-key.json"})`);
     event("start", `Server started (version ${VERSION})`);
     startActivityWatchers();
+    startStatusUploads();
     trimCache(); setInterval(trimCache, 60 * 60 * 1000);
     countSaves(); setInterval(countSaves, 10 * 60 * 1000);
     liveStartup().then(() => setTimeout(liveRound, 30000));

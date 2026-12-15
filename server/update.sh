@@ -147,6 +147,12 @@ if [ -s games.new.sh ] && bash -n games.new.sh; then
 fi
 rm -f games.new.sh
 
+# The status page's monitor, run by server.js every 10 minutes (statusUpload)
+if fetch status-monitor.mjs status-monitor.new.mjs; then
+    if ! cmp -s status-monitor.new.mjs status-monitor.mjs && node --check status-monitor.new.mjs; then mv status-monitor.new.mjs status-monitor.mjs; echo "$(stamp) installed a new status-monitor.mjs"; fi
+fi
+rm -f status-monitor.new.mjs
+
 fetch deps.txt deps.new.txt
 if [ -s deps.new.txt ] && ! cmp -s deps.new.txt deps.txt; then
     echo "$(stamp) installing $(tr '\n' ' ' < deps.new.txt)"

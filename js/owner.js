@@ -97,6 +97,51 @@ async function owner3dPoll() {
     el.textContent = total ? `Like it: ${r.up} · Not really: ${r.down} (${pct}% like it). ${r.switchedBack} switched back to Flat from the poll.` : "No answers yet.";
 }
 
+// ── Status uploads: the server runs the status page's checks (owner only) ───
+async function ownerGhUpStatus(recheck) {
+    const el = document.getElementById("owner-ghup-status");
+    if (!el) return;
+    if (typeof cloudUser === "undefined" || !cloudUser) { el.textContent = "Sign in to see this."; return; }
+    let d = null;
+    try {
+        const r = await fetch(HOME_SERVER + "/api/owner/status-upload" + (recheck ? "?recheck=1" : ""), { headers: { Authorization: "Bearer " + await cloudUser.getIdToken() }, cache: "no-store" });
+        if (r.ok) d = await r.json(); else if (r.status === 404) { el.textContent = "The server hasn't updated to the version with this yet. Try again in a few minutes."; return; }
+    } catch {}
+    if (!document.getElementById("owner-ghup-status")) return;
+    if (!d) { el.style.color = ""; el.textContent = "The GN 2.0 Server can't be reached right now."; return; }
+    const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago"; };
+    if (!d.configured) { el.style.color = ""; el.textContent = "No token saved yet, so only GitHub's (unreliable) schedule is running the checks."; return; }
+    if (d.lastErr) { el.style.color = "#ef4444"; el.textContent = "Not working: " + d.lastErr + (d.lastOk ? ` (last upload ${ago(d.lastOk)})` : ""); return; }
+    el.style.color = "#22c55e";
+    el.textContent = d.running ? "Running a check now…" : d.lastOk ? `Working. Last upload ${ago(d.lastOk)}; the next one is within 10 minutes.` : "Token saved. The first upload happens within 10 minutes.";
+}
+
+async function ownerSaveGhToken() {
+    const box = document.getElementById("owner-ghup-token");
+    const token = (box?.value || "").trim();
+    if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(token)) return notify("That doesn't look like a GitHub token. It should start with github_pat_.", { type: "error" });
+    if (typeof cloudDb === "undefined" || !cloudDb || !cloudUser) return notify("Sign in to your account first.", { type: "error" });
+    try {
+        await cloudDb.collection("serverSecrets").doc("github").set({ token, at: firebase.firestore.FieldValue.serverTimestamp() });
+        box.value = "";
+        notify("Saved. Running the first check now.", { type: "success" });
+        await ownerRunStatusUpload(true);
+    } catch (e) { notify("Couldn't save the token: " + (e.message || e), { type: "error" }); }
+}
+
+async function ownerRunStatusUpload(quiet) {
+    if (typeof cloudUser === "undefined" || !cloudUser) return notify("Sign in to your account first.", { type: "error" });
+    try {
+        const r = await fetch(HOME_SERVER + "/api/owner/status-upload/run", { method: "POST", headers: { Authorization: "Bearer " + await cloudUser.getIdToken() } });
+        if (!r.ok) throw new Error(r.status === 404 ? "the server hasn't updated to this version yet" : "the server said " + r.status);
+        if (!quiet) notify("Running a check. It takes about a minute.", { type: "success" });
+        ownerGhUpStatus();
+        // The checks take 30-90 seconds: look again after them
+        setTimeout(() => ownerGhUpStatus(), 75000);
+        setTimeout(() => ownerGhUpStatus(), 150000);
+    } catch (e) { notify("Couldn't start a check: " + (e.message || e), { type: "error" }); }
+}
+
 // ── Server Activity: what the GN 2.0 Server did by itself (owner only) ─────
 const OWNER_ACT_GROUPS = [
     { id: "all",     label: "Everything", kinds: [] },
@@ -502,6 +547,26 @@ function renderOwnerPanel() {
     </div>
 
     <div class="settings-section">
+        <h4>Status Uploads</h4>
+        <p style="margin:0 0 0.5rem;font-size:13px;color:var(--text-muted);">The GN 2.0 Server runs the status page's checks itself every 10 minutes and uploads them to GitHub, because GitHub's own schedule skips most runs. GitHub's run only takes over when the server is down. It needs a GitHub token that can write to SCHSwork/Homework-. The token goes straight to the server: nobody can read it back from here.</p>
+        <p id="owner-ghup-status" style="margin:0 0 0.5rem;font-size:13px;">Checking…</p>
+        <details style="margin:0 0 0.6rem;font-size:13px;"><summary style="cursor:pointer;">How to make the token</summary>
+            <ol style="margin:0.4rem 0 0 1.1rem;padding:0;line-height:1.55;">
+                <li>Signed in to GitHub as SCHSwork, open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
+                <li>Name it "GN status uploads" and pick an expiration (the longest is fine; the server warns you here when it stops working).</li>
+                <li>Repository access: <b>Only select repositories</b> → <b>SCHSwork/Homework-</b>.</li>
+                <li>Permissions → Repository permissions → <b>Contents: Read and write</b>. Nothing else.</li>
+                <li>Generate it, copy it (it starts with <code>github_pat_</code>) and paste it below.</li>
+            </ol>
+        </details>
+        <input id="owner-ghup-token" type="password" placeholder="github_pat_…" autocomplete="new-password" style="width:100%;padding:0.5rem 0.75rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-secondary);color:var(--text);font-size:14px;margin-bottom:0.5rem;font-family:inherit;">
+        <div style="display:flex;gap:0.5rem;">
+            <button class="settings-button" type="button" style="min-width:0;flex:1;" onclick="ownerSaveGhToken()">Save token</button>
+            <button class="settings-button" type="button" style="min-width:0;flex:1;background:var(--surface-hover);" onclick="ownerRunStatusUpload()">Run a check now</button>
+        </div>
+    </div>
+
+    <div class="settings-section">
         <h4>Off-PC Save Backup</h4>
         <p style="margin:0 0 0.5rem;font-size:13px;color:var(--text-muted);">The GN 2.0 Server makes a backup of every save each night. With a Cloudflare R2 bucket set up, that backup is also copied off your PC (the newest 7 are kept), so a dead drive doesn't lose anyone's progress. The keys go straight to the server: nobody can read them back from here, not even you.</p>
         <p id="owner-offsite-status" style="margin:0 0 0.75rem;font-size:13px;">Checking…</p>
@@ -532,6 +597,7 @@ function renderOwnerPanel() {
     `;
 
     ownerOffsiteStatus();
+    ownerGhUpStatus();
     owner3dPoll();
     ownerActivity();
     ownerMinecraft();

@@ -2,6 +2,12 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 15, 2026 — The GN 2.0 Server runs the status checks
+
+### Changed
+- **The status page's checks now come from the GN 2.0 Server.** GitHub was supposed to run them every 10 minutes but only ran them about twice a day. The server now runs the same checks (a signed copy, `server/status-monitor.mjs`) every 10 minutes and uploads the results to SCHSwork/Homework-'s `status-data` branch. GitHub's run stays as the backup and only does anything when the server hasn't reported for 15 minutes.
+- **Owner Panel → Server → Status Uploads**: where the GitHub token for this goes (Contents: read and write on SCHSwork/Homework- only), with step-by-step instructions, the upload's status and a "Run a check now" button. Problems show in Server Activity.
+
 ## December 14, 2026 — Thank-you when a report gets fixed
 
 ### Added
