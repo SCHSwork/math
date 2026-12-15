@@ -84,6 +84,9 @@ const REPLACED_LIBRARY_GAMES = {
     // Parking Fury 3D: the library's copy is an old 2018 build that crashes while
     // starting (abort(184)); this is the game's newer WebAssembly build (1.2.5)
     "367": "washed:washed/367.html",
+    // A Small World Cup: the library's page loads its data.js from a Weebly preview
+    // site that now sends an empty file; another repo keeps the full export
+    "435": "washed:washed/435.html",
     // Blumgi Rocket: its source renamed the project script Construct 3 asks for
     "353": "washed:washed/353.html",
     // Rolling Sky: the library's page only ran through Cloudflare's Rocket Loader and

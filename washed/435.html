@@ -1,0 +1,27 @@
+<!-- A Small World Cup: the library's page (435-fix.html) loads the game's data.js from a Weebly preview site that now returns an empty file, so the game crashed while starting ("Cannot read properties of null (reading 'project')"). ahrdevelopers/small-world-cup keeps the full Construct 2 export (c2runtime.js + data.js), so this copy loads it from there, pinned. Left out: the itch.io hotlink check (htmlgame.js), the repo's cloner patch, and the offline service worker (its offlineClient.js and sw.js carry Google ads and analytics). -->
+<!DOCTYPE html>
+<html>
+<head>
+	<base href="https://cdn.jsdelivr.net/gh/ahrdevelopers/small-world-cup@dcef59a2ce26632ff296f28e44ea8c184fae787e/">
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+	<title>A Small World Cup</title>
+	<style>
+		* { padding: 0; margin: 0; }
+		html, body { background: #000; color: #fff; overflow: hidden; touch-action: none; }
+		canvas { touch-action: none; }
+	</style>
+</head>
+<body>
+	<div id="c2canvasdiv">
+		<canvas id="c2canvas" width="700" height="400"></canvas>
+	</div>
+	<script src="jquery-2.1.1.min.js"></script>
+	<script src="c2runtime.js"></script>
+	<script>
+		jQuery(document).ready(function () { cr_createRuntime("c2canvas"); });
+		function onVisibilityChanged() { cr_setSuspended(!!document.hidden); }
+		document.addEventListener("visibilitychange", onVisibilityChanged, false);
+	</script>
+</body>
+</html>

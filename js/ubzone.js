@@ -164,6 +164,10 @@ function fixMirrorPageBugs(html) {
     // game.add.graphics() before the game exists ("game is not defined"). Its own
     // initInputViewer() makes them again later, so they can start out empty.
     html = html.replace(/var (spaceinputview|leftinputview|rightinputview|inputviewbg) = game\.add\.graphics\(0, ?0\);/g, "var $1;");
+    // Crazy Cattle (Ubzone) and other Unity pages: the game loads, then sets up a
+    // fullscreen button the page doesn't have ("Cannot set properties of null
+    // (setting 'onclick')"). That lands in the page's catch, which alerts it as a crash.
+    html = html.replace(/(^|[;{}\s])fullscreenButton\.onclick\s*=/g, "$1if (fullscreenButton) fullscreenButton.onclick =");
     return html;
 }
 
