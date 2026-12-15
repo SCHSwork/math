@@ -1310,17 +1310,9 @@
    "t": "2026-12-09T19:20:21.803Z"
   },
   "280": {
-   "s": "broken",
+   "s": "ok",
    "at": "2026-12-15",
-   "t": "2026-12-15T15:28:40.792Z",
-   "why": "The game crashed: An error occurred running the Unity content on this page. See your browser JavaScript console for more info. The error w",
-   "errors": [
-    "HTTP 404 https://cdn.jsdelivr.net/gh/Nailington/3kh0-assets@aeb371b7e88542fd5e61eeed9e967a446d84fe1b/papery-planes/prebid4.12.0.js",
-    "Failed https://cdn.jsdelivr.net/gh/Nailington/3kh0-assets@aeb371b7e88542fd5e61eeed9e967a446d84fe1b/papery-planes/prebid4.12.0.js",
-    "HTTP 403 https://cdn.jsdelivr.net/gh/Nailington/3kh0-assets@aeb371b7e88542fd5e61eeed9e967a446d84fe1b/papery-planes/",
-    "Script error: Cannot read properties of undefined (reading 'split')"
-   ],
-   "since": "2026-12-09"
+   "t": "2026-12-15T15:37:47.938Z"
   },
   "281": {
    "s": "ok",
@@ -11991,11 +11983,11 @@
   }
  },
  "next": 108,
- "updated": "2026-12-15T15:28:40.988Z",
+ "updated": "2026-12-15T15:37:48.308Z",
  "total": 2378,
  "counts": {
-  "ok": 2359,
-  "broken": 15,
+  "ok": 2360,
+  "broken": 14,
   "slow": 4
  }
 }
