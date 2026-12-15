@@ -15,6 +15,27 @@
         set: function (v) { d.set.call(this, String(v).replace(/screenshots\/[2-9](-small)?\.(jpg|png)/, "screenshots/1$1.jpg")); } });
     })();
   </script>
+  <!-- Poki's Unity loader reads each game file's name from the part of its address after "/Build/". The files here come from GitHub, whose addresses have no "/Build/", so the loader stopped with "Cannot read properties of undefined (reading 'split')". Give it the file name the way it expects. -->
+  <script>
+    (function () {
+      var held;
+      Object.defineProperty(window, "UnityLoader", { configurable: true, get: function () { return held; },
+        set: function (v) {
+          held = v;
+          var P = v && v.Progress;
+          if (!P || !P.update || P.update.__gn) return;
+          var orig = P.update;
+          P.update = function (e, t, r) {
+            if (r && !r.lengthComputable && r.target && typeof r.target.responseURL === "string" && r.target.responseURL.indexOf("/Build/") < 0) {
+              r = { type: r.type, loaded: r.loaded, total: r.total, lengthComputable: false,
+                    target: { responseURL: "/Build/" + r.target.responseURL.split("?")[0].split("/").pop() } };
+            }
+            return orig.call(this, e, t, r);
+          };
+          P.update.__gn = true;
+        } });
+    })();
+  </script>
   <script>
     window.config = {
       loader: "unity",
