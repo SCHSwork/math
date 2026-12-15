@@ -1,4 +1,4 @@
-<!-- Papery Planes: the library's page loaded the game from a repo that githack and jsDelivr won't serve, so Unity stopped with an error. This is the same build kept in Nailington/3kh0-assets (pinned): the page's scripts come from jsDelivr, and the game files from GitHub, since its 21 MB game code is over jsDelivr's limit. The tracking tag, a stray word at the end of its loader, a missing /js/main.js and the three missing screenshots are gone. -->
+<!-- Papery Planes: the library's page loaded the game from a repo that githack and jsDelivr won't serve, so Unity stopped with an error. This is the same build kept in Nailington/3kh0-assets (pinned): the page's scripts come from jsDelivr, and the game files from GitHub, since its 21 MB game code is over jsDelivr's limit. The tracking tag, a stray word at the end of its loader, and a missing /js/main.js are gone. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,6 +6,15 @@
   <meta charset="utf-8" />
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   <title>Papery Planes</title>
+  <!-- The source keeps only the first loading-screen picture; its slideshow needs two, so the others are pointed at the first -->
+  <script>
+    (function () {
+      var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+      if (!d || !d.set) return;
+      Object.defineProperty(HTMLImageElement.prototype, "src", { configurable: true, enumerable: d.enumerable, get: d.get,
+        set: function (v) { d.set.call(this, String(v).replace(/screenshots\/[2-9](-small)?\.(jpg|png)/, "screenshots/1$1.jpg")); } });
+    })();
+  </script>
   <script>
     window.config = {
       loader: "unity",
@@ -14,7 +23,7 @@
       minRatio: 9 / 16,
       title: "Papery Planes",
       thumbnail: "thumb.png",
-      numScreenshots: 1,
+      numScreenshots: 2,
       unityWebglBuildUrl: "https://raw.githubusercontent.com/Nailington/3kh0-assets/aeb371b7e88542fd5e61eeed9e967a446d84fe1b/papery-planes/ppw.json",
       unityWebglLoaderUrl: "UnityLoader.2019.1.js",
       fileSize: 12,
