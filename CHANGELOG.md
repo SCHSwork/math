@@ -2,6 +2,19 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 14, 2026 — Thank-you when a report gets fixed
+
+### Added
+- **"Your report was fixed" pop-up.** When staff mark a game fixed (game menu → Mark fixed) or mark a "Report a problem" bug report as Fixed, everyone who reported it gets a pop-up saying it's fixed, with a thank-you (and a Play it button for a game). Each one shows once per account (seen on one Chromebook means it won't show on another), never while a game is open, and only for fixes from the last 14 days.
+
+### Changed
+- Marking a game fixed keeps the old broken reports instead of deleting them (they still stop counting, so the warning flag goes away), so the site knows who to thank.
+
+### Fixed
+- **A Small World Cup** loads again (its data file's host now sends an empty file; it loads the full game from another repo).
+- **Crazy Cattle** no longer shows a crash pop-up after it loads.
+- **Exit Path** no longer opens with a "lag" alert that counted as a crash.
+
 ## December 13, 2026 — Server Activity log
 
 ### Added

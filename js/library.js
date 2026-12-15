@@ -650,6 +650,7 @@ async function loadGameStats({ force = false } = {}) {
         });
         writeJson(LIB_KEYS.statsCache, { t: Date.now(), raw });
         gameStats = summarizeStats(raw);
+        setTimeout(checkFixedReports, 3000);
         scheduleFullRefresh();
         const open = document.getElementById("zoneId")?.textContent;
         if (open && zoneViewer.style.display === "flex") updateRatingBar(open);
@@ -738,10 +739,11 @@ async function reportBrokenShared(zone) {
 }
 
 // ── Admins: mark a game fixed ───────────────────────────────────────────────
-// Clears every broken report on the game (so its warning flag goes away for
-// everyone) and saves when it was fixed, so the Game check list hides it until
-// a later nightly check finds it failing again. Database rules let only admins
-// change other people's reports.
+// Saves when the game was fixed: broken reports from before then stop counting
+// (so its warning flag goes away for everyone), and the Game check list hides
+// it until a later nightly check finds it failing again. The reports themselves
+// are kept, so each person who reported it gets a thank-you pop-up
+// (checkFixedReports below). Database rules let only admins set "fixed".
 async function markGameFixed(id, { confirm = true } = {}) {
     id = String(id);
     if (!cloudUser || !cloudDb || typeof isSiteAdmin !== "function" || !isSiteAdmin()) {
@@ -751,12 +753,12 @@ async function markGameFixed(id, { confirm = true } = {}) {
     const zone = typeof zoneById === "function" ? zoneById(id) : null;
     const name = zone ? zone.name : `Game #${id}`;
     const n = Object.keys(getZoneStats(id).r || {}).length;
-    if (confirm && !(await askConfirm(`${n ? `This clears its ${n} broken report${n === 1 ? "" : "s"} and takes the warning off for everyone.` : "It has no broken reports right now."} It also leaves the Game check list until a later nightly check finds it failing again.`,
+    if (confirm && !(await askConfirm(`${n ? `This clears its ${n} broken report${n === 1 ? "" : "s"} and takes the warning off for everyone. ${n === 1 ? "The person" : "Everyone"} who reported it gets a thank-you pop-up.` : "It has no broken reports right now."} It also leaves the Game check list until a later nightly check finds it failing again.`,
         { title: `Mark "${name}" fixed?`, confirmText: "Mark fixed" }))) return false;
     const zk = "z" + id;
     try {
         await cloudDb.collection("gameStats").doc(shardFor(id)).set({
-            [zk]: { r: firebase.firestore.FieldValue.delete(), fixed: firebase.firestore.FieldValue.serverTimestamp() },
+            [zk]: { fixed: firebase.firestore.FieldValue.serverTimestamp() },
             last: { z: zk, u: cloudUser.uid }
         }, { merge: true });
     } catch (e) {
@@ -771,7 +773,6 @@ async function markGameFixed(id, { confirm = true } = {}) {
     } catch (e) { console.warn("Couldn't clear the report details", e); }
     const cached = readJson(LIB_KEYS.statsCache, { t: 0, raw: {} });
     const entry = cached.raw[zk] || (cached.raw[zk] = { v: {}, r: {} });
-    entry.r = {};
     entry.fixed = Date.now();
     writeJson(LIB_KEYS.statsCache, cached);
     gameStats = summarizeStats(cached.raw);
@@ -782,6 +783,93 @@ async function markGameFixed(id, { confirm = true } = {}) {
     notify(`"${name}" is marked fixed.`, { type: "success" });
     return true;
 }
+
+// ── Thanking people whose report got fixed ──────────────────────────────────
+// When staff mark a game fixed (markGameFixed) or a "Report a problem" bug
+// report as Fixed (Admin → Feedback), the person who reported it gets a pop-up
+// saying so, with a thank-you. Shown once per report for the account (what was
+// shown is kept in saves/<uid>/meta/fixThanks, so another Chromebook won't show
+// it again), never while a game is open, and only for fixes from the last 14 days.
+// That document is only read when this device has something to show.
+const FIX_THANKS_SEEN_KEY = "gnmath-fix-thanks-seen";
+const FIX_THANKS_DAYS = 14;
+const FIX_FEEDBACK_EVERY_MS = 6 * 3600000;   // bug reports: one small database read per 6 hours at most
+let fixThanksBusy = false;
+async function checkFixedReports() {
+    if (fixThanksBusy || typeof cloudUser === "undefined" || !cloudUser || cloudUser.isAnonymous || typeof cloudDb === "undefined" || !cloudDb) return;
+    if (typeof zoneViewer !== "undefined" && zoneViewer && zoneViewer.style.display === "flex") return;   // don't interrupt a game
+    if (document.hidden || document.querySelector(".dialog-overlay")) return;
+    fixThanksBusy = true;
+    try {
+        const uid = cloudUser.uid, now = Date.now(), cutoff = now - FIX_THANKS_DAYS * 86400000;
+        const seen = readJson(FIX_THANKS_SEEN_KEY, {}) || {};
+        // Forget ones too old to show again, so the list stays small
+        for (const [k, t] of Object.entries(seen)) if (!(t >= cutoff - 86400000) && k !== "fbAt") delete seen[k];
+        const items = [];
+        // Games: a report of mine from before the game was marked fixed
+        const raw = (readJson(LIB_KEYS.statsCache, {}) || {}).raw || {};
+        for (const [zk, entry] of Object.entries(raw)) {
+            const fixed = Number(entry && entry.fixed) || 0, mine = Number(entry && entry.r && entry.r[uid]) || 0;
+            if (!fixed || !mine || mine >= fixed || fixed < cutoff) continue;
+            const key = `g:${zk}:${uid}`;
+            if (seen[key] >= fixed) continue;
+            const zone = typeof zoneById === "function" ? zoneById(zk.slice(1)) : null;
+            seen[key] = fixed;
+            if (zone) items.push({ kind: "game", name: zone.name, zone, key, at: fixed });
+        }
+        // "Report a problem" bug reports marked Fixed
+        if (typeof cloudDb !== "undefined" && cloudDb && !(now - (Number(seen.fbAt) || 0) < FIX_FEEDBACK_EVERY_MS)) {
+            seen.fbAt = now;
+            try {
+                const snap = await cloudDb.collection("feedback").where("uid", "==", uid).where("status", "==", "fixed").get();
+                for (const d of snap.docs) {
+                    const f = d.data() || {}, at = f.reviewedAt && typeof f.reviewedAt.toMillis === "function" ? f.reviewedAt.toMillis() : 0;
+                    if (f.type !== "bug" || !at || at < cutoff || seen["f:" + d.id]) continue;
+                    seen["f:" + d.id] = at;
+                    items.push({ kind: "bug", name: String(f.title || "your report").slice(0, 80), note: String(f.note || "").slice(0, 200), key: "f:" + d.id, at });
+                }
+            } catch (e) { console.warn("Couldn't check for fixed bug reports", e); }
+        }
+        if (items.length) {
+            // Already shown on another device? (the account's list wins)
+            let cloudSeen = null;
+            const ref = cloudDb.collection("saves").doc(uid).collection("meta").doc("fixThanks");
+            try { cloudSeen = ((await ref.get()).data() || {}).seen || {}; } catch (e) { console.warn("Couldn't read which fixes were shown", e); }
+            if (cloudSeen) {
+                for (const [k, t] of Object.entries(cloudSeen)) if (t >= cutoff - 86400000) seen[k] = Math.max(Number(seen[k]) || 0, Number(t) || 0);
+                for (let i = items.length - 1; i >= 0; i--) if (cloudSeen[items[i].key] >= items[i].at) items.splice(i, 1);
+                if (items.length) {
+                    const keep = {};
+                    for (const [k, t] of Object.entries(seen)) if (k !== "fbAt" && t >= cutoff - 86400000) keep[k] = t;
+                    ref.set({ seen: keep }).catch(e => console.warn("Couldn't save which fixes were shown", e));
+                }
+            }
+        }
+        writeJson(FIX_THANKS_SEEN_KEY, seen);
+        if (!items.length) return;
+        const games = items.filter(i => i.kind === "game"), bugs = items.filter(i => i.kind === "bug");
+        const quote = list => list.map(i => `"${i.name}"`).join(", ");
+        const parts = [];
+        if (games.length) parts.push(games.length === 1
+            ? `You reported ${quote(games)} as broken, and it's fixed now.`
+            : `You reported these games as broken, and they're fixed now: ${quote(games)}.`);
+        if (bugs.length) parts.push(bugs.length === 1
+            ? `Your problem report ${quote(bugs)} was fixed.${bugs[0].note ? ` Note from staff: ${bugs[0].note}` : ""}`
+            : `Your problem reports ${quote(bugs)} were fixed.`);
+        parts.push("Thank you for reporting it! It really helps make GN 2.0 better.");
+        const playable = games.length === 1 ? games[0].zone : null;
+        const choice = await askChoice(parts.join(" "), {
+            title: items.length === 1 ? "Your report was fixed" : "Your reports were fixed",
+            choices: playable ? [{ value: "ok", label: "Nice" }, { value: "play", label: "Play it", primary: true }] : [{ value: "ok", label: "Nice", primary: true }]
+        });
+        if (choice === "play" && playable && typeof openZone === "function") openZone(playable);
+    } catch (e) {
+        console.warn("Couldn't check for fixed reports", e);
+    } finally {
+        fixThanksBusy = false;
+    }
+}
+setInterval(checkFixedReports, 60000);
 
 // Remove every rating and report this account made (used by Delete account).
 // The rules allow one game per write, so this writes once per game touched.

@@ -1682,6 +1682,7 @@ async function cloudDeleteAccount() {
         await Promise.all(chunks.docs.map(d => d.ref.delete()));
         const blobDocs = await saveDocRef().collection("blobs").get().catch(() => ({ docs: [] }));
         await Promise.all(blobDocs.docs.map(d => d.ref.delete()));
+        await saveDocRef().collection("meta").doc("fixThanks").delete().catch(() => {});   // which "report fixed" pop-ups were shown
         if (typeof removeMyGameStats === "function") await removeMyGameStats(cloudUser.uid);
         try { await cloudDb.collection("profiles").doc(cloudUser.uid).delete(); } catch (e) {}
         try {
