@@ -435,7 +435,7 @@ async function loadGithubScriptsAndStyles(html) {
 // only showed up on players' devices.
 // jsDelivr also blocks whole GitHub accounts ("User genizy is blocked"): every
 // repo of theirs gets an error. Found with Actions → Check jsDelivr repos.
-const JSD_REFUSED_OWNERS = ["genizy", "gn-math", "tty67hlt6jf6"];
+const JSD_REFUSED_OWNERS = ["genizy", "gn-math", "tty67hlt6jf6", "AndreajnRcm4"];
 // giorgirick2-gif/game-webports-onawebsite (Bendy and the Ink Machine, #215):
 // jsDelivr answers with its "User genizy is blocked" text, which Unity then runs
 // as code ("Unexpected identifier 'genizy'"). Plays fine from GitHub.
@@ -568,6 +568,15 @@ async function adaptGameToMirrors(html) {
     const down = GH_MIRROR_ORDER.filter(m => mirrorDown.has(m));
     if (!down.length) return html;
     html = html.replace(GAME_MIRROR_URL_RE, u => gnMirrorUrl(u, target, down));
+    // Links just moved to jsDelivr from a blocked githack can be to a repo jsDelivr
+    // refuses (Make a SuperBoat: genizy/brainrot, "User genizy is blocked"). Those go
+    // to the GN 2.0 Server (it sends scripts with the right type, so a loader the game
+    // adds later still runs; GitHub's plain-text scripts don't), or GitHub when it's down.
+    if (/^(jsdelivr|fastly|gcore|testingcf)$/.test(target)) {
+        const t2 = !mirrorDown.has("home") ? "home" : !mirrorDown.has("github") ? "github" : null;
+        JSD_REFUSED_RE.lastIndex = 0;
+        if (t2) html = html.replace(JSD_REFUSED_RE, u => gnMirrorUrl(u, t2, ["jsdelivr", "fastly", "gcore", "testingcf"]));
+    }
     if (target === "github" || /<script\b[^>]*raw\.githubusercontent\.com/i.test(html)) html = await loadGithubScriptsAndStyles(html);
     const hook = `<script>(${gameMirrorHook.toString()})(${gnMirrorUrl.toString()},${JSON.stringify(target)},${JSON.stringify(down)});<\/script>`;
     // Before the site's other hooks, so the link-pinning hook (pinLinksHook) runs first
@@ -1601,13 +1610,33 @@ function partGuardHook(SIZES, BIG) {
         if (isPart) tellPieceTotal(url);
         if (!isPart && !where(url)) return origFetch.apply(this, arguments);
         var want = sizeOf(url), fixed = locked(url), self = this, first = arguments, seen = {};
-        // Where to get the piece on each try: where the game asked, then GitHub, then githack
+        // Where to get the piece on each try: where the game asked, then GitHub, then githack,
+        // then the GN 2.0 Server. Schools share one IP, so GitHub can refuse them (403/429)
+        // while githack is blocked: Fleeing the Complex and Isaac then never loaded.
         var w = where(url), tries = [url];
         if (w) {
             var ghRef = ALIASES.indexOf(w.ref) >= 0 ? "HEAD" : w.ref, enc = w.path.split("/").map(encodeURIComponent).join("/");
-            ["https://raw.githubusercontent.com/" + w.repo + "/" + ghRef + "/" + enc, "https://rawcdn.githack.com/" + w.repo + "/" + ghRef + "/" + enc]
-                .forEach(function (u) { if (new URL(u).hostname !== new URL(url, document.baseURI).hostname) tries.push(u); });
+            var isDown = function (n) { try { return !!(window.parent.mirrorDown && window.parent.mirrorDown.has(n)); } catch (e) { return false; } };
+            [["github", "https://raw.githubusercontent.com/" + w.repo + "/" + ghRef + "/" + enc],
+             ["githack", "https://rawcdn.githack.com/" + w.repo + "/" + ghRef + "/" + enc],
+             ["home", "https://data.learnresearch.org/gh/" + w.repo + "@" + (ghRef === "HEAD" ? "latest" : ghRef) + "/" + enc]]
+                .forEach(function (m) { if (!isDown(m[0]) && new URL(m[1]).hostname !== new URL(url, document.baseURI).hostname) tries.push(m[1]); });
         }
+        // A binary game file (.swf, .data, .wasm…) that arrives as a web page is an error
+        // page: jsDelivr keeps GitHub's "Unicorn!" page as Isaac's .swf, and school
+        // filters answer with block pages. Try the next source instead.
+        var textual = /\.(html?|php|js|mjs|css|json|txt|xml|svg|md|csv)$/i.test(((w && w.path) || "").split("?")[0]);
+        var looksLikePage = function (res) {
+            if (textual || !res.body || !res.clone) return Promise.resolve(false);
+            if (/text\/html/i.test(res.headers.get("content-type") || "")) return Promise.resolve(true);
+            var rd; try { rd = res.clone().body.getReader(); } catch (e) { return Promise.resolve(false); }
+            return rd.read().then(function (c) {
+                try { rd.cancel(); } catch (e) {}
+                var b = c && c.value, s = "";
+                for (var i = 0; b && i < Math.min(b.length, 40); i++) s += String.fromCharCode(b[i]);
+                return /^\s*<(!doctype html|html)/i.test(s);
+            }, function () { return false; });
+        };
         var from = function (n) { return tries[(n - 1) % tries.length]; };
         // A failed download (an error page, or no answer at all) used to go straight to the
         // game, which then joined the error message in as if it were the piece (FISH: 167
@@ -1628,7 +1657,7 @@ function partGuardHook(SIZES, BIG) {
                     if (!isPart && !(res.status === 403 || res.status === 429 || res.status >= 500)) return res;   // e.g. 404: really missing
                     return failed(n, "HTTP " + res.status, res);
                 }
-                if (!isPart) return res;
+                if (!isPart) return looksLikePage(res).then(function (page) { return page && n < 4 ? failed(n, "got a web page", null) : res; });
                 var cl = Number(res.headers.get("content-length")) || 0;
                 return res.arrayBuffer().then(function (buf) {
                     var got = buf.byteLength;
@@ -2392,6 +2421,8 @@ function construct3Hook() {
 // Basic Render Driver", many Chromebooks, blocked or old graphics chips) it
 // clips the game to that empty box and the screen stays white. Give any such
 // pinned box around a game canvas the whole window; it looks the same either way.
+// A pinned box that's only a little bigger (a coin counter's size) gets clipped the
+// same way on any computer once overflow is hidden, so that counts too.
 function softwareDrawHook() {
     function fix() {
         try {
@@ -2402,7 +2433,9 @@ function softwareDrawHook() {
                 for (var el = c.parentElement; el && el !== document.documentElement; el = el.parentElement) {
                     if (getComputedStyle(el).position !== "fixed") continue;
                     var r = el.getBoundingClientRect();
-                    if (r.width >= 2 && r.height >= 2) continue;
+                    // Empty, or much smaller than the game inside it (Royal Towers: a 124x55
+                    // <body> around a full-size game, cut off when the page hides overflow)
+                    if (r.width >= c.offsetWidth * 0.9 && r.height >= c.offsetHeight * 0.9) continue;
                     el.style.top = el.style.left = el.style.right = el.style.bottom = "0";
                 }
             }

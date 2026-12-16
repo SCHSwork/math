@@ -2,6 +2,14 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 16, 2026 — Four reported games back
+
+### Fixed
+- **Henry Stickmin: Fleeing the Complex** and **Binding of Isaac: Wrath of the Lamb** didn't load for players whose network refuses GitHub's file host while githack is blocked. Their game files are too big for jsDelivr, and the backup sources were only GitHub and githack. The GN 2.0 Server is now the last backup for every game file from GitHub, so these load from it when the other two fail.
+- Game files (.swf, .data, .wasm and the like) that arrive as a web page now count as a failed download and come from the next source. jsDelivr keeps GitHub's "Unicorn!" error page as Isaac's .swf, and school filters answer with block pages, which games then tried to run ("Invalid SWF").
+- **Make a SuperBoat** didn't load where githack is blocked: its files moved to jsDelivr, which blocks that repo's owner ("User genizy is blocked"). Files from repos jsDelivr refuses now go to the GN 2.0 Server (or GitHub) instead. AndreajnRcm4's repos are on that list now too.
+- **Royal Towers: Medieval TD** showed only its coin counter on a white screen. The page pins its 124×55 `<body>` in place with the full-size game hanging out of it, and the player hides what hangs out. Any pinned box much smaller than the game inside it now gets the whole window (it already did for empty ones).
+
 ## December 16, 2026 — Change your username
 
 ### Added
