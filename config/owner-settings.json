@@ -27,8 +27,8 @@
     "enabled": false,
     "type": "info"
   },
-  "siteMessage": "",
-  "siteBackAt": "2026-12-02T15:00:00.000Z",
+  "siteMessage": "will be backl",
+  "siteBackAt": "2026-12-16T20:25:00.000Z",
   "statusOverride": {
     "level": "auto",
     "text": ""
@@ -87,5 +87,5 @@
     "pass": null
   },
   "ownerUid": "AKOZ92Fya7dXqNDcSFl8T6nLHwn2",
-  "updatedAt": "2026-12-16T20:15:08.268Z"
+  "updatedAt": "2026-12-16T20:15:15.766Z"
 }
