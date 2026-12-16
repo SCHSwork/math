@@ -58,6 +58,7 @@ a { color: var(--acc); }
 .scr .cover { position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #9ca3af, #9ca3af 6px, #b8bfc9 6px, #b8bfc9 12px); cursor: pointer; transition: opacity .25s; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #374151; font-weight: 800; }
 .scr.win { background: #14532d; }
 .note { font-size: 12px; color: var(--dim); margin-top: 12px; }
+.gold { color: var(--gold); }
 .rainbow { background: linear-gradient(90deg, #f87171, #fbbf24, #4ade80, #60a5fa, #c084fc); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 700; }
 .tag { font-size: 11px; background: #0d1324; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; color: var(--dim); }
 .grid { display: grid; gap: 8px; }
@@ -140,11 +141,27 @@ function setMe(m) {
   $("#refill").style.display = m.canRefill ? "" : "none";
   $("#who").innerHTML = nameTag(m.look, true);
 }
+// Small line icons (for the gift box and the GN 2.0 perks in the shop)
+const ICONS = {
+  gift: '<rect x="3" y="8" width="18" height="13" rx="1.5"/><path d="M3 12h18M12 8v13M12 8c-2-4-7-4-6-1 .5 1.5 3 1 6 1zM12 8c2-4 7-4 6-1-.5 1.5-3 1-6 1z"/>',
+  shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
+  ghost: '<path d="M5 21V10a7 7 0 0 1 14 0v11l-2.3-2-2.3 2-2.4-2-2.3 2-2.4-2z"/><path d="M9.5 10h.01M14.5 10h.01"/>',
+  prank: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>',
+  coins: '<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v4c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><ellipse cx="15" cy="15" rx="6" ry="3"/><path d="M9 14.5V17c0 1.7 2.7 3 6 3s6-1.3 6-3v-2"/>',
+  chip: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>',
+  diamond: '<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l3 6 3-6"/>',
+  lights: '<circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M3 6h18M3 18h18"/>',
+  palette: '<path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><path d="M7.5 11h.01M10 7h.01M15 7h.01"/>',
+  cursor: '<path d="M5 3v16l4-4 3 6 2.5-1.2-3-6H17z"/>',
+  cards: '<rect x="3" y="5" width="12" height="16" rx="2"/><path d="M9 3h10a2 2 0 0 1 2 2v12"/>',
+  crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>'
+};
+const ico = (n, size = 1) => `<svg viewBox="0 0 24 24" width="${size}em" height="${size}em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.15em">${ICONS[n] || ""}</svg>`;
 // Tokens an admin gave (or took): a box that stays until it's closed
 let giftBox = null;
 function showGifts(gifts) {
   if (giftBox) return;
-  giftBox = h(`<div class="toast gift" role="status">${gifts.map(g => `<div>${g.amount >= 0 ? `🎁 <b>${esc(g.by)}</b> gave you <b class="win">${fmt(g.amount)}</b> tokens!` : `<b>${esc(g.by)}</b> took <b class="lose">${fmt(-g.amount)}</b> tokens.`}${g.note ? `<div class="dim">“${esc(g.note)}”</div>` : ""}</div>`).join("")}<button class="go" style="margin-top:8px;width:100%">Nice</button></div>`);
+  giftBox = h(`<div class="toast gift" role="status">${gifts.map(g => `<div>${g.amount >= 0 ? `<span class="gold">${ico("gift")}</span> <b>${esc(g.by)}</b> gave you <b class="win">${fmt(g.amount)}</b> tokens!` : `<b>${esc(g.by)}</b> took <b class="lose">${fmt(-g.amount)}</b> tokens.`}${g.note ? `<div class="dim">“${esc(g.note)}”</div>` : ""}</div>`).join("")}<button class="go" style="margin-top:8px;width:100%">Nice</button></div>`);
   giftBox.querySelector("button").onclick = () => { giftBox.remove(); giftBox = null; post("gifts/seen").catch(() => {}); };
   document.body.appendChild(giftBox);
 }
@@ -581,10 +598,11 @@ function tableView(m, kind, id) {
 // ── Shop ─────────────────────────────────────────────────────────────────────
 VIEWS.shop = m => {
   const NAMES = { site: "GN 2.0 perks", ability: "Abilities on GN 2.0", shield: "Shield", avatar: "Avatars", emote: "Emotes", namecolor: "Name colors", badge: "Badges", title: "Titles", rocket: "Rocket skins", cardback: "Card backs", felt: "Table felt", chip: "Chips" };
-  const SITE_ICON = { "scene-goldrush": "🪙", "scene-highroller": "🎰", "scene-diamond": "💎", "scene-jackpot": "🎉", "color-gold": "🟡", "color-rainbow": "🌈", "cursor-gold": "🖱️", "cursor-diamond": "🖱️", "cards-gold": "🃏", vip: "👑" };
+  const SITE_ICON = { "scene-goldrush": ["coins", "#facc15"], "scene-highroller": ["chip", "#22c55e"], "scene-diamond": ["diamond", "#67e8f9"], "scene-jackpot": ["lights", "#f43f5e"], "color-gold": ["palette", "#facc15"], "color-rainbow": ["palette", "rainbow"], "cursor-gold": ["cursor", "#facc15"], "cursor-diamond": ["cursor", "#67e8f9"], "cards-gold": ["cards", "#facc15"], vip: ["crown", "#facc15"] };
+  const siteIco = id => { const [n, c] = SITE_ICON[id] || ["palette", "#fff"]; return `<span style="font-size:34px;${c === "rainbow" ? "color:#c084fc" : "color:" + c}">${ico(n)}</span>`; };
   const DESC = { site: "Unlocked for good. Turn them on in GN 2.0 → Settings → Colors → Gamble Zone exclusives.", ability: "Use them on other players in GN 2.0 → Account → Abilities. One use is used up (at least 2 minutes apart); a 24-hour pass works again after a wait (30 min for Jumpscares, 15 for Pranks). Someone who just got hit can't be hit again for 5 minutes.",
     shield: "While it lasts, other players' Jumpscares and Pranks can't reach you (admins still can). Buying more adds to the time." };
-  const pv = i => i.slot === "shield" ? `🛡️<span style="font-size:13px;font-weight:800;margin-left:4px">${({ 60: "1h", 1440: "24h", 10080: "7d" })[i.v] || ""}</span>` : i.slot === "site" ? SITE_ICON[i.id] || "⭐" : i.slot === "ability" ? `${i.v.startsWith("scare") ? "👻" : "🤪"}<span style="font-size:13px;font-weight:800;margin-left:4px">${i.v.endsWith("day") ? "24h" : "×1"}</span>` : i.slot === "avatar" || i.slot === "badge" ? i.v || "—" : i.slot === "emote" ? `<span style="font-weight:900;font-size:${i.v.length > 3 ? 18 : 34}px">${esc(i.v)}</span>`
+  const pv = i => i.slot === "shield" ? `<span style="font-size:32px;color:#38bdf8">${ico("shield")}</span><span style="font-size:13px;font-weight:800;margin-left:4px">${({ 60: "1h", 1440: "24h", 10080: "7d" })[i.v] || ""}</span>` : i.slot === "site" ? siteIco(i.id) : i.slot === "ability" ? `<span style="font-size:32px;color:${i.v.startsWith("scare") ? "#f87171" : "#c084fc"}">${ico(i.v.startsWith("scare") ? "ghost" : "prank")}</span><span style="font-size:13px;font-weight:800;margin-left:4px">${i.v.endsWith("day") ? "24h" : "×1"}</span>` : i.slot === "avatar" || i.slot === "badge" ? i.v || "—" : i.slot === "emote" ? `<span style="font-weight:900;font-size:${i.v.length > 3 ? 18 : 34}px">${esc(i.v)}</span>`
     : i.slot === "namecolor" ? (i.v === "rainbow" ? `<span class="rainbow" style="font-size:18px">${esc(ME.name)}</span>` : `<span style="color:${i.v || "#e8ecf5"};font-weight:700;font-size:18px">${esc(ME.name)}</span>`)
     : i.slot === "title" ? (i.v ? `<span class="tag" style="font-size:14px">${esc(i.v)}</span>` : "—")
     : i.slot === "rocket" ? `<span style="font-size:30px;filter:drop-shadow(0 0 6px ${i.v.split("|")[1]})">🚀</span><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:${i.v.split("|")[0] === "rainbow" ? "linear-gradient(90deg,red,orange,yellow,green,blue,violet)" : i.v.split("|")[0]}"></span>`
@@ -593,7 +611,7 @@ VIEWS.shop = m => {
   const paint = () => {
     m.innerHTML = `<div style="max-width:1000px"><div class="row" style="margin-bottom:6px"><h2 style="margin:0;flex:none">Shop</h2><span></span></div><div class="stage" style="min-height:0;margin-bottom:14px"><div style="display:flex;align-items:center;gap:12px">${nameTag(ME.look, true)}</div>
       <div class="note">Your look shows at the tables, in Rocket, on the leaderboard, and next to your name on GN 2.0. Items are bought with free tokens only.</div></div>
-      ${ME.shieldUntil > Date.now() ? `<div class="note" style="font-size:14px;color:#86efac;margin-bottom:10px">🛡️ You're shielded until ${new Date(ME.shieldUntil).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.</div>` : ""}
+      ${ME.shieldUntil > Date.now() ? `<div class="note" style="font-size:14px;color:#86efac;margin-bottom:10px">${ico("shield")} You're shielded until ${new Date(ME.shieldUntil).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.</div>` : ""}
       ${Object.keys(NAMES).map(slot => `<h3>${NAMES[slot]}</h3>${DESC[slot] ? `<div class="note" style="margin:-6px 0 10px">${DESC[slot]}</div>` : ""}<div class="shopgrid">${SHOP.filter(i => i.slot === slot).map(i => { const own = i.price === 0 || ME.inv.includes(slot + ":" + i.id), eq = ME.eq[slot] === i.id;
         return `<div class="item ${eq ? "eq" : ""}"><div class="pv">${pv(i)}</div><b>${esc(i.name)}</b>${slot === "ability" || slot === "shield" ? `<button class="go" data-buy="${slot}|${i.id}" ${ME.bal < i.price ? "disabled" : ""}>● ${fmt(i.price)}</button>`
           : slot === "site" ? (own ? `<span class="win">Owned</span>` : `<button class="go" data-buy="${slot}|${i.id}" ${ME.bal < i.price ? "disabled" : ""}>● ${fmt(i.price)}</button>`)
@@ -603,7 +621,7 @@ VIEWS.shop = m => {
       const it = SHOP.find(x => x.slot === slot && x.id === id);
       if (it && it.price >= 100000 && !confirm(`Buy ${it.name} for ${fmt(it.price)} tokens?`)) return;
       const d = await post("buy", { slot, id });
-      if (d.shieldUntil) toast(`🛡️ Shielded until ${new Date(d.shieldUntil).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.`, "win");
+      if (d.shieldUntil) toast(`Shielded until ${new Date(d.shieldUntil).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.`, "win");
       else if (d.ability) toast(d.ability.kind === "1" ? `Bought! You have ${d.ability.uses} to use in GN 2.0 → Account → Abilities.` : `Bought! Yours until ${new Date(d.ability.until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}. Use it in GN 2.0 → Account → Abilities.`, "win");
       else if (slot === "site") toast("Unlocked! Turn it on in GN 2.0 → Settings → Colors.", "win");
       else toast("Bought!", "win");

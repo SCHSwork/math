@@ -551,7 +551,7 @@ function watchReceipt(sid, name, label) {
                 return;
             }
             finish();
-            if (d.r === "shielded") notify(`🛡️ ${Name} has a Shield, so the ${label} didn't reach them.`, { type: "info", duration: 8000 });
+            if (d.r === "shielded") notify(`${Name} has a Shield, so the ${label} didn't reach them.`, { type: "info", duration: 8000 });
             else if (d.r === "locked") notify(`${Name} got it, but their game is from another site, so ${label} can't change its controls.`, { type: "info", duration: 8000 });
             else if (d.r === "failed") notify(`${name === "you" ? "Your" : Name + "'s"} browser got the ${label} but couldn't load the prank. Their connection may be dropping; try again.`, { type: "error", duration: 8000 });
             else notify(`${Name} got the ${label}.`, { type: "success" });
@@ -609,6 +609,7 @@ function trollPicker(name, send, sid) {
     return wrap;
 }
 const BOOT_UNITS = [["m", "minutes", 60000], ["h", "hours", 3600000], ["d", "days", 86400000]];
+let sessQuery = "", sessFilter = "all";
 async function renderSessions() {
     const box = document.getElementById("admin-sessions");
     if (!box) return;
@@ -643,8 +644,14 @@ async function renderSessions() {
     const label = (id, acct) => (acct ? acct.username : `Guest session ${id.slice(0, 6)}`) + (id === mine ? " (you)" : "");
 
     box.innerHTML = `
-        <div class="admin-toolbar"><button type="button" class="finder-chip" id="sessions-refresh">Refresh</button></div>
-        <p class="admin-summary">${live.length} session${live.length === 1 ? "" : "s"} open in the last 10 minutes · ${bootMap.size} booted</p>
+        <div class="admin-toolbar sess-toolbar">
+            <input type="search" id="sess-search" data-no-autofill placeholder="Search players or games…" aria-label="Search sessions" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other">
+            <select id="sess-filter" aria-label="Show">
+                <option value="all">Everyone</option><option value="playing">Playing a game</option><option value="browsing">Browsing</option>
+                <option value="accounts">Signed in</option><option value="guests">Guests</option><option value="bots">Possible bots</option><option value="light">GN Light</option>
+            </select>
+            <button type="button" class="finder-chip" id="sessions-refresh">Refresh</button></div>
+        <p class="admin-summary" id="sess-summary">${live.length} session${live.length === 1 ? "" : "s"} open in the last 10 minutes · ${bootMap.size} booted</p>
         <div id="sessions-list" class="admin-list"></div>
         ${bootMap.size ? `<h3 class="admin-subhead">Booted</h3><div id="sessions-booted" class="admin-list"></div>` : ""}
         <p class="admin-footnote">A session is one browser with the site open. Without an account it shows as a guest session. Booting saves their progress, closes their game and shows them a "you've been removed" screen until it runs out; it takes effect right away. <b>Find screen</b> lights up that session's screen for 30 seconds with a color and number (shown here too), so you can spot which computer it is. It follows the browser, so another browser or clearing site data gets a new session. Boots are saved in the Log.</p>`;
@@ -736,7 +743,10 @@ async function renderSessions() {
         const name = label(p.id, acct);
         const game = p.g && typeof zoneById === "function" ? zoneById(p.g) : null;
         const row = document.createElement("details");
-        row.className = "admin-row";
+        row.className = "admin-row sess-row";
+        // For the search box and filter
+        row.dataset.q = normText([name, game ? game.name : "", d.b, d.os, d.tz, p.id].filter(Boolean).join(" "));
+        row.dataset.kind = [game ? "playing" : "browsing", acct ? "accounts" : "guests", (d.bs || 0) >= 3 ? "bots" : "", p.s === "light" ? "light" : ""].join(" ");
         const sum = document.createElement("summary");
         const st = document.createElement("span");
         st.className = "admin-presence on";
@@ -782,6 +792,21 @@ async function renderSessions() {
         }
         list.appendChild(row);
     }
+    // Search and filter (kept while the list refreshes)
+    const search = document.getElementById("sess-search"), filter = document.getElementById("sess-filter");
+    search.value = sessQuery; filter.value = sessFilter;
+    const apply = () => {
+        sessQuery = search.value; sessFilter = filter.value;
+        const q = normText(sessQuery);
+        let n = 0;
+        list.querySelectorAll(".sess-row").forEach(r => {
+            const show = (!q || r.dataset.q.includes(q)) && (sessFilter === "all" || r.dataset.kind.split(" ").includes(sessFilter));
+            r.hidden = !show; if (show) n++;
+        });
+        document.getElementById("sess-summary").textContent = (q || sessFilter !== "all" ? `Showing ${n} of ${live.length}` : `${live.length} session${live.length === 1 ? "" : "s"} open in the last 10 minutes`) + ` · ${bootMap.size} booted`;
+    };
+    search.oninput = apply; filter.onchange = apply;
+    apply();
     const bl = document.getElementById("sessions-booted");
     if (bl) for (const [id, b] of bootMap) {
         const row = document.createElement("div");
@@ -1352,7 +1377,7 @@ async function perkTargetBlocked(sid, acct, k) {
             const s = await cloudDb.collection("shields").doc(acct.uid).get();
             if (typeof fbCount === "function") fbCount(1, 0);
             const until = s.exists && s.data().until && s.data().until.toMillis ? s.data().until.toMillis() : 0;
-            if (until > Date.now()) return `🛡️ ${acct.username} has a Shield until ${new Date(until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}, so it wouldn't reach them.`;
+            if (until > Date.now()) return `${acct.username} has a Shield until ${new Date(until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}, so it wouldn't reach them.`;
         }
         const d = await cloudDb.collection("identify").doc(sid).get();
         if (typeof fbCount === "function") fbCount(1, 0);
@@ -1446,8 +1471,8 @@ async function openAbilitiesPanel() {
                 <span class="ab-card-text"><b>${label}</b><span class="ab-state">${ready ? "Ready" : gone ? "None left" : "Ready in " + inText(at - now)}</span><small>${bits.join(" · ")}</small></span>
                 ${gone ? `<a class="finder-chip" href="play/gamblezone/#shop" target="_blank">Get more</a>` : ""}</div>`;
         }).join("") + (perkShieldUntil > now
-            ? `<div class="ab-card shield on"><span class="ab-ring">🛡️</span><span class="ab-card-text"><b>Shield</b><span class="ab-state">On</span><small>until ${when(perkShieldUntil)}</small></span></div>`
-            : `<div class="ab-card shield"><span class="ab-ring">🛡️</span><span class="ab-card-text"><b>Shield</b><span class="ab-state">Off</span><small>not protected</small></span><a class="finder-chip" href="play/gamblezone/#shop" target="_blank">Get one</a></div>`);
+            ? `<div class="ab-card shield on"><span class="ab-ring">${gnIcon("shield")}</span><span class="ab-card-text"><b>Shield</b><span class="ab-state">On</span><small>until ${when(perkShieldUntil)}</small></span></div>`
+            : `<div class="ab-card shield"><span class="ab-ring">${gnIcon("shield")}</span><span class="ab-card-text"><b>Shield</b><span class="ab-state">Off</span><small>not protected</small></span><a class="finder-chip" href="play/gamblezone/#shop" target="_blank">Get one</a></div>`);
         document.querySelectorAll("[data-perk-btn]").forEach(b => {
             const at = perkReadyAt(b.dataset.perkBtn), ready = at <= now;
             if (!b.dataset.busy) b.disabled = !ready;

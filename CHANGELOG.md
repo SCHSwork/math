@@ -15,6 +15,12 @@ All the changes to GN 2.0, newest first.
 - **Make a SuperBoat** didn't load where githack is blocked: its files moved to jsDelivr, which blocks that repo's owner ("User genizy is blocked"). Files from repos jsDelivr refuses now go to the GN 2.0 Server (or GitHub) instead. AndreajnRcm4's repos are on that list now too.
 - **Royal Towers: Medieval TD** showed only its coin counter on a white screen. The page pins its 124×55 `<body>` in place with the full-size game hanging out of it, and the player hides what hangs out. Any pinned box much smaller than the game inside it now gets the whole window (it already did for empty ones).
 
+## December 16, 2026 — Live sessions search, and no emojis
+
+### Changed
+- **Admin Panel → Sessions**: a search box (players, games, browser, time zone or session ID) and a filter (Playing a game, Browsing, Signed in, Guests, Possible bots, GN Light) at the top, which stay put while you scroll. The list no longer sits in its own small scrolling box, so an opened session shows in full, with its details in two columns.
+- **No emojis** in what was added today: the Shield, VIP crown and notices use the site's own icons, and Gamble Zone's gift box and GN 2.0 perks use drawn icons. Gamble Zone badges (which are emojis) no longer show next to names on GN 2.0; name colors, titles and the VIP crown still do.
+
 ## December 16, 2026 — New Abilities panel
 
 ### Changed

@@ -101,7 +101,7 @@ function getLiveSiteModeAt() {
                 if (!on) return playNow(d, at, until);
                 if (at) { if (played(at)) return; markPlayed(at); }
                 receipt("shielded");
-                if (typeof notify === "function") notify(`🛡️ Your Shield blocked a ${d.k === "scare" ? "jumpscare" : "prank"}${d.by ? " from " + String(d.by).slice(0, 40) : ""}.`, { duration: 7000 });
+                if (typeof notify === "function") notify(`Your Shield blocked a ${d.k === "scare" ? "jumpscare" : "prank"}${d.by ? " from " + String(d.by).slice(0, 40) : ""}.`, { duration: 7000 });
             });
         };
         const playNow = (d, at, until) => {

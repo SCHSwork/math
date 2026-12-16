@@ -4,7 +4,7 @@
 // what they own (server/casino.js, /api/gz/look → site).
 //   • Exclusive scenes and site colors (Settings → Colors → Gamble Zone exclusives)
 //   • Cursors and golden game cards
-//   • Flair next to their name on the site (name color, badge, title, VIP crown):
+//   • Flair next to their name on the site (name color, title, VIP crown):
 //     anything marked data-gz-uid="<account id>" gets it (gzDecorate)
 // Abilities bought there (Jumpscares, Pranks) are in Account → Abilities
 // (admin-core.js myPerks / perkRent).
@@ -23,7 +23,7 @@ const GZ_PERKS = [
     { v: "cursor:gold", name: "Gold cursor", price: 200000, kind: "cursor", id: "gold" },
     { v: "cursor:diamond", name: "Diamond cursor", price: 750000, kind: "cursor", id: "diamond" },
     { v: "cards:gold", name: "Golden game cards", price: 1000000, kind: "cards", id: "gold", note: "A gold shine around every game" },
-    { v: "vip", name: "VIP crown", price: 10000000, kind: "vip", note: "A crown next to your name on GN 2.0" }
+    { v: "vip", name: "VIP crown", price: 10000000, kind: "vip", note: "A gold crown next to your name on GN 2.0" }
 ];
 function gzOwned() {
     try {
@@ -116,8 +116,7 @@ async function gzDecorate(root = document) {
         if (f.namecolor === "rainbow") el.classList.add("gz-rainbow-name");
         else if (/^#[0-9a-f]{3,8}$/i.test(f.namecolor || "")) el.style.color = f.namecolor;
         const after = [];
-        if (f.vip) after.push(Object.assign(document.createElement("span"), { className: "gz-vip", textContent: "👑", title: "VIP (Gamble Zone)" }));
-        if (f.badge) after.push(Object.assign(document.createElement("span"), { className: "gz-badge", textContent: f.badge }));
+        if (f.vip) { const v = Object.assign(document.createElement("span"), { className: "gz-vip", title: "VIP (Gamble Zone)" }); v.innerHTML = gnIcon("crown"); after.push(v); }
         if (f.title) after.push(Object.assign(document.createElement("span"), { className: "gz-title", textContent: f.title }));
         el.after(...after);
     }

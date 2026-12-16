@@ -2231,14 +2231,14 @@ async function showGambleFlair() {
         // What this account unlocked for the site (js/gz-perks.js)
         try { localStorage.setItem("gnmath-gz-site", JSON.stringify({ uid: cloudUser.uid, list: Array.isArray(l.site) ? l.site.slice(0, 50) : [] })); } catch {}
         if (!document.body.contains(box)) return;
-        if (l.vip) name.insertAdjacentText("afterend", " 👑");
+        if (l.vip) name.insertAdjacentHTML("afterend", ` <span class="gz-vip" title="VIP (Gamble Zone)">${gnIcon("crown")}</span>`);
         if (l.namecolor === "rainbow") { name.style.background = "linear-gradient(90deg,#f87171,#fbbf24,#4ade80,#60a5fa,#c084fc)"; name.style.webkitBackgroundClip = name.style.backgroundClip = "text"; name.style.color = "transparent"; }
         else if (l.namecolor) name.style.color = l.namecolor;
         if (l.avatar) name.insertAdjacentText("beforebegin", l.avatar + " ");
         if (l.badge) name.insertAdjacentText("afterend", " " + l.badge);
         box.innerHTML = (l.title ? `<span style="border:1px solid var(--text-muted);border-radius:6px;padding:1px 6px;margin-right:8px;">${escapeHtml(l.title)}</span>` : "") +
             `<span style="color:var(--text-muted);">Gamble Zone: ${Math.floor(l.bal).toLocaleString()} tokens</span>` +
-            (l.shieldUntil > Date.now() ? `<span style="margin-left:8px;color:#22c55e;">🛡️ Shielded until ${new Date(l.shieldUntil).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</span>` : "");
+            (l.shieldUntil > Date.now() ? `<span style="margin-left:8px;color:#22c55e;display:inline-flex;align-items:center;gap:4px;">${gnIcon("shield")} Shielded until ${new Date(l.shieldUntil).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</span>` : "");
         box.style.display = "";
     } catch {}
 }
