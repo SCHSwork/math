@@ -9,7 +9,7 @@
 "use strict";
 const fs = require("fs"), fsp = fs.promises, path = require("path"), crypto = require("crypto");
 
-module.exports = function setupCasino({ app, verifyToken, gnUsername, isAdmin, STATE_DIR, log }) {
+module.exports = function setupCasino({ app, verifyToken, gnUsername, isAdmin, fdb, Timestamp, STATE_DIR, log }) {
 const FILE = path.join(STATE_DIR, "gamblezone.json");
 // Balances stay below MAX_BAL (1 quadrillion), far under the largest whole number
 // JavaScript counts exactly (about 9 quadrillion), so huge balances never round.
@@ -64,9 +64,41 @@ const add = (slot, id, name, price, v) => SHOP.push({ slot, id, name, price, v }
  ["shark", "Card Shark", 20000, "Card Shark"], ["highroller", "High Roller", 50000, "High Roller"], ["whale", "Whale", 150000, "Whale"],
  ["legend", "Legend", 500000, "Legend"], ["broke", "Always Broke", 2500, "Always Broke"]]
   .forEach(([id, n, p, v]) => add("title", id, n, p, v));
+// GN 2.0 perks: things for the website itself. "site" items are unlocked for good
+// (the site reads them from /api/gz/look); v is what the site turns on.
+[["scene-goldrush", "Gold Rush scene", 250000, "scene:goldrush"], ["scene-highroller", "High Roller scene", 500000, "scene:highroller"],
+ ["scene-diamond", "Diamond Vault scene", 1000000, "scene:diamond"], ["scene-jackpot", "Jackpot scene", 2500000, "scene:jackpot"],
+ ["color-gold", "Gold site color", 150000, "theme:gold"], ["color-rainbow", "Rainbow site color", 5000000, "theme:rainbow"],
+ ["cursor-gold", "Gold cursor", 200000, "cursor:gold"], ["cursor-diamond", "Diamond cursor", 750000, "cursor:diamond"],
+ ["cards-gold", "Golden game cards", 1000000, "cards:gold"], ["vip", "VIP crown on GN 2.0", 10000000, "vip"]]
+  .forEach(([id, n, p, v]) => add("site", id, n, p, v));
+// Abilities on GN 2.0 (Account → Abilities): one use, or 24 hours with a wait between uses.
+// v: ability | "1" (one use) or "day". Kept in Firebase (perkRent/<uid>), where the
+// database rules check them.
+[["scare-1", "Jumpscare (1 use)", 10000, "scare|1"], ["scare-day", "Jumpscares for 24 hours", 500000, "scare|day"],
+ ["troll-1", "Prank (1 use)", 10000, "troll|1"], ["troll-day", "Pranks for 24 hours", 500000, "troll|day"]]
+  .forEach(([id, n, p, v]) => add("ability", id, n, p, v));
 const SLOTS = ["avatar", "rocket", "cardback", "felt", "chip", "namecolor", "badge", "title"];
 const item = (slot, id) => SHOP.find(i => i.slot === slot && i.id === id);
-const owns = (u, slot, id) => { const it = item(slot, id); return !!it && (it.price === 0 || u.inv.includes(slot + ":" + id)); };
+const owns = (u, slot, id) => { const it = item(slot, id); return !!it && it.slot !== "ability" && (it.price === 0 || u.inv.includes(slot + ":" + id)); };
+// Give a bought ability on GN 2.0: perkRent/<uid> { uses: { ab: n }, d: { ab: until }, left, until, name }
+async function grantAbility(u, ab, kind) {
+    if (!fdb || !Timestamp) throw new Error("Abilities can't be bought right now (the server isn't connected to Firebase).");
+    const ref = fdb.collection("perkRent").doc(u.uid);
+    let out = null;
+    await fdb.runTransaction(async tx => {
+        const snap = await tx.get(ref);
+        const d = snap.exists ? snap.data() || {} : {};
+        const uses = Object.assign({}, d.uses || {}), dd = Object.assign({}, d.d || {});
+        if (kind === "1") { if ((uses[ab] || 0) >= 999) throw new Error("You already have plenty of those."); uses[ab] = (uses[ab] || 0) + 1; }
+        else { const cur = dd[ab] && dd[ab].toMillis ? dd[ab].toMillis() : 0; dd[ab] = Timestamp.fromMillis(Math.max(cur, Date.now()) + 86400000); }
+        const left = Object.values(uses).reduce((a, b) => a + (Number(b) || 0), 0);
+        const until = Object.values(dd).reduce((m, t) => Math.max(m, t && t.toMillis ? t.toMillis() : 0), 0);
+        tx.set(ref, { name: String(u.name || "").slice(0, 40), uses, d: dd, left, until: Timestamp.fromMillis(until) });
+        out = { uses: uses[ab] || 0, until: dd[ab] && dd[ab].toMillis ? dd[ab].toMillis() : 0 };
+    });
+    return out;
+}
 
 // ── players ──────────────────────────────────────────────────────────────────
 let data = { users: {} };
@@ -112,8 +144,12 @@ async function user(req) {
 // What other players see: name and flair only
 function pub(u) {
     const v = s => (item(s, u.eq[s]) || {}).v || "";
-    return { name: u.name, avatar: v("avatar"), namecolor: v("namecolor"), badge: v("badge"), title: v("title"), chip: v("chip") };
+    const o = { name: u.name, avatar: v("avatar"), namecolor: v("namecolor"), badge: v("badge"), title: v("title"), chip: v("chip") };
+    if (u.inv.includes("site:vip")) o.vip = true;
+    return o;
 }
+// GN 2.0 perks this player has unlocked (the "site" shop items)
+const sitePerks = u => SHOP.filter(i => i.slot === "site" && u.inv.includes("site:" + i.id)).map(i => i.v);
 function me(u) {
     return { name: u.name, bal: Math.floor(u.bal), held: Object.values(u.held).reduce((a, b) => a + b, 0), eq: u.eq, inv: u.inv, stats: u.stats,
              canRefill: u.bal < REFILL_BELOW && !Object.keys(u.held).length, look: pub(u),
@@ -160,13 +196,19 @@ api("post", "refill", u => {
     u.bal = START; u.stats.refills++; save();
     return { ok: true };
 });
-api("post", "buy", (u, b) => {
+api("post", "buy", async (u, b) => {
     const it = item(String(b.slot), String(b.id));
     if (!it) throw new Error("That isn't in the shop.");
     if (owns(u, it.slot, it.id)) throw new Error("You already have it.");
     if (u.bal < it.price) throw new Error("You need " + it.price.toLocaleString() + " tokens for that.");
+    if (it.slot === "ability") {
+        const [ab, kind] = it.v.split("|");
+        u.bal -= it.price; save();   // taken first, so it can't be spent twice while Firebase answers
+        try { const got = await grantAbility(u, ab, kind); return { ok: true, ability: Object.assign({ ab, kind }, got) }; }
+        catch (e) { u.bal += it.price; save(); log("gamblezone ability", e.message); throw new Error(/plenty|connected/.test(e.message) ? e.message : "Couldn't add it to your account. Your tokens are back; try again in a moment."); }
+    }
     u.bal -= it.price; u.inv.push(it.slot + ":" + it.id);
-    if (it.slot !== "emote") u.eq[it.slot] = it.id;
+    if (SLOTS.includes(it.slot)) u.eq[it.slot] = it.id;
     save();
     return { ok: true };
 });
@@ -235,7 +277,20 @@ app.get("/api/gz/look", async (req, res) => {
     res.set("Cache-Control", "no-store");
     const u = await user(req);
     if (!u) return res.status(401).json({ error: "not signed in" });
-    res.json(Object.assign(pub(u), { bal: Math.floor(u.bal) }));
+    res.json(Object.assign(pub(u), { bal: Math.floor(u.bal), site: sitePerks(u) }));
+});
+// Public: the flair of several accounts, for showing next to names on GN 2.0
+// (?u=uid1,uid2,…; only accounts with something to show)
+app.get("/api/gz/flair", (req, res) => {
+    res.set("Cache-Control", "public, max-age=60");
+    const out = {};
+    for (const uid of String(req.query.u || "").split(",").slice(0, 60)) {
+        const u = data.users[uid];
+        if (!u) continue;
+        const p = pub(u);
+        if (p.namecolor || p.badge || p.title || p.vip) out[uid] = { namecolor: p.namecolor, badge: p.badge, title: p.title, vip: !!p.vip };
+    }
+    res.json(out);
 });
 app.get("/api/gz/leaderboard", (req, res) => {
     res.set("Cache-Control", "public, max-age=15");

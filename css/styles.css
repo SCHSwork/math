@@ -3762,3 +3762,105 @@ body:has(#zoneViewer[style*="flex"]) > :is(header, main, footer, #owner-announce
 .poll3d-btn.primary:hover { filter: brightness(1.08); background: var(--primary, #fc2651); }
 .poll3d button:focus-visible { outline: 2px solid var(--text, #fff); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .poll3d { animation: none; transition: none; } }
+
+/* ── Gamble Zone exclusives (js/gz-perks.js) ──────────────────────────────── */
+.theme-gold {
+    --primary: #eab308;
+    --primary-hover: #ca8a04;
+    --primary-light: rgba(234, 179, 8, 0.16);
+    --primary-lighter: rgba(234, 179, 8, 0.08);
+    --shadow-glow: 0 0 22px rgba(250, 204, 21, 0.45);
+    --gradient-primary: linear-gradient(135deg, #fde047 0%, #eab308 45%, #a16207 100%);
+}
+/* Rainbow: the theme color goes around the color wheel, one small step a second
+   (cheap for slow computers), and stops while a game is open */
+@property --gzh { syntax: '<number>'; inherits: true; initial-value: 0; }
+@keyframes gzHue { to { --gzh: 360; } }
+.theme-rainbow {
+    --primary: hsl(var(--gzh) 85% 58%);
+    --primary-hover: hsl(var(--gzh) 85% 50%);
+    --primary-light: hsl(var(--gzh) 85% 58% / 0.16);
+    --primary-lighter: hsl(var(--gzh) 85% 58% / 0.08);
+    --shadow-glow: 0 0 22px hsl(var(--gzh) 85% 58% / 0.4);
+    --gradient-primary: linear-gradient(135deg, hsl(var(--gzh) 85% 58%), hsl(calc(var(--gzh) + 60) 85% 55%));
+    animation: gzHue 60s steps(60) infinite;
+}
+body.theme-rainbow:has(#zoneViewer[style*="flex"]), body.reduced-motion.theme-rainbow { animation-play-state: paused; }
+
+/* Scenes */
+body.theme-goldrush { --bg: #0d0802; --primary: #facc15; --primary-hover: #fde047; --primary-light: rgba(250,204,21,.18); --primary-lighter: rgba(250,204,21,.09); --gradient-primary: linear-gradient(135deg, #a16207, #facc15); --shadow-glow: 0 0 22px rgba(250,204,21,.45); }
+body.theme-highroller { --bg: #031a0e; --primary: #fbbf24; --primary-hover: #fcd34d; --primary-light: rgba(251,191,36,.18); --primary-lighter: rgba(251,191,36,.09); --gradient-primary: linear-gradient(135deg, #14532d, #b45309); --shadow-glow: 0 0 22px rgba(251,191,36,.4); }
+body.theme-diamond { --bg: #030b18; --primary: #67e8f9; --primary-hover: #a5f3fc; --primary-light: rgba(103,232,249,.18); --primary-lighter: rgba(103,232,249,.09); --gradient-primary: linear-gradient(135deg, #0e7490, #a5f3fc); --shadow-glow: 0 0 22px rgba(103,232,249,.45); }
+body.theme-jackpot { --bg: #12031a; --primary: #f43f5e; --primary-hover: #fb7185; --primary-light: rgba(244,63,94,.18); --primary-lighter: rgba(244,63,94,.09); --gradient-primary: linear-gradient(135deg, #be123c, #f59e0b); --shadow-glow: 0 0 22px rgba(244,63,94,.45); }
+
+/* Gold Rush: gold coins raining through a warm dark glow */
+.theme-goldrush #scene .a1 { display: block; inset: 0; background: radial-gradient(ellipse 90% 60% at 50% 110%, rgba(234, 179, 8, 0.28), transparent 70%), linear-gradient(180deg, #0d0802, #1f1405 75%, #2b1a04); }
+.theme-goldrush #scene .f1, .theme-goldrush #scene .f2 { display: block;
+    background-image: radial-gradient(circle at 10% 12%, #fde047 0 7px, #a16207 8px 9px, transparent 10px), radial-gradient(circle at 32% 44%, #fde047 0 9px, #a16207 10px 11px, transparent 12px),
+        radial-gradient(circle at 52% 8%, #fef08a 0 6px, #ca8a04 7px 8px, transparent 9px), radial-gradient(circle at 70% 60%, #fde047 0 8px, #a16207 9px 10px, transparent 11px),
+        radial-gradient(circle at 88% 26%, #fde047 0 7px, #a16207 8px 9px, transparent 10px), radial-gradient(circle at 20% 80%, #fef08a 0 6px, #ca8a04 7px 8px, transparent 9px),
+        radial-gradient(circle at 60% 90%, #fde047 0 9px, #a16207 10px 11px, transparent 12px), radial-gradient(circle at 42% 70%, #fde047 0 5px, #a16207 6px 7px, transparent 8px); }
+.theme-goldrush #scene .f1 { animation: scFallSway 14s linear infinite; opacity: 0.85; }
+.theme-goldrush #scene .f2 { animation: scFall 22s linear -9s infinite; opacity: 0.45; transform-origin: center; filter: blur(1px); }
+
+/* High Roller: green casino felt with chips drifting about */
+.theme-highroller #scene .a1 { display: block; inset: 0; background: radial-gradient(ellipse 70% 60% at 50% 45%, #166534, #052e16 70%, #021a0c); }
+.theme-highroller #scene .a2, .theme-highroller #scene .a3, .theme-highroller #scene .a4, .theme-highroller #scene .a5 { display: block; width: 11vmax; height: 11vmax; border-radius: 50%; opacity: 0.55;
+    border: 1.6vmax dashed rgba(255, 255, 255, 0.9); box-shadow: 0 1vmax 2vmax rgba(0, 0, 0, 0.5), inset 0 0 0 1vmax rgba(0, 0, 0, 0.15); }
+.theme-highroller #scene .a2 { left: 6%; top: 12%; background: #dc2626; animation: scFloatA 40s ease-in-out infinite alternate; }
+.theme-highroller #scene .a3 { right: 8%; top: 20%; background: #1d4ed8; width: 8vmax; height: 8vmax; border-width: 1.2vmax; animation: scFloatB 46s ease-in-out infinite alternate; }
+.theme-highroller #scene .a4 { left: 30%; bottom: 6%; background: #111827; animation: scFloatB 52s ease-in-out -10s infinite alternate; }
+.theme-highroller #scene .a5 { right: 22%; bottom: 14%; background: #ca8a04; width: 7vmax; height: 7vmax; border-width: 1vmax; animation: scFloatA 36s ease-in-out -5s infinite alternate; }
+
+/* Diamond Vault: sparkles and slowly turning diamonds */
+.theme-diamond #scene .a1 { display: block; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(34, 211, 238, 0.16), transparent 70%), linear-gradient(180deg, #030b18, #071a33); }
+.theme-diamond #scene .s1 { display: block; opacity: 0.8; }
+.theme-diamond #scene .a2, .theme-diamond #scene .a3, .theme-diamond #scene .a4 { display: block; width: 14vmax; height: 14vmax; opacity: 0.35;
+    background: linear-gradient(135deg, #ecfeff 0%, #67e8f9 35%, #0891b2 60%, #a5f3fc 100%); clip-path: polygon(25% 0, 75% 0, 100% 30%, 50% 100%, 0 30%); filter: drop-shadow(0 0 2vmax rgba(103, 232, 249, 0.6)); }
+.theme-diamond #scene .a2 { left: 8%; top: 18%; animation: scFloatA 38s ease-in-out infinite alternate; }
+.theme-diamond #scene .a3 { right: 10%; top: 8%; width: 9vmax; height: 9vmax; animation: scFloatB 44s ease-in-out infinite alternate; }
+.theme-diamond #scene .a4 { left: 55%; bottom: 4%; width: 11vmax; height: 11vmax; animation: scFloatB 50s ease-in-out -12s infinite alternate; }
+
+/* Jackpot: a dark lounge with marquee lights blinking around the edges */
+.theme-jackpot #scene .a1 { display: block; inset: 0; background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(244, 63, 94, 0.18), transparent 70%), linear-gradient(180deg, #12031a, #22062e); }
+.theme-jackpot #scene .a2, .theme-jackpot #scene .a3 { display: block; left: 0; right: 0; height: 22px;
+    background-image: radial-gradient(circle, #fde047 0 5px, rgba(253, 224, 71, 0.25) 6px, transparent 9px); background-size: 34px 22px; }
+.theme-jackpot #scene .a2 { top: 6px; animation: scTwinkle 0.9s steps(2) infinite alternate; }
+.theme-jackpot #scene .a3 { bottom: 6px; background-position: 17px 0; animation: scTwinkle 0.9s steps(2) -0.45s infinite alternate; }
+.theme-jackpot #scene .a4 { display: block; width: 50vmax; height: 50vmax; left: 50%; top: 50%; margin: -25vmax 0 0 -25vmax; border-radius: 50%;
+    background: radial-gradient(circle, rgba(245, 158, 11, 0.22), transparent 65%); animation: scPulse 3s ease-in-out infinite alternate; }
+.theme-jackpot #scene .f1 { display: block; opacity: 0.55;
+    background-image: radial-gradient(circle at 15% 20%, #f43f5e 0 3px, transparent 4px), radial-gradient(circle at 40% 55%, #fde047 0 3px, transparent 4px), radial-gradient(circle at 65% 15%, #22d3ee 0 3px, transparent 4px), radial-gradient(circle at 85% 70%, #a855f7 0 3px, transparent 4px), radial-gradient(circle at 30% 88%, #22c55e 0 3px, transparent 4px);
+    animation: scFallSway 18s linear infinite; }
+
+/* Cursors */
+body.gz-cursor-gold { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fef08a'/%3E%3Cstop offset='1' stop-color='%23ca8a04'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 2 L2 19 L7 14 L11 22 L14 20.5 L10 13 L17 13 Z' fill='url(%23g)' stroke='%23713f12' stroke-width='1.3'/%3E%3C/svg%3E") 2 2, auto; }
+body.gz-cursor-diamond { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ecfeff'/%3E%3Cstop offset='.5' stop-color='%2367e8f9'/%3E%3Cstop offset='1' stop-color='%230891b2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 2 L2 19 L7 14 L11 22 L14 20.5 L10 13 L17 13 Z' fill='url(%23g)' stroke='%23164e63' stroke-width='1.3'/%3E%3C/svg%3E") 2 2, auto; }
+
+/* Golden game cards */
+/* An outline, which none of the site styles (css/skins) use, so it works with all of them */
+body.gz-cards-gold:not(#z):not(#z) .zone-item { outline: 2px solid rgba(250, 204, 21, 0.85) !important; outline-offset: 0; }
+body.gz-cards-gold:not(#z):not(#z) .zone-item:hover { outline: 3px solid #fde047 !important; }
+
+/* Flair next to names (gzDecorate) */
+.gz-rainbow-name { background: linear-gradient(90deg, #f87171, #fbbf24, #4ade80, #60a5fa, #c084fc); -webkit-background-clip: text; background-clip: text; color: transparent !important; font-weight: 700; }
+.gz-vip, .gz-badge { margin-left: 0.25em; }
+.gz-title { margin-left: 0.4em; font-size: 0.78em; padding: 0 0.4em; border: 1px solid currentColor; border-radius: 5px; opacity: 0.75; font-weight: 600; white-space: nowrap; }
+
+/* Settings → Gamble Zone exclusives */
+.gz-perks { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.5rem; }
+.gz-perk { display: grid; gap: 0.15rem; text-align: left; min-height: 58px; padding: 0.55rem 0.7rem; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.gz-perk small { font-size: 11px; opacity: 0.9; display: inline-flex; align-items: center; gap: 0.25rem; }
+.gz-perk.locked { filter: saturate(0.6) brightness(0.75); }
+.gz-perks-row a { color: var(--accent-text, var(--primary)); font-weight: 600; }
+.gz-perk.active { outline: 2px solid var(--primary); outline-offset: 2px; }
+body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-scene-goldrush:not(.active) { background: radial-gradient(circle at 30% 40%, #fde047 0 5px, #a16207 6px 7px, transparent 8px), radial-gradient(circle at 75% 65%, #fde047 0 4px, #a16207 5px 6px, transparent 7px), linear-gradient(180deg, #1f1405, #2b1a04) !important; }
+body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-scene-highroller:not(.active) { background: radial-gradient(circle at 78% 40%, #dc2626 0 8px, #fff 9px 11px, transparent 12px), radial-gradient(ellipse at 50% 45%, #166534, #052e16) !important; }
+body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-scene-diamond:not(.active) { background: linear-gradient(135deg, transparent 60%, rgba(165, 243, 252, 0.5) 61% 70%, transparent 71%), linear-gradient(180deg, #030b18, #0e3a52) !important; }
+body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-scene-jackpot:not(.active) { background: radial-gradient(circle, rgba(253, 224, 71, 0.55) 0 2px, transparent 3px) 0 0 / 14px 10px, linear-gradient(180deg, #22062e, #4a0d2b) !important; }
+body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-theme-gold:not(.active) { background: linear-gradient(135deg, #fde047, #eab308 45%, #a16207) !important; }
+body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-theme-rainbow:not(.active) { background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7) !important; }
+body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-cursor-gold:not(.active) { background: linear-gradient(135deg, #78350f, #ca8a04) !important; }
+body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-cursor-diamond:not(.active) { background: linear-gradient(135deg, #164e63, #67e8f9) !important; }
+body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-cards-gold:not(.active) { background: linear-gradient(135deg, #1e293b, #1e293b) padding-box, linear-gradient(135deg, #fde047, #a16207) border-box !important; border: 2px solid transparent; }
+body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-vip:not(.active) { background: linear-gradient(135deg, #4c1d95, #b45309) !important; }

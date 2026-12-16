@@ -10,6 +10,21 @@ All the changes to GN 2.0, newest first.
 - **Make a SuperBoat** didn't load where githack is blocked: its files moved to jsDelivr, which blocks that repo's owner ("User genizy is blocked"). Files from repos jsDelivr refuses now go to the GN 2.0 Server (or GitHub) instead. AndreajnRcm4's repos are on that list now too.
 - **Royal Towers: Medieval TD** showed only its coin counter on a white screen. The page pins its 124×55 `<body>` in place with the full-size game hanging out of it, and the player hides what hangs out. Any pinned box much smaller than the game inside it now gets the whole window (it already did for empty ones).
 
+## December 16, 2026 — Gamble Zone perks for GN 2.0
+
+### Added
+- **Gamble Zone shop → GN 2.0 perks**, unlocked for good with tokens and turned on in **Settings → Colors → Gamble Zone exclusives**:
+  - Exclusive scenes: **Gold Rush** (250K), **High Roller** (500K), **Diamond Vault** (1M), **Jackpot** (2.5M)
+  - Exclusive site colors: **Gold** (150K) and **Rainbow** (5M, slowly cycles; one small step a second so it's easy on slow computers)
+  - **Gold cursor** (200K) and **Diamond cursor** (750K)
+  - **Golden game cards** (1M): a gold outline on every game, in every site style
+  - **VIP crown** (10M): a 👑 next to your name on GN 2.0
+- **Gamble Zone shop → Abilities on GN 2.0**: **Jumpscare** or **Prank** for one use (10,000 tokens each) or for 24 hours (500,000; 30 minutes between Jumpscares, 15 between Pranks). They show up in Account → Abilities with how many uses are left or when the pass ends. The database rules check them (perkRent/), so they can't be faked, and a one-time use is used up the moment it's used.
+- **Gamble Zone flair on the site**: name color, badge, title and VIP crown now show next to names on the ideas board and in the Admin Panel's account list, not just in your own Account panel.
+
+### Fixed
+- Abilities given by the owner: **Pranks** couldn't be used (the database didn't let their time be saved), and the **Sneaky** jumpscare style was turned down. Both work now.
+
 ## December 16, 2026 — Gamble Zone: token gifts and four new games
 
 ### Changed

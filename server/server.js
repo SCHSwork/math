@@ -3419,7 +3419,7 @@ async function isSiteAdminUid(uid) {
     if (!db) return false;
     try { return (await db.collection("admins").doc(uid).get()).exists; } catch { return false; }
 }
-try { require("./casino.js")({ app, verifyToken, gnUsername, isAdmin: isSiteAdminUid, STATE_DIR, log }); }
+try { require("./casino.js")({ app, verifyToken, gnUsername, isAdmin: isSiteAdminUid, fdb: db, Timestamp: admin.firestore.Timestamp, STATE_DIR, log }); }
 catch (e) { log("Gamble Zone didn't load:", e.message); app.use("/api/gz", (req, res) => res.status(503).json({ error: "Gamble Zone is down for a moment." })); }
 
 // The site itself is NOT served from here (home upload is only ~20 Mbps):

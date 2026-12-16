@@ -130,17 +130,40 @@ function isSiteOwner() { return !!(siteAdminState.owner && isSiteAdmin()); }
 function isSiteMod() { return isSiteAdmin() || !!(siteAdminState.mod && !siteAdminState.banned && cloudUser && siteAdminState.uid === cloudUser.uid); }
 // Abilities the owner gave this account ({ scare: 30, find: 5, boot: 60 },
 // minutes between uses), or null
+// Abilities this account can use: { ability: minutes between uses }. From the
+// owner (perks/<uid>) and from Gamble Zone (perkRent/<uid>: one-time uses, and
+// 24-hour passes with RENT_COOLDOWN minutes between uses).
+const RENT_COOLDOWN = { scare: 30, troll: 15 };
+function myRent() {
+    const r = siteAdminState.rent;
+    if (!r) return { uses: {}, d: {} };
+    const d = {};
+    for (const [k, t] of Object.entries(r.d || {})) if (t > Date.now()) d[k] = t;
+    const uses = {};
+    for (const [k, n] of Object.entries(r.uses || {})) if (n > 0) uses[k] = n;
+    return { uses, d };
+}
 function myPerks() {
-    return cloudUser && siteAdminState.uid === cloudUser.uid && !siteAdminState.banned && siteAdminState.perks && Object.keys(siteAdminState.perks).length ? siteAdminState.perks : null;
+    if (!cloudUser || siteAdminState.uid !== cloudUser.uid || siteAdminState.banned) return null;
+    const out = Object.assign({}, siteAdminState.perks || {});
+    const r = myRent();
+    for (const k of Object.keys(r.d)) if (!(k in out)) out[k] = RENT_COOLDOWN[k] || 30;
+    for (const k of Object.keys(r.uses)) if (!(k in out)) out[k] = 0;
+    return Object.keys(out).length ? out : null;
 }
 async function loadMyPerks(user = cloudUser) {
     if (!user || !cloudDb) return;
     try {
-        const [p, u] = await Promise.all([
+        const [p, u, r] = await Promise.all([
             cloudDb.collection("perks").doc(user.uid).get(),
-            cloudDb.collection("perkUse").doc(user.uid).get().catch(() => null)
+            cloudDb.collection("perkUse").doc(user.uid).get().catch(() => null),
+            cloudDb.collection("perkRent").doc(user.uid).get().catch(() => null)
         ]);
         siteAdminState.perks = p && p.exists ? ((p.data() || {}).a || null) : null;
+        if (r && r.exists) {
+            const d = r.data() || {}, ms = v => v && v.toMillis ? v.toMillis() : 0;
+            siteAdminState.rent = { uses: Object.assign({}, d.uses || {}), d: Object.fromEntries(Object.entries(d.d || {}).map(([k, v]) => [k, ms(v)])), left: Number(d.left) || 0 };
+        } else siteAdminState.rent = null;
         const use = {};
         if (u && u.exists) for (const [k, v] of Object.entries(u.data() || {})) use[k] = v && v.toMillis ? v.toMillis() : 0;
         siteAdminState.perkUse = use;

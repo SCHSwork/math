@@ -130,7 +130,7 @@ async function call(path, body) {
 }
 const get = p => call(p), post = (p, b = {}) => call(p, b);
 const pub = p => fetch(API + p).then(r => r.json());
-function toast(msg, cls) { const t = h(`<div class="toast ${cls || ""}">${esc(msg)}</div>`); document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+function toast(msg, cls) { const t = h(`<div class="toast ${cls || ""}">${esc(msg)}</div>`); document.body.appendChild(t); setTimeout(() => t.remove(), Math.max(2600, String(msg).length * 55)); }
 async function tryIt(fn) { try { return await fn(); } catch (e) { toast(e.message, "lose"); } }
 
 function setMe(m) {
@@ -580,8 +580,10 @@ function tableView(m, kind, id) {
 
 // ── Shop ─────────────────────────────────────────────────────────────────────
 VIEWS.shop = m => {
-  const NAMES = { avatar: "Avatars", emote: "Emotes", namecolor: "Name colors", badge: "Badges", title: "Titles", rocket: "Rocket skins", cardback: "Card backs", felt: "Table felt", chip: "Chips" };
-  const pv = i => i.slot === "avatar" || i.slot === "badge" ? i.v || "—" : i.slot === "emote" ? `<span style="font-weight:900;font-size:${i.v.length > 3 ? 18 : 34}px">${esc(i.v)}</span>`
+  const NAMES = { site: "GN 2.0 perks", ability: "Abilities on GN 2.0", avatar: "Avatars", emote: "Emotes", namecolor: "Name colors", badge: "Badges", title: "Titles", rocket: "Rocket skins", cardback: "Card backs", felt: "Table felt", chip: "Chips" };
+  const SITE_ICON = { "scene-goldrush": "🪙", "scene-highroller": "🎰", "scene-diamond": "💎", "scene-jackpot": "🎉", "color-gold": "🟡", "color-rainbow": "🌈", "cursor-gold": "🖱️", "cursor-diamond": "🖱️", "cards-gold": "🃏", vip: "👑" };
+  const DESC = { site: "Unlocked for good. Turn them on in GN 2.0 → Settings → Colors → Gamble Zone exclusives.", ability: "Use them on other players in GN 2.0 → Account → Abilities. One use is used up; a 24-hour pass works again after a wait (30 min for Jumpscares, 15 for Pranks)." };
+  const pv = i => i.slot === "site" ? SITE_ICON[i.id] || "⭐" : i.slot === "ability" ? `${i.v.startsWith("scare") ? "👻" : "🤪"}<span style="font-size:13px;font-weight:800;margin-left:4px">${i.v.endsWith("day") ? "24h" : "×1"}</span>` : i.slot === "avatar" || i.slot === "badge" ? i.v || "—" : i.slot === "emote" ? `<span style="font-weight:900;font-size:${i.v.length > 3 ? 18 : 34}px">${esc(i.v)}</span>`
     : i.slot === "namecolor" ? (i.v === "rainbow" ? `<span class="rainbow" style="font-size:18px">${esc(ME.name)}</span>` : `<span style="color:${i.v || "#e8ecf5"};font-weight:700;font-size:18px">${esc(ME.name)}</span>`)
     : i.slot === "title" ? (i.v ? `<span class="tag" style="font-size:14px">${esc(i.v)}</span>` : "—")
     : i.slot === "rocket" ? `<span style="font-size:30px;filter:drop-shadow(0 0 6px ${i.v.split("|")[1]})">🚀</span><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:${i.v.split("|")[0] === "rainbow" ? "linear-gradient(90deg,red,orange,yellow,green,blue,violet)" : i.v.split("|")[0]}"></span>`
@@ -590,10 +592,19 @@ VIEWS.shop = m => {
   const paint = () => {
     m.innerHTML = `<div style="max-width:1000px"><div class="row" style="margin-bottom:6px"><h2 style="margin:0;flex:none">Shop</h2><span></span></div><div class="stage" style="min-height:0;margin-bottom:14px"><div style="display:flex;align-items:center;gap:12px">${nameTag(ME.look, true)}</div>
       <div class="note">Your look shows at the tables, in Rocket, on the leaderboard, and next to your name on GN 2.0. Items are bought with free tokens only.</div></div>
-      ${Object.keys(NAMES).map(slot => `<h3>${NAMES[slot]}</h3><div class="shopgrid">${SHOP.filter(i => i.slot === slot).map(i => { const own = i.price === 0 || ME.inv.includes(slot + ":" + i.id), eq = ME.eq[slot] === i.id;
-        return `<div class="item ${eq ? "eq" : ""}"><div class="pv">${pv(i)}</div><b>${esc(i.name)}</b>${slot === "emote" ? (own ? `<span class="dim">Owned</span>` : `<button class="go" data-buy="${slot}|${i.id}">● ${fmt(i.price)}</button>`)
+      ${Object.keys(NAMES).map(slot => `<h3>${NAMES[slot]}</h3>${DESC[slot] ? `<div class="note" style="margin:-6px 0 10px">${DESC[slot]}</div>` : ""}<div class="shopgrid">${SHOP.filter(i => i.slot === slot).map(i => { const own = i.price === 0 || ME.inv.includes(slot + ":" + i.id), eq = ME.eq[slot] === i.id;
+        return `<div class="item ${eq ? "eq" : ""}"><div class="pv">${pv(i)}</div><b>${esc(i.name)}</b>${slot === "ability" ? `<button class="go" data-buy="${slot}|${i.id}" ${ME.bal < i.price ? "disabled" : ""}>● ${fmt(i.price)}</button>`
+          : slot === "site" ? (own ? `<span class="win">Owned</span>` : `<button class="go" data-buy="${slot}|${i.id}" ${ME.bal < i.price ? "disabled" : ""}>● ${fmt(i.price)}</button>`)
+          : slot === "emote" ? (own ? `<span class="dim">Owned</span>` : `<button class="go" data-buy="${slot}|${i.id}">● ${fmt(i.price)}</button>`)
           : eq ? `<span class="win">Equipped</span>` : own ? `<button data-eq="${slot}|${i.id}">Equip</button>` : `<button class="go" data-buy="${slot}|${i.id}" ${ME.bal < i.price ? "disabled" : ""}>● ${fmt(i.price)}</button>`}</div>`; }).join("")}</div>`).join("")}</div>`;
-    m.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const [slot, id] = b.dataset.buy.split("|"); tryIt(async () => { await post("buy", { slot, id }); toast("Bought!", "win"); paint(); }); });
+    m.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const [slot, id] = b.dataset.buy.split("|"); tryIt(async () => {
+      const it = SHOP.find(x => x.slot === slot && x.id === id);
+      if (it && it.price >= 100000 && !confirm(`Buy ${it.name} for ${fmt(it.price)} tokens?`)) return;
+      const d = await post("buy", { slot, id });
+      if (d.ability) toast(d.ability.kind === "1" ? `Bought! You have ${d.ability.uses} to use in GN 2.0 → Account → Abilities.` : `Bought! Yours until ${new Date(d.ability.until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}. Use it in GN 2.0 → Account → Abilities.`, "win");
+      else if (slot === "site") toast("Unlocked! Turn it on in GN 2.0 → Settings → Colors.", "win");
+      else toast("Bought!", "win");
+      paint(); }); });
     m.querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { const [slot, id] = b.dataset.eq.split("|"); tryIt(async () => { await post("equip", { slot, id }); paint(); }); });
   };
   paint();

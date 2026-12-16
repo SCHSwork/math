@@ -1026,6 +1026,7 @@ function renderAdminList() {
         list.appendChild(more);
     }
     if (!rows.length) list.innerHTML = `<p class="admin-footnote">No accounts match.</p>`;
+    if (typeof gzDecorate === "function") gzDecorate(list);
 }
 
 function adminRow(p) {
@@ -1034,6 +1035,7 @@ function adminRow(p) {
     const sum = document.createElement("summary");
     const name = document.createElement("b");
     name.textContent = p.username || "(unknown)";
+    name.dataset.gzUid = p.uid;   // Gamble Zone flair (js/gz-perks.js)
     sum.appendChild(name);
     for (const [label, cls] of adminRoleBadges(p)) {
         const b = document.createElement("span");
@@ -1324,25 +1326,41 @@ function perksEditor(p) {
 
 // The Abilities panel, for someone the owner gave abilities to
 let perksTicker = null;
-function perkReadyAt(k) {
-    const cd = (myPerks() || {})[k];
-    const last = siteAdminState.perkUse[k] || 0;
-    return cd == null ? Infinity : last + cd * 60000;
+// When ability k can next be used, and which kind of it would be used then:
+// "owner" (given by the site owner), "pass" (a Gamble Zone 24-hour pass) or
+// "use" (a Gamble Zone one-time use, which gets used up)
+function perkPlan(k) {
+    const last = siteAdminState.perkUse[k] || 0, now = Date.now(), r = myRent();
+    const own = siteAdminState.perks && k in siteAdminState.perks ? last + siteAdminState.perks[k] * 60000 : Infinity;
+    const pass = r.d[k] ? last + (RENT_COOLDOWN[k] || 30) * 60000 : Infinity;
+    if (own <= now) return { at: own, kind: "owner" };
+    if (pass <= now && pass < r.d[k]) return { at: pass, kind: "pass" };
+    if (r.uses[k] > 0) return { at: 0, kind: "use" };
+    const at = Math.min(own, pass < (r.d[k] || 0) ? pass : Infinity);
+    return { at, kind: at === own ? "owner" : "pass" };
 }
+function perkReadyAt(k) { return perkPlan(k).at; }
 // One write that uses ability k: its time in perkUse/ plus the action itself
+// (and, for a Gamble Zone one-time use, one use taken off perkRent/)
 async function usePerk(k, apply, log) {
-    const mark = b => b.set(cloudDb.collection("perkUse").doc(cloudUser.uid), { [k]: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    const plan = perkPlan(k);
+    const spend = plan.kind === "use" && plan.at <= Date.now();
+    const mark = b => {
+        b.set(cloudDb.collection("perkUse").doc(cloudUser.uid), { [k]: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        if (spend) b.update(cloudDb.collection("perkRent").doc(cloudUser.uid), { ["uses." + k]: siteAdminState.rent.uses[k] - 1, left: siteAdminState.rent.left - 1 });
+    };
     try {
         if (log) await loggedWrite(log[0], log[1], log[2], log[3], b => { mark(b); apply(b); });
         else { const b = cloudDb.batch(); mark(b); apply(b); await b.commit(); }
     } catch (e) {
         if (/permission/i.test(String(e && (e.code || e.message)))) {
             await loadMyPerks();
-            throw new Error(myPerks() && k in myPerks() ? "it isn't ready yet. Wait for the timer." : "you don't have that ability anymore.");
+            throw new Error(myPerks() && k in myPerks() ? (perkPlan(k).at <= Date.now() ? "the site's rules haven't caught up yet. Try again in a minute." : "it isn't ready yet. Wait for the timer.") : "you don't have that ability anymore.");
         }
         throw e;
     }
     siteAdminState.perkUse[k] = Date.now();
+    if (spend) { siteAdminState.rent.uses[k]--; siteAdminState.rent.left--; }
 }
 async function openAbilitiesPanel() {
     if (!cloudUser) { notify("Sign in first."); openAccountPanel(); return; }
@@ -1353,7 +1371,7 @@ async function openAbilitiesPanel() {
     body.innerHTML = `<p class="admin-summary">Loading…</p>`;
     await loadMyPerks();
     const perks = myPerks();
-    if (!perks) { body.innerHTML = `<p>This account doesn't have any abilities. The site owner gives them out.</p>`; return; }
+    if (!perks) { body.innerHTML = `<p>This account doesn't have any abilities. The site owner gives them out, or you can buy Jumpscares and Pranks in the <a href="play/gamblezone/#shop" target="_blank">Gamble Zone shop</a>.</p>`; return; }
     body.innerHTML = `
         <div class="perk-status" id="perk-status"></div>
         <div class="admin-toolbar"><button type="button" class="finder-chip" id="perk-refresh">Refresh</button></div>
@@ -1366,14 +1384,17 @@ async function openAbilitiesPanel() {
     const tick = () => {
         if (!document.body.contains(status)) { clearInterval(perksTicker); perksTicker = null; return; }
         const now = Date.now();
-        status.innerHTML = PERKS.filter(x => x[0] in perks).map(([k, label, icon]) => {
+        const rent = myRent();
+        status.innerHTML = PERKS.filter(x => x[0] in (myPerks() || {})).map(([k, label, icon]) => {
             const at = perkReadyAt(k);
-            return `<span class="perk-pill ${at <= now ? "ready" : ""}">${gnIcon(icon)} ${label}: ${at <= now ? "ready" : "ready in " + inText(at - now)}</span>`;
+            const extra = [rent.uses[k] ? `${rent.uses[k]} one-time use${rent.uses[k] === 1 ? "" : "s"} left` : "", rent.d[k] ? `pass until ${new Date(rent.d[k]).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""].filter(Boolean).join(", ");
+            return `<span class="perk-pill ${at <= now ? "ready" : ""}">${gnIcon(icon)} ${label}: ${at <= now ? "ready" : at === Infinity ? "used up" : "ready in " + inText(at - now)}${extra ? ` (${extra})` : ""}</span>`;
         }).join("");
         document.querySelectorAll("[data-perk-btn]").forEach(b => {
             const ready = perkReadyAt(b.dataset.perkBtn) <= now;
             if (!b.dataset.busy) b.disabled = !ready;
-            b.title = ready ? "" : "Ready in " + inText(perkReadyAt(b.dataset.perkBtn) - now);
+            const at = perkReadyAt(b.dataset.perkBtn);
+            b.title = ready ? "" : at === Infinity ? "None left. Buy more in Gamble Zone." : "Ready in " + inText(at - now);
         });
     };
     clearInterval(perksTicker);

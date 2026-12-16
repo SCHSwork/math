@@ -290,7 +290,9 @@ async function openIdeasBoard() {
         const t = document.createElement("b");
         t.textContent = f.title;
         const meta = document.createElement("small");
-        meta.textContent = `${f.status === "done" ? "Added to the site" : "Suggested"} by ${f.username || "someone"}${feedbackDate(f) ? " · " + feedbackDate(f) : ""}`;
+        const who = Object.assign(document.createElement("span"), { textContent: f.username || "someone" });
+        if (f.uid) who.dataset.gzUid = f.uid;   // Gamble Zone flair (js/gz-perks.js)
+        meta.append(`${f.status === "done" ? "Added to the site" : "Suggested"} by `, who, feedbackDate(f) ? " · " + feedbackDate(f) : "");
         text.append(t);
         if (f.details) { const p = document.createElement("p"); p.textContent = f.details; text.appendChild(p); }
         if (f.note) { const n = document.createElement("small"); n.className = "fb-mod-note"; n.textContent = "Mod: " + f.note; text.appendChild(n); }
@@ -298,6 +300,7 @@ async function openIdeasBoard() {
         row.append(vote, text);
         box.appendChild(row);
     }
+    if (typeof gzDecorate === "function") gzDecorate(box);
 }
 
 // ── Mods: review reports and ideas (Admin Panel → Reports & ideas) ─────────

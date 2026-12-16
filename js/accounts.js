@@ -2228,7 +2228,10 @@ async function showGambleFlair() {
         const r = await fetch("https://data.learnresearch.org/api/gz/look", { headers: { Authorization: "Bearer " + await cloudUser.getIdToken() } });
         if (!r.ok) return;
         const l = await r.json();
+        // What this account unlocked for the site (js/gz-perks.js)
+        try { localStorage.setItem("gnmath-gz-site", JSON.stringify({ uid: cloudUser.uid, list: Array.isArray(l.site) ? l.site.slice(0, 50) : [] })); } catch {}
         if (!document.body.contains(box)) return;
+        if (l.vip) name.insertAdjacentText("afterend", " 👑");
         if (l.namecolor === "rainbow") { name.style.background = "linear-gradient(90deg,#f87171,#fbbf24,#4ade80,#60a5fa,#c084fc)"; name.style.webkitBackgroundClip = name.style.backgroundClip = "text"; name.style.color = "transparent"; }
         else if (l.namecolor) name.style.color = l.namecolor;
         if (l.avatar) name.insertAdjacentText("beforebegin", l.avatar + " ");

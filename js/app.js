@@ -3898,7 +3898,9 @@ const SCENE_THEMES = {
     clouds: "Sunny sky", autumn: "Autumn leaves", sakura: "Cherry blossom", snow: "Snowfall", aurora: "Aurora", storm: "Thunderstorm", ocean: "Deep sea",
     confetti: "Confetti", waves: "Wavy", pastel: "Pastel dream", prism: "Prism", honeycomb: "Honeycomb", gameicons: "Game icons",
     arcade: "Retro arcade", synthwave: "Retro sunset", neoncity: "Neon city", coderain: "Code rain", lava: "Lava", halloween: "Halloween",
-    aura: "Spirit aura", custom: "Your own picture"
+    aura: "Spirit aura", custom: "Your own picture",
+    // Gamble Zone exclusives (js/gz-perks.js): not in the free picker below
+    goldrush: "Gold Rush", highroller: "High Roller", diamond: "Diamond Vault", jackpot: "Jackpot"
 };
 // How the scene picker groups them, and which scenes are bright (dark text on light panels)
 const SCENE_GROUPS = { "Space": ["space", "starry", "andromeda", "blackhole", "saturn", "nebula"],
@@ -3906,7 +3908,9 @@ const SCENE_GROUPS = { "Space": ["space", "starry", "andromeda", "blackhole", "s
     "Patterns": ["confetti", "waves", "pastel", "prism", "honeycomb", "gameicons"],
     "Fun": ["aura", "arcade", "synthwave", "neoncity", "coderain", "lava", "halloween"] };
 const LIGHT_SCENES = new Set(["clouds", "autumn", "pastel", "confetti", "waves"]);
-const AVAILABLE_THEMES = [...COLOR_THEMES, ...Object.keys(SCENE_THEMES)];
+// Gamble Zone exclusive colors (js/gz-perks.js)
+const GZ_COLOR_THEMES = ["gold", "rainbow"];
+const AVAILABLE_THEMES = [...COLOR_THEMES, ...GZ_COLOR_THEMES, ...Object.keys(SCENE_THEMES)];
 function themeLabel(t) { return SCENE_THEMES[t] || (t[0].toUpperCase() + t.slice(1)); }
 const TAB_CLOAK_STORAGE_KEYS = {
     title: "gnmath-tab-cloak-title",
@@ -5205,6 +5209,7 @@ function openSettingsPanel() {
                     ${COLOR_THEMES.map(t => `<button class="theme-button" data-theme-option="${t}" onclick="setTheme('${t}')">${themeLabel(t)}</button>`).join("")}
                 </div>
             </div>
+            ${typeof gzPerksSettingsHtml === "function" ? gzPerksSettingsHtml() : ""}
             <p class="set-note scenes-off-note">Scenes and your own background only show with the Default, Glass and 3D styles, so they're hidden for this style.</p>
             <div class="set-row set-col needs-scenes"><div class="set-text"><span class="set-label">Scenes</span><small>Animated backgrounds with their own colors. Scenes marked with a sun are bright; the rest are dark.</small></div>
                 ${Object.entries(SCENE_GROUPS).map(([group, list]) => `<div class="scene-group">${group}</div>
