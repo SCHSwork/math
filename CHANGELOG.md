@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 16, 2026 — Change your username
+
+### Added
+- **Account → Change username.** Players can pick a new username once every 14 days (enforced by the database rules, not just the page). Saves, progress, roles and everything else stay the same, since they're kept by account ID. The old name is saved for them for 14 days, so nobody else can take it, and they can switch back to it any time in that window (switching back doesn't count as another change). After that, anyone can take it. Accounts with a password confirm it first, and the new name works in the sign-in box right away. Accounts from before emails sign in with their username, so they're told to add an email first. Admins can let someone change early by deleting their `nameChanges/<account ID>` document in Firebase.
+
 ## December 16, 2026 — Messages on reports
 
 ### Added

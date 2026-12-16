@@ -1254,6 +1254,21 @@ function currentUsername() {
     return USERNAME_RE.test(n) ? n : "";
 }
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
+// After a username change, the old name is held for its owner for
+// USERNAME_HOLD_DAYS (usernames/<name> { held, heldAt }); then anyone can take it.
+const USERNAME_HOLD_DAYS = 14;
+function usernameHeldUntil(d) {
+    const at = d && d.held && d.heldAt && typeof d.heldAt.toMillis === "function" ? d.heldAt.toMillis() : 0;
+    return at ? at + USERNAME_HOLD_DAYS * 86400000 : 0;
+}
+// Is this usernames/<name> snapshot someone else's (or held for someone)?
+function usernameTaken(snap, uid = "") {
+    if (!snap || !snap.exists) return false;
+    const d = snap.data() || {};
+    if (uid && d.uid === uid) return false;
+    const until = usernameHeldUntil(d);
+    return !(until && Date.now() >= until);
+}
 // The account's username is kept in its display name. Linking Google (and
 // sometimes signing in with it) replaces that with the Google name (their real
 // name), which made the site treat the account as having no username: its
@@ -1400,7 +1415,7 @@ async function cloudSignIn(create) {
         say("Creating account…");
         try {
             const taken = await cloudDb.collection("usernames").doc(u).get();
-            if (taken.exists) return say("That username is taken.");
+            if (usernameTaken(taken)) return say("That username is taken.");
         } catch (e) { /* checked again when it's claimed */ }
         let user = null;
         try {
@@ -1511,6 +1526,112 @@ async function cloudChangeEmail() {
         say(friendlyAuthError(e));
     }
 }
+// Change username (accounts with an email; older ones add an email first,
+// since their username is how they sign in). Once every USERNAME_CHANGE_DAYS,
+// which the database rules enforce (nameChanges/<uid>). The old name is held
+// for them for USERNAME_HOLD_DAYS, so nobody else can take it and they can
+// switch back any time in that window (that doesn't count as another change).
+// Saves, progress, roles and everything else are kept by account ID, so
+// nothing else changes.
+const USERNAME_CHANGE_DAYS = 14;
+let renameInfo = null;   // { at, from, to, n } from nameChanges/<uid>, when loaded
+function renameDate(ms) { return new Date(ms).toLocaleDateString([], { month: "long", day: "numeric" }); }
+// The old name still held for this account, if any: { name, until }
+function renameHeld() {
+    const nc = renameInfo;
+    if (!nc || !nc.from || !nc.at) return null;
+    const until = nc.at + USERNAME_HOLD_DAYS * 86400000;
+    return Date.now() < until && nc.to === currentUsername() ? { name: nc.from, until } : null;
+}
+async function loadRenameInfo() {
+    const box = document.getElementById("acct-rename-held");
+    if (!cloudUser || isLegacyAccount() || !box) return;
+    try {
+        const d = await cloudDb.collection("nameChanges").doc(cloudUser.uid).get();
+        const v = d.exists ? d.data() : null;
+        renameInfo = v ? { at: v.at && typeof v.at.toMillis === "function" ? v.at.toMillis() : 0, from: String(v.from || ""), to: String(v.to || ""), n: Number(v.n) || 0 } : null;
+    } catch (e) { renameInfo = null; }
+    const held = renameHeld();
+    const next = renameInfo && renameInfo.at ? renameInfo.at + USERNAME_CHANGE_DAYS * 86400000 : 0;
+    box.innerHTML = "";
+    if (held) {
+        const p = document.createElement("p");
+        p.className = "acct-hint";
+        p.append("Your old username ", Object.assign(document.createElement("b"), { textContent: held.name }), ` is saved for you until ${renameDate(held.until)}, so nobody else can take it. You can switch back to it any time before then.`);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "settings-button";
+        btn.textContent = `Switch back to ${held.name}`;
+        btn.onclick = () => { const i = document.getElementById("acct-rename"); if (i) i.value = held.name; cloudChangeUsername(); };
+        box.append(p, btn);
+    }
+    if (next && Date.now() < next) {
+        const p = document.createElement("p");
+        p.className = "acct-hint";
+        p.textContent = `You can pick a new username on ${renameDate(next)}.`;
+        box.appendChild(p);
+    }
+}
+async function cloudChangeUsername() {
+    const input = document.getElementById("acct-rename");
+    const pwIn = document.getElementById("acct-rename-pw");
+    const msg = document.getElementById("acct-rename-msg");
+    const say = t => { if (msg) msg.textContent = t; };
+    if (!cloudUser || isLegacyAccount()) return;
+    const old = currentUsername();
+    const u = normalizeUsername(input?.value);
+    if (!USERNAME_RE.test(u)) return say("Username: 3–20 letters, numbers, or _");
+    if (u === old) return say("That's already your username.");
+    const pw = pwIn ? pwIn.value : "";
+    if (hasPassword() && !pw) { pwIn?.focus(); return say("Enter your password."); }
+    say("Checking…");
+    try {
+        if (hasPassword()) await cloudUser.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(cloudUser.email, pw));
+        const ncRef = cloudDb.collection("nameChanges").doc(cloudUser.uid);
+        const nc = await ncRef.get();
+        const ncd = nc.exists ? nc.data() : null;
+        const last = ncd && ncd.at && typeof ncd.at.toMillis === "function" ? ncd.at.toMillis() : 0;
+        // Going back to the name that's held for them
+        const back = !!(ncd && last && ncd.from === u && ncd.to === old && Date.now() < last + USERNAME_HOLD_DAYS * 86400000);
+        const next = last + USERNAME_CHANGE_DAYS * 86400000;
+        if (!back && last && Date.now() < next) return say(`You can change your username again on ${renameDate(next)}.${ncd.from && Date.now() < last + USERNAME_HOLD_DAYS * 86400000 ? ` You can still switch back to ${ncd.from}.` : ""}`);
+        const oldRef = cloudDb.collection("usernames").doc(old), newRef = cloudDb.collection("usernames").doc(u);
+        const [oldDoc, newDoc] = await Promise.all([oldRef.get(), newRef.get()]);
+        if (usernameTaken(newDoc, cloudUser.uid)) return say("That username is taken.");
+        if (newDoc.exists && newDoc.data().uid === cloudUser.uid && !back) return say("Something's wrong with that username. Ask an admin.");
+        if (!oldDoc.exists || oldDoc.data().uid !== cloudUser.uid) return say("Something's wrong with your current username. Ask an admin.");
+        const ok = back
+            ? await askConfirm(`Your username will be "${u}" again. "${old}" is freed for anyone to take. This doesn't count as another change.`, { title: `Switch back to ${u}?`, confirmText: "Switch back" })
+            : await askConfirm(`Your username will be "${u}" instead of "${old}". Your saves and progress stay the same. "${old}" is saved for you for ${USERNAME_HOLD_DAYS} days in case you want it back. You can't pick another new name for ${USERNAME_CHANGE_DAYS} days.`, { title: "Change username?", confirmText: "Change it" });
+        if (!ok) return say("");
+        say("Changing…");
+        const FV = firebase.firestore.FieldValue;
+        const b = cloudDb.batch();
+        if (back) {
+            b.delete(oldRef);
+            b.set(newRef, { uid: cloudUser.uid, e: true });
+            b.set(ncRef, { at: ncd.at, from: old, to: u, n: (Number(ncd.n) || 0) + 1 });
+        } else {
+            b.update(oldRef, { held: true, heldAt: FV.serverTimestamp() });
+            b.set(newRef, { uid: cloudUser.uid, e: true });
+            b.set(ncRef, { at: FV.serverTimestamp(), from: old, to: u, n: (ncd ? Number(ncd.n) || 0 : 0) + 1 });
+        }
+        await b.commit();
+        await cloudUser.updateProfile({ displayName: u });
+        try { await cloudUser.getIdToken(true); } catch {}
+        rememberUsername(); rememberLogin();
+        if (pw) sealLoginForUsername(pw);   // so the new username works in the sign-in box
+        if (typeof profileBeat === "function") profileBeat(true).catch(() => {});
+        say("");
+        updateAccountButton();
+        notify(back ? `Your username is ${u} again.` : `Your username is now ${u}. "${old}" is saved for you until ${renameDate(Date.now() + USERNAME_HOLD_DAYS * 86400000)}.`, { type: "success", duration: 8000 });
+        openAccountPanel();
+    } catch (e) {
+        console.warn("Couldn't change username", e);
+        say(/permission/i.test(e.code || e.message || "") ? "Couldn't change it. That name may have just been taken, or it's too soon since your last change." : friendlyAuthError(e));
+    }
+}
+
 // Accounts from before emails: add one (for password resets). Firebase emails
 // a link; once it's clicked, the account signs in with that email.
 async function cloudAddEmail() {
@@ -1596,7 +1717,7 @@ async function cloudPickUsername() {
     say("Saving…");
     try {
         const ref = cloudDb.collection("usernames").doc(u);
-        if ((await ref.get()).exists) return say("That username is taken.");
+        if (usernameTaken(await ref.get())) return say("That username is taken.");
         await ref.set({ uid: cloudUser.uid, e: true });
         await cloudUser.updateProfile({ displayName: u });
         location.reload();
@@ -1689,6 +1810,13 @@ async function cloudDeleteAccount() {
             const nameRef = cloudDb.collection("usernames").doc(currentUsername() || "-");
             const nd = await nameRef.get();
             if (nd.exists && nd.data().uid === cloudUser.uid) await nameRef.delete();
+            // An old username still held for this account goes too
+            const nc = await cloudDb.collection("nameChanges").doc(cloudUser.uid).get();
+            const from = nc.exists ? String(nc.data().from || "") : "";
+            if (USERNAME_RE.test(from)) {
+                const heldRef = cloudDb.collection("usernames").doc(from), hd = await heldRef.get();
+                if (hd.exists && hd.data().uid === cloudUser.uid) await heldRef.delete();
+            }
         } catch (e) {}
         try {
             const subs = await cloudDb.collection("submissions").where("uid", "==", cloudUser.uid).get();
@@ -2176,6 +2304,19 @@ function openAccountPanel(mode) {
                 <button class="settings-button" onclick="cloudChangePassword()">Change password</button>
                 <p id="acct-pw-msg" class="acct-msg" role="status"></p>
             </details>` : ""}
+            <details class="acct-section" id="acct-rename-section" ontoggle="if (this.open) loadRenameInfo()">
+                <summary>Change username</summary>
+                ${isLegacyAccount()
+                    ? `<p class="acct-hint">Your username is how you sign in, so add an email first (below). After that you can change your username here.</p>`
+                    : `<p class="acct-hint">Pick a new username: 3–20 letters, numbers or _. Your saves and progress stay the same. You can change it once every ${USERNAME_CHANGE_DAYS} days, and your old one is saved for you for ${USERNAME_HOLD_DAYS} days in case you want it back.</p>
+                <div id="acct-rename-held"></div>
+                <label for="acct-rename">New username</label>
+                <input id="acct-rename" maxlength="20" autocomplete="off" spellcheck="false" value="">
+                ${hasPassword() ? `<label for="acct-rename-pw">Your password</label>
+                <input type="password" id="acct-rename-pw" autocomplete="current-password">` : ""}
+                <button class="settings-button" onclick="cloudChangeUsername()">Change username</button>
+                <p id="acct-rename-msg" class="acct-msg" role="status"></p>`}
+            </details>
             ${!isLegacyAccount() && hasPassword() ? `<details class="acct-section" id="acct-chemail-section">
                 <summary>Change email</summary>
                 <p class="acct-hint">Your email is <b>${escapeHtml(cloudUser.email || "")}</b>. We'll send a link to the new one; it changes when you click it, and you sign in with the new email after that.</p>

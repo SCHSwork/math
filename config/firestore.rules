@@ -158,6 +158,9 @@ service cloud.firestore {
     // Accounts with a real email (new ones, and old ones that added one) claim
     // their username here: usernames/<name> { uid, e: has a real email }.
     // Anyone can look one up (to see if it's taken); only admins can list them.
+    // After a username change the old name stays claimed for 14 days with
+    // held: true and heldAt, so nobody else can take it and its owner can
+    // switch back; after that, someone else can take it over.
     match /usernames/{name} {
       allow get: if true;
       allow list: if isAdmin();
@@ -165,19 +168,57 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'e']) && request.resource.data.e is bool
         && request.resource.data.uid is string
         && (isAdmin() || (request.auth != null && request.resource.data.uid == request.auth.uid
-          && (request.auth.token.email == name + '@gnmath.local' || !isLegacyAuth())));
+          && (request.auth.token.email == name + '@gnmath.local' || (!isLegacyAuth() && (!hasUsernameToken() || renamingTo(name))))));
       // le: the sign-in email locked with the account's password, so the
       // username can be used to sign in (js/accounts.js sealLoginEmail)
       allow update: if request.auth != null && resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'e', 'le']) && request.resource.data.e is bool
+        && request.resource.data.keys().hasOnly(['uid', 'e', 'le', 'held', 'heldAt']) && request.resource.data.e is bool
         && request.resource.data.uid == resource.data.uid
+        && (!('held' in request.resource.data) || (request.resource.data.held == true
+          && (request.resource.data.heldAt == request.time || request.resource.data.get('heldAt', null) == resource.data.get('heldAt', null))))
         && (!('le' in request.resource.data) || (request.resource.data.le is map
           && request.resource.data.le.keys().hasOnly(['s', 'v', 'c', 'n'])
           && request.resource.data.le.c is string && request.resource.data.le.c.size() <= 600
           && request.resource.data.le.s is string && request.resource.data.le.s.size() <= 40
           && request.resource.data.le.v is string && request.resource.data.le.v.size() <= 40
           && request.resource.data.le.n is int));
+      // A held name whose 14 days are up: someone else claims it (same checks as a new claim)
+      allow update: if request.auth != null && resource.data.get('held', false) == true
+        && request.time >= resource.data.heldAt + duration.value(14, 'd')
+        && name.matches('[a-z0-9_]{3,20}')
+        && request.resource.data.keys().hasOnly(['uid', 'e']) && request.resource.data.e is bool
+        && request.resource.data.uid == request.auth.uid
+        && (isAdmin() || request.auth.token.email == name + '@gnmath.local' || (!isLegacyAuth() && (!hasUsernameToken() || renamingTo(name))));
       allow delete: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
+    }
+
+    // Username changes (js/accounts.js cloudChangeUsername): nameChanges/<uid>
+    // { at, from, to, n }. An account that already has a username can only claim
+    // a new one together with this, and only once every 14 days. The old name
+    // must be given up or held (see usernames/) in the same write. Switching
+    // back to the held name is allowed any time while it's held, and keeps the
+    // date of the change (so it doesn't let anyone change more often). Admins can delete it to let someone
+    // change again early.
+    match /nameChanges/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isStaff());
+      allow create, update: if request.auth != null && request.auth.uid == uid && verifiedOk() && !isLegacyAuth()
+        && request.resource.data.keys().hasOnly(['at', 'from', 'to', 'n'])
+        && request.resource.data.from is string && request.resource.data.from.matches('[a-z0-9_]{3,20}')
+        && request.resource.data.to is string && request.resource.data.to.matches('[a-z0-9_]{3,20}')
+        && request.resource.data.from != request.resource.data.to
+        && get(/databases/$(db)/documents/usernames/$(request.resource.data.from)).data.uid == uid
+        && (!existsAfter(/databases/$(db)/documents/usernames/$(request.resource.data.from))
+          || (getAfter(/databases/$(db)/documents/usernames/$(request.resource.data.from)).data.uid == uid
+            && getAfter(/databases/$(db)/documents/usernames/$(request.resource.data.from)).data.get('held', false) == true
+            && getAfter(/databases/$(db)/documents/usernames/$(request.resource.data.from)).data.heldAt == request.time))
+        && getAfter(/databases/$(db)/documents/usernames/$(request.resource.data.to)).data.uid == uid
+        && getAfter(/databases/$(db)/documents/usernames/$(request.resource.data.to)).data.get('held', false) == false
+        && request.resource.data.n == (resource == null ? 1 : resource.data.n + 1)
+        && ((request.resource.data.at == request.time && (resource == null || request.time >= resource.data.at + duration.value(14, 'd')))
+          // switching back to the name that's held for them
+          || (resource != null && request.resource.data.to == resource.data.from && request.resource.data.from == resource.data.to
+            && request.resource.data.at == resource.data.at && request.time < resource.data.at + duration.value(14, 'd')));
+      allow delete: if isAdmin();
     }
 
     // Planned maintenance for the GN 2.0 Server (Owner Panel). Anyone can read
@@ -492,6 +533,14 @@ service cloud.firestore {
         && request.resource.data.ids is list && request.resource.data.ids.size() <= 3000
         && request.resource.data.updatedAt == request.time
         && shortText(request.resource.data.updatedBy, 40);
+    }
+    // The account already has a username (its display name, in its sign-in token)
+    function hasUsernameToken() { return request.auth.token.get('name', '') is string && request.auth.token.get('name', '').matches('[a-z0-9_]{3,20}'); }
+    // This write also records a username change to `name` (nameChanges/ above)
+    function renamingTo(name) {
+      return existsAfter(/databases/$(db)/documents/nameChanges/$(request.auth.uid))
+        && getAfter(/databases/$(db)/documents/nameChanges/$(request.auth.uid)).data.to == name
+        && getAfter(/databases/$(db)/documents/nameChanges/$(request.auth.uid)).data.at == request.time;
     }
     function feedbackOf(fid) { return get(/databases/$(db)/documents/feedback/$(fid)).data; }
     // Message counters on a report (see feedback/ above)
