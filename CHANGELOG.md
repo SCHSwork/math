@@ -10,6 +10,16 @@ All the changes to GN 2.0, newest first.
 - **Make a SuperBoat** didn't load where githack is blocked: its files moved to jsDelivr, which blocks that repo's owner ("User genizy is blocked"). Files from repos jsDelivr refuses now go to the GN 2.0 Server (or GitHub) instead. AndreajnRcm4's repos are on that list now too.
 - **Royal Towers: Medieval TD** showed only its coin counter on a white screen. The page pins its 124×55 `<body>` in place with the full-size game hanging out of it, and the player hides what hangs out. Any pinned box much smaller than the game inside it now gets the whole window (it already did for empty ones).
 
+## December 16, 2026 — Gamble Zone: token gifts and four new games
+
+### Added
+- **Admins can give Gamble Zone tokens.** Admin Panel → Accounts → open an account → **Gamble Zone tokens**: shows their balance and recent gifts; type an amount (negative takes tokens away, never below 0) and an optional note. The GN 2.0 Server checks it's really an admin (admins/ in Firebase, or the owner), and keeps a log of every grant. The player gets a pop-up in Gamble Zone saying who gave them tokens, with the note.
+- **Video Poker** (Jacks or Better, full-pay 9/6 table): deal five, hold the ones you want, draw once.
+- **Baccarat**: bet on Player (2×), Banker (1.95×) or Tie (9×), with the real drawing rules.
+- **Scratch Card**: scratch nine spots; three of the same prize wins it (up to about 100×).
+- **Diamonds**: five gems in seven colours, paid like a poker hand (up to about 50× for five of a kind).
+- All of them are decided on the GN 2.0 Server like the other games, so the page can't be edited to win.
+
 ## December 16, 2026 — Change your username
 
 ### Added

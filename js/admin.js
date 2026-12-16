@@ -1178,6 +1178,46 @@ function adminRow(p) {
         renderAdminList();
     }, me ? { disabled: "You can't suspend yourself.", danger: true }
         : isOwn ? { disabled: "The site owner can't be suspended.", danger: true } : { danger: true });
+    // Gamble Zone: give (or take) tokens. The GN 2.0 Server checks it's an admin.
+    btn("Gamble Zone tokens", async () => {
+        let f = box.querySelector(".gz-grant");
+        if (f) { f.remove(); return; }
+        f = document.createElement("div");
+        f.className = "gz-grant";
+        f.innerHTML = `<small class="gz-bal">Checking their balance…</small>
+            <input type="number" class="gz-amt" placeholder="Tokens (e.g. 5000, or -500 to take)" aria-label="Tokens to give">
+            <input class="gz-note" maxlength="120" placeholder="Note they'll see (optional)" aria-label="Note for the player">
+            <button type="button" class="finder-chip fb-primary gz-give">Give</button>
+            <small class="gz-hist"></small>`;
+        box.appendChild(f);
+        const base = (typeof HOME_SERVER !== "undefined" ? HOME_SERVER : "https://data.learnresearch.org") + "/api/gz/admin/";
+        const auth = async () => ({ Authorization: "Bearer " + await cloudUser.getIdToken() });
+        const show = d => {
+            f.querySelector(".gz-bal").textContent = d.exists ? `${p.username} has ${Number(d.bal).toLocaleString()} tokens${d.held ? ` (+${Number(d.held).toLocaleString()} in a game)` : ""}.` : `${p.username} hasn't played Gamble Zone yet (they'd start with ${Number(d.bal).toLocaleString()}).`;
+            f.querySelector(".gz-hist").textContent = (d.grants || []).length ? "Recent: " + d.grants.slice(0, 5).map(g => `${g.amount >= 0 ? "+" : ""}${g.amount.toLocaleString()} by ${g.by} (${new Date(g.at).toLocaleDateString()})`).join(" · ") : "";
+        };
+        try { const r = await fetch(base + "player/" + encodeURIComponent(p.uid), { headers: await auth() }); const d = await r.json(); if (!r.ok) throw new Error(d.error || r.status); show(d); }
+        catch (e) { f.querySelector(".gz-bal").textContent = "Couldn't reach Gamble Zone: " + (e.message || e); }
+        const amt = f.querySelector(".gz-amt"), give = f.querySelector(".gz-give");
+        amt.oninput = () => { give.textContent = Number(amt.value) < 0 ? "Take" : "Give"; };
+        give.onclick = async () => {
+            const n = Math.trunc(Number(amt.value));
+            if (!n) { amt.focus(); return; }
+            if (!(await askConfirm(n > 0 ? `Give ${p.username} ${n.toLocaleString()} Gamble Zone tokens?` : `Take ${(-n).toLocaleString()} Gamble Zone tokens from ${p.username}?`, { title: "Gamble Zone tokens", confirmText: n > 0 ? "Give" : "Take", danger: n < 0 }))) return;
+            give.disabled = true;
+            try {
+                const r = await fetch(base + "grant", { method: "POST", headers: { ...(await auth()), "Content-Type": "application/json" }, body: JSON.stringify({ uid: p.uid, amount: n, note: f.querySelector(".gz-note").value }) });
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(d.error || "the server said " + r.status);
+                notify(`${d.change >= 0 ? "Gave" : "Took"} ${Math.abs(d.change).toLocaleString()} tokens. ${p.username} now has ${d.bal.toLocaleString()}.`, { type: "success" });
+                logAction(d.change >= 0 ? "gz_give" : "gz_take", p.uid, String(p.username || ""), `${Math.abs(d.change)} tokens`);
+                amt.value = ""; f.querySelector(".gz-note").value = "";
+                const r2 = await fetch(base + "player/" + encodeURIComponent(p.uid), { headers: await auth() }); if (r2.ok) show(await r2.json());
+            } catch (e) { notify("Couldn't do that: " + (e.message || e), { type: "error" }); }
+            give.disabled = false;
+        };
+        setTimeout(() => amt.focus(), 50);
+    });
     btn("Remove their ratings & reports", async () => {
         if (!(await askConfirm(`Delete every rating and broken report from ${p.username}? This can't be undone.`, { title: "Remove ratings & reports?", confirmText: "Remove", danger: true }))) return;
         const n = await adminRemoveStats(p.uid);

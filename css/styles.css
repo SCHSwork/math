@@ -2186,6 +2186,9 @@ header button:focus-visible, header select:focus-visible { outline-color: #fff; 
 .admin-actions select { padding: 0.35rem 0.5rem; border-radius: 8px; background: var(--surface, #1f1f27); color: inherit; border: 1px solid var(--border, rgba(255,255,255,.15)); }
 .admin-subhead { margin: 1rem 0 0.4rem; font-size: 14px; }
 .admin-actions small { flex-basis: 100%; color: var(--text-muted); font-size: 12px; }
+.gz-grant { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; padding: 0.6rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-secondary, rgba(0,0,0,.15)); }
+.gz-grant input { flex: 1 1 180px; min-width: 0; padding: 0.4rem 0.6rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.gz-grant .gz-amt { flex: 0 1 220px; }
 .admin-actions .finder-chip.danger { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
 .admin-actions .finder-chip:disabled { opacity: 0.45; cursor: not-allowed; }
 .admin-id { font-family: monospace; word-break: break-all; }

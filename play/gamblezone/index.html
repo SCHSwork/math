@@ -45,6 +45,18 @@ a { color: var(--acc); }
 .win { color: var(--acc); }
 .lose { color: var(--red); }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111827; border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; z-index: 50; box-shadow: 0 8px 30px #0008; }
+.toast.gift { bottom: auto; top: 80px; display: grid; gap: 8px; min-width: 260px; max-width: 90vw; border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 12px 40px #000a; animation: pop .3s; }
+.vpc { display: inline-flex; flex-direction: column; align-items: center; gap: 14px; margin: 0 4px; cursor: pointer; }
+.vpc .card { margin-right: 0; width: 82px; height: 116px; font-size: 26px; padding: 6px 8px; transition: transform .15s; }
+.vpc .card .s { font-size: 32px; }
+.vpc.held .card { transform: translateY(-10px); }
+.vpc.held .card { box-shadow: 0 0 0 3px var(--gold), 0 2px 6px #0007; }
+.vpc .hl { font-size: 11px; font-weight: 800; color: var(--gold); height: 14px; }
+.gem { width: 64px; height: 64px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 34px; margin: 4px; background: #0d1324; border: 1px solid var(--line); transition: transform .2s; }
+.gem.hit { transform: translateY(-8px); box-shadow: 0 0 0 2px var(--gold); }
+.scr { width: 92px; height: 92px; border-radius: 12px; font-size: 44px; display: flex; align-items: center; justify-content: center; background: #0d1324; border: 1px solid var(--line); position: relative; overflow: hidden; }
+.scr .cover { position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #9ca3af, #9ca3af 6px, #b8bfc9 6px, #b8bfc9 12px); cursor: pointer; transition: opacity .25s; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #374151; font-weight: 800; }
+.scr.win { background: #14532d; }
 .note { font-size: 12px; color: var(--dim); margin-top: 12px; }
 .rainbow { background: linear-gradient(90deg, #f87171, #fbbf24, #4ade80, #60a5fa, #c084fc); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 700; }
 .tag { font-size: 11px; background: #0d1324; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; color: var(--dim); }
@@ -123,9 +135,18 @@ async function tryIt(fn) { try { return await fn(); } catch (e) { toast(e.messag
 
 function setMe(m) {
   ME = m;
+  if (m.gifts && m.gifts.length) showGifts(m.gifts);
   $("#balv").textContent = fmt(m.bal - hidden);
   $("#refill").style.display = m.canRefill ? "" : "none";
   $("#who").innerHTML = nameTag(m.look, true);
+}
+// Tokens an admin gave (or took): a box that stays until it's closed
+let giftBox = null;
+function showGifts(gifts) {
+  if (giftBox) return;
+  giftBox = h(`<div class="toast gift" role="status">${gifts.map(g => `<div>${g.amount >= 0 ? `🎁 <b>${esc(g.by)}</b> gave you <b class="win">${fmt(g.amount)}</b> tokens!` : `<b>${esc(g.by)}</b> took <b class="lose">${fmt(-g.amount)}</b> tokens.`}${g.note ? `<div class="dim">“${esc(g.note)}”</div>` : ""}</div>`).join("")}<button class="go" style="margin-top:8px;width:100%">Nice</button></div>`);
+  giftBox.querySelector("button").onclick = () => { giftBox.remove(); giftBox = null; post("gifts/seen").catch(() => {}); };
+  document.body.appendChild(giftBox);
 }
 const itemV = (slot, id) => (SHOP.find(i => i.slot === slot && i.id === id) || {}).v || "";
 function nameTag(l, big) {
@@ -164,8 +185,8 @@ const hiloCard = c => cardHtml(({ 1: "A", 10: "T", 11: "J", 12: "Q", 13: "K" }[c
 // ── navigation ───────────────────────────────────────────────────────────────
 const GAMES = [
   ["h", "Live"], ["rocket", "🚀", "Rocket"], ["blackjack", "🃏", "Blackjack"], ["poker", "♠️", "Poker"],
-  ["h", "Originals"], ["plinko", "🔻", "Plinko"], ["mines", "💣", "Mines"], ["dice", "🎲", "Dice"], ["limbo", "📈", "Limbo"], ["towers", "🗼", "Towers"], ["hilo", "🔼", "Hi-Lo"], ["keno", "🔢", "Keno"], ["wheel", "🎡", "Wheel"], ["coinflip", "🪙", "Coin Flip"],
-  ["h", "Classics"], ["slots", "🎰", "Slots"], ["roulette", "🔴", "Roulette"],
+  ["h", "Originals"], ["plinko", "🔻", "Plinko"], ["mines", "💣", "Mines"], ["dice", "🎲", "Dice"], ["limbo", "📈", "Limbo"], ["towers", "🗼", "Towers"], ["hilo", "🔼", "Hi-Lo"], ["keno", "🔢", "Keno"], ["wheel", "🎡", "Wheel"], ["coinflip", "🪙", "Coin Flip"], ["diamonds", "💎", "Diamonds"], ["scratch", "🎟️", "Scratch Card"],
+  ["h", "Classics"], ["slots", "🎰", "Slots"], ["roulette", "🔴", "Roulette"], ["videopoker", "🂡", "Video Poker"], ["baccarat", "🎴", "Baccarat"],
   ["h", "You"], ["shop", "🛍️", "Shop"], ["leaders", "🏆", "Leaderboard"],
 ];
 function buildNav() {
@@ -339,7 +360,7 @@ VIEWS.plinko = m => {
 // A Mines, Towers or Hi-Lo game in progress elsewhere blocks starting another
 function otherStep(m, d, name) {
   if (!d.game || d.game.game === name) return;
-  const v = { Mines: "mines", Towers: "towers", "Hi-Lo": "hilo" }[d.game.game];
+  const v = { Mines: "mines", Towers: "towers", "Hi-Lo": "hilo", "Video Poker": "videopoker" }[d.game.game];
   const n = h(`<div class="note" style="color:#facc15">You have a ${esc(d.game.game)} game going. <a href="#${v}">Finish it</a> before starting another.</div>`);
   n.querySelector("a").onclick = e => { e.preventDefault(); go(v); };
   $(".side", m).appendChild(n);
@@ -575,6 +596,90 @@ VIEWS.shop = m => {
     m.querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { const [slot, id] = b.dataset.eq.split("|"); tryIt(async () => { await post("equip", { slot, id }); paint(); }); });
   };
   paint();
+};
+
+// ── Video Poker (Jacks or Better) ────────────────────────────────────────────
+VIEWS.videopoker = m => {
+  m.innerHTML = `<div class="game"><div class="side">${betBox()}<button id="go" class="go" style="width:100%;margin-top:12px;padding:14px">Deal</button><div id="pt" class="note"></div></div>
+  <div class="stage" style="text-align:center"><div id="hand" style="margin-top:50px;min-height:170px"></div><div id="now" class="dim" style="margin-top:10px;height:20px"></div><div id="msg" style="margin-top:12px;font-size:18px"></div>
+  <div class="note">Deal 5 cards, click the ones to keep, then draw once. A pair of jacks or better pays.</div></div></div>`;
+  const bet = wireBet(m); let g = null, held = [false, false, false, false, false];
+  pub("videopoker-table").then(t => $("#pt", m).innerHTML = "Pays (bet ×):<br>" + t.map(([n, x]) => `${esc(n)} <b style="color:#fff">${x}×</b>`).join("<br>"));
+  const draw = (hand, over) => {
+    $("#hand", m).innerHTML = (hand || ["??", "??", "??", "??", "??"]).map((c, i) => `<div class="vpc ${g && held[i] ? "held" : ""}" data-i="${i}"><div class="hl">${g && held[i] ? "HELD" : ""}</div>${cardHtml(c)}</div>`).join("");
+    const b = $("#go", m); b.textContent = g ? "Draw" : "Deal"; b.className = g ? "bad" : "go";
+  };
+  $("#hand", m).onclick = e => { const c = e.target.closest(".vpc"); if (!c || !g) return; held[+c.dataset.i] = !held[+c.dataset.i]; draw(g.hand); };
+  $("#go", m).onclick = () => tryIt(async () => {
+    if (g) { const d = await post("vp/draw", { hold: held }); g = null; draw(d.hand, d); $("#now", m).textContent = d.handName; $("#msg", m).innerHTML = resultLine(d); return; }
+    const d = await post("vp/deal", { bet: bet() }); g = d.game; held = [false, false, false, false, false]; $("#msg", m).innerHTML = ""; $("#now", m).textContent = d.now ? "You have: " + d.now : ""; draw(g.hand);
+  });
+  get("step").then(d => { otherStep(m, d, "Video Poker"); if (d.game && d.game.game === "Video Poker") g = d.game; draw(g && g.hand); });
+};
+
+// ── Baccarat ─────────────────────────────────────────────────────────────────
+VIEWS.baccarat = m => {
+  m.innerHTML = `<div class="game"><div class="side">${betBox()}<label>Bet on</label><div class="row"><button data-s="player" class="sel">Player 2×</button><button data-s="banker">Banker 1.95×</button></div><div class="row" style="margin-top:8px"><button data-s="tie">Tie 9×</button></div>
+  <button id="go" class="go" style="width:100%;margin-top:12px;padding:14px">Deal</button><div class="note">Whichever hand is closer to 9 wins (tens and faces count 0, only the last digit counts). The cards are drawn by the standard rules. If it's a tie, Player and Banker bets get their tokens back.</div></div>
+  <div class="stage felt" style="--felt:${itemV("felt", ME.eq.felt) || "#14532d"};text-align:center;padding-top:30px">
+  <div class="row" style="max-width:620px;margin:0 auto;align-items:flex-start"><div><b>PLAYER</b> <span id="pt" class="chips"></span><div id="ph" style="margin-top:14px;min-height:90px;padding-left:14px"></div></div><div><b>BANKER</b> <span id="bt" class="chips"></span><div id="bh" style="margin-top:14px;min-height:90px;padding-left:14px"></div></div></div>
+  <div id="msg" style="margin-top:30px;font-size:20px;font-weight:700;text-shadow:0 2px 6px #000"></div><div id="past" style="margin-top:16px"></div></div></div>`;
+  const bet = wireBet(m); let side = "player";
+  m.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { side = b.dataset.s; m.querySelectorAll("[data-s]").forEach(x => x.classList.toggle("sel", x === b)); });
+  $("#go", m).onclick = () => tryIt(async () => { const btn = $("#go", m); btn.disabled = true; try {
+    const d = await post("baccarat", { bet: bet(), side }); hidden += d.win; setMe(ME);
+    const ph = $("#ph", m), bh = $("#bh", m); ph.innerHTML = bh.innerHTML = ""; $("#pt", m).textContent = $("#bt", m).textContent = ""; $("#msg", m).innerHTML = "";
+    const order = [[ph, d.player[0]], [bh, d.banker[0]], [ph, d.player[1]], [bh, d.banker[1]]];
+    if (d.player[2]) order.push([ph, d.player[2]]); if (d.banker[2]) order.push([bh, d.banker[2]]);
+    for (const [el, c] of order) { el.insertAdjacentHTML("beforeend", cardHtml(c)); await sleep(350); }
+    $("#pt", m).textContent = d.pTotal; $("#bt", m).textContent = d.bTotal;
+    hidden -= d.win; setMe(ME);
+    $("#msg", m).innerHTML = `${d.winner === "tie" ? "Tie" : d.winner[0].toUpperCase() + d.winner.slice(1) + " wins"} · ` + (d.mult === 1 ? `<span class="dim">Push, your ${fmt(d.bet)} back</span>` : resultLine(d));
+    $("#past", m).insertAdjacentHTML("afterbegin", `<span class="pill ${d.winner === "player" ? "hi" : d.winner === "banker" ? "lo" : ""}">${d.winner[0].toUpperCase()}</span>`);
+  } finally { btn.disabled = false; } });
+};
+
+// ── Scratch card ─────────────────────────────────────────────────────────────
+VIEWS.scratch = m => {
+  m.innerHTML = `<div class="game"><div class="side">${betBox()}<button id="go" class="go" style="width:100%;margin-top:12px;padding:14px">Buy a card</button><button id="all" style="width:100%;margin-top:8px" disabled>Reveal all</button><div id="pt" class="note"></div></div>
+  <div class="stage" style="text-align:center"><div id="card" style="display:inline-grid;grid-template-columns:repeat(3,92px);gap:10px;margin-top:40px;padding:18px;border-radius:18px;background:linear-gradient(135deg,#7c3aed,#db2777);"></div>
+  <div id="msg" style="margin-top:18px;font-size:18px"></div><div class="note">Find three of the same prize to win it. Click the silver spots to scratch them.</div></div></div>`;
+  const bet = wireBet(m); let d = null, left = 0;
+  pub("scratch-table").then(t => $("#pt", m).innerHTML = "Three of a kind pays:<br>" + t.slice().reverse().map(x => `${x.e}${x.e}${x.e} <b style="color:#fff">${x.mult}×</b>`).join("<br>"));
+  const blank = () => $("#card", m).innerHTML = Array.from({ length: 9 }, () => `<div class="scr"><div class="cover" style="cursor:default">?</div></div>`).join("");
+  blank();
+  const done = () => { if (!d) return; m.querySelectorAll(".scr").forEach((el, i) => { if (d.prize && d.cells[i] === d.prize) el.classList.add("win"); });
+    hidden -= d.win; setMe(ME); $("#msg", m).innerHTML = resultLine(d); $("#all", m).disabled = true; d = null; };
+  const reveal = el => { const c = el.querySelector(".cover"); if (!c || c.style.opacity === "0") return; c.style.opacity = "0"; c.style.pointerEvents = "none"; if (--left === 0) done(); };
+  $("#card", m).onclick = e => { const el = e.target.closest(".scr"); if (el && d) reveal(el); };
+  $("#all", m).onclick = () => m.querySelectorAll(".scr").forEach(reveal);
+  $("#go", m).onclick = () => tryIt(async () => { if (d) $("#all", m).onclick();
+    const r = await post("scratch", { bet: bet() }); hidden += r.win; setMe(ME); d = r; left = 9; $("#msg", m).innerHTML = ""; $("#all", m).disabled = false;
+    $("#card", m).innerHTML = r.cells.map(e => `<div class="scr">${e}<div class="cover">SCRATCH</div></div>`).join(""); });
+  const prev = stopView; stopView = () => { if (d) { hidden -= d.win; d = null; } prev(); };
+};
+
+// ── Diamonds ─────────────────────────────────────────────────────────────────
+VIEWS.diamonds = m => {
+  const GEM = ["🔴", "🟠", "🟡", "🟢", "🔵", "🟣", "⚪"].map(c => c), LOOK = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#3b82f6", "#a855f7", "#e5e7eb"];
+  const NAMES = { five: "Five of a kind", four: "Four of a kind", full: "Full house", three: "Three of a kind", two: "Two pair", pair: "One pair", none: "Nothing" };
+  m.innerHTML = `<div class="game"><div class="side">${betBox()}<button id="go" class="go" style="width:100%;margin-top:12px;padding:14px">Play</button><div id="pt" class="note"></div></div>
+  <div class="stage" style="text-align:center"><div id="gems" style="margin-top:90px"></div><div id="kind" class="big" style="font-size:24px;margin-top:20px">-</div><div id="msg" style="margin-top:8px"></div><div id="past" style="margin-top:20px"></div>
+  <div class="note">Five gems in seven colours. Matching colours pay, like a poker hand.</div></div></div>`;
+  const bet = wireBet(m);
+  const gem = (k, hit) => `<span class="gem ${hit ? "hit" : ""}" style="color:${LOOK[k]}"><svg width="40" height="40" viewBox="0 0 24 24"><path fill="currentColor" d="M6 3h12l4 6-10 12L2 9z"/><path fill="#ffffff55" d="M6 3l3 6h6l3-6zM2 9h20l-10 12z" opacity=".35"/></svg></span>`;
+  $("#gems", m).innerHTML = [0, 0, 0, 0, 0].map(() => `<span class="gem"></span>`).join("");
+  pub("diamonds-table").then(t => $("#pt", m).innerHTML = "Pays (bet ×):<br>" + Object.entries(t).map(([k, x]) => `${NAMES[k]} <b style="color:#fff">${x}×</b>`).join("<br>"));
+  $("#go", m).onclick = () => tryIt(async () => { const btn = $("#go", m); btn.disabled = true; try {
+    const d = await post("diamonds", { bet: bet() }); hidden += d.win; setMe(ME);
+    const cnt = {}; d.gems.forEach(k => cnt[k] = (cnt[k] || 0) + 1);
+    const box = $("#gems", m); box.innerHTML = "";
+    for (const k of d.gems) { box.insertAdjacentHTML("beforeend", gem(k, false)); await sleep(140); }
+    box.innerHTML = d.gems.map(k => gem(k, cnt[k] >= 2)).join("");
+    hidden -= d.win; setMe(ME);
+    $("#kind", m).textContent = NAMES[d.kind]; $("#kind", m).className = "big " + (d.win > d.bet ? "win" : d.win ? "" : "lose");
+    $("#msg", m).innerHTML = resultLine(d); $("#past", m).insertAdjacentHTML("afterbegin", `<span class="pill ${d.win > d.bet ? "hi" : "lo"}">${d.mult}×</span>`);
+  } finally { btn.disabled = false; } });
 };
 
 // ── Leaderboard ──────────────────────────────────────────────────────────────

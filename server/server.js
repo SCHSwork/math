@@ -3413,7 +3413,13 @@ app.get("/api/games", async (req, res) => {
 
 // ── Gamble Zone (play/gamblezone): free-token casino games, in casino.js ─────
 // Loaded on its own so a problem there can't stop the rest of the server.
-try { require("./casino.js")({ app, verifyToken, gnUsername, STATE_DIR, log }); }
+// Admins (admins/<uid> in Firebase, or the site owner) can give players tokens
+async function isSiteAdminUid(uid) {
+    if (uid === OWNER_UID) return true;
+    if (!db) return false;
+    try { return (await db.collection("admins").doc(uid).get()).exists; } catch { return false; }
+}
+try { require("./casino.js")({ app, verifyToken, gnUsername, isAdmin: isSiteAdminUid, STATE_DIR, log }); }
 catch (e) { log("Gamble Zone didn't load:", e.message); app.use("/api/gz", (req, res) => res.status(503).json({ error: "Gamble Zone is down for a moment." })); }
 
 // The site itself is NOT served from here (home upload is only ~20 Mbps):

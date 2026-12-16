@@ -1,7 +1,7 @@
 // Gamble Zone (play/gamblezone on the site): casino games played with free tokens
 // on GN 2.0 accounts. No real money anywhere: tokens can't be bought or cashed out,
 // and a player who's nearly out can refill for free. Loaded by server.js:
-//   require("./casino.js")({ app, verifyToken, gnUsername, STATE_DIR, log })
+//   require("./casino.js")({ app, verifyToken, gnUsername, isAdmin, STATE_DIR, log })
 // Everything that touches tokens happens here, so the page can't be edited to cheat:
 // balances, bets, every result (crypto random numbers), the shop and what's equipped.
 // Saved in state/gamblezone.json. Bets in progress (Mines, Towers, Hi-Lo, Rocket, the
@@ -9,7 +9,7 @@
 "use strict";
 const fs = require("fs"), fsp = fs.promises, path = require("path"), crypto = require("crypto");
 
-module.exports = function setupCasino({ app, verifyToken, gnUsername, STATE_DIR, log }) {
+module.exports = function setupCasino({ app, verifyToken, gnUsername, isAdmin, STATE_DIR, log }) {
 const FILE = path.join(STATE_DIR, "gamblezone.json");
 const START = 1000, REFILL_BELOW = 50, MAX_BET = 1e9;
 
@@ -114,7 +114,8 @@ function pub(u) {
 }
 function me(u) {
     return { name: u.name, bal: Math.floor(u.bal), held: Object.values(u.held).reduce((a, b) => a + b, 0), eq: u.eq, inv: u.inv, stats: u.stats,
-             canRefill: u.bal < REFILL_BELOW && !Object.keys(u.held).length, look: pub(u) };
+             canRefill: u.bal < REFILL_BELOW && !Object.keys(u.held).length, look: pub(u),
+             gifts: (u.gifts || []).filter(g => !g.seen).map(g => ({ by: g.by, amount: g.amount, note: g.note, at: g.at })) };
 }
 // Take a bet: whole tokens, at least 1, no more than the balance
 function take(u, amount) {
@@ -167,6 +168,59 @@ api("post", "buy", (u, b) => {
     save();
     return { ok: true };
 });
+// Tokens an admin gave (or took): shown once in Gamble Zone, then marked seen
+api("post", "gifts/seen", u => { for (const g of u.gifts || []) g.seen = true; save(); return { ok: true }; });
+
+// ── admins: give players tokens (GN 2.0 Admin Panel → Accounts) ─────────────
+// Only admins (admins/<uid> in Firebase, or the site owner), checked here on the
+// server. A negative amount takes tokens away (never below 0). Every grant is
+// kept in data.grants (newest 300) and shown to the player in Gamble Zone.
+async function adminFrom(req) {
+    const m = /^Bearer (.+)$/.exec(req.get("authorization") || "");
+    const t = m && await verifyToken(m[1]);
+    if (!t) return null;
+    if (typeof isAdmin !== "function" || !(await isAdmin(t.uid))) return false;
+    let name = ""; try { name = await gnUsername(t.uid); } catch {}
+    return { uid: t.uid, name: name || "an admin" };
+}
+async function playerFor(uid) {
+    let u = data.users[uid];
+    if (!u) {
+        let name = ""; try { name = await gnUsername(uid); } catch { throw new Error("There's no GN 2.0 account with that ID."); }
+        u = data.users[uid] = newUser(uid, name || "player"); save();
+    }
+    return u;
+}
+app.get("/api/gz/admin/player/:uid", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const a = await adminFrom(req);
+    if (!a) return res.status(a === false ? 403 : 401).json({ error: a === false ? "Only admins can do that." : "Sign in first." });
+    const u = data.users[String(req.params.uid)];
+    res.json(u ? { exists: true, name: u.name, bal: Math.floor(u.bal), held: Object.values(u.held).reduce((x, y) => x + y, 0), bets: u.stats.bets,
+                   grants: (data.grants || []).filter(g => g.uid === u.uid).slice(0, 10) }
+               : { exists: false, bal: START, grants: [] });
+});
+app.post("/api/gz/admin/grant", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const a = await adminFrom(req);
+    if (!a) return res.status(a === false ? 403 : 401).json({ error: a === false ? "Only admins can do that." : "Sign in first." });
+    const b = req.body || {};
+    const uid = String(b.uid || ""), amount = Math.trunc(Number(b.amount)), note = String(b.note || "").trim().slice(0, 120);
+    if (!/^[A-Za-z0-9]{10,128}$/.test(uid)) return res.status(400).json({ error: "That isn't an account ID." });
+    if (!Number.isFinite(amount) || !amount || Math.abs(amount) > MAX_BET) return res.status(400).json({ error: "Enter a number of tokens (up to 1,000,000,000)." });
+    let u;
+    try { u = await playerFor(uid); } catch (e) { return res.status(400).json({ error: e.message }); }
+    const before = Math.floor(u.bal);
+    u.bal = Math.max(0, u.bal + amount);
+    const change = Math.floor(u.bal) - before;
+    const g = { by: a.name, amount: change, note, at: Date.now() };
+    u.gifts = [g, ...(u.gifts || [])].slice(0, 20);
+    data.grants = [Object.assign({ uid, name: u.name, byUid: a.uid }, g), ...(data.grants || [])].slice(0, 300);
+    save();
+    log("Gamble Zone:", a.name, change >= 0 ? "gave" : "took", Math.abs(change), "tokens", change >= 0 ? "to" : "from", u.name);
+    res.json({ ok: true, name: u.name, bal: Math.floor(u.bal), change });
+});
+
 api("post", "equip", (u, b) => {
     const slot = String(b.slot), id = String(b.id);
     if (!SLOTS.includes(slot)) throw new Error("Can't equip that.");
@@ -355,6 +409,7 @@ function stepView(g) {
     if (g.game === "Mines") return { game: g.game, bet: g.bet, mines: g.mines, picked: g.picked, mult: minesMult(g.mines, g.picked.length) };
     if (g.game === "Towers") return { game: g.game, bet: g.bet, level: g.level, floor: g.floor, picks: g.picks, mult: towersMult(g.level, g.floor) };
     if (g.game === "Hi-Lo") return { game: g.game, bet: g.bet, card: g.card, mult: round2(g.mult), history: g.history };
+    if (g.game === "Video Poker") return { game: g.game, bet: g.bet, hand: g.hand };
 }
 // Mines: 25 tiles, pick safe ones; each safe pick raises the multiplier
 const minesMult = (m, k) => { let x = 0.99; for (let i = 0; i < k; i++) x *= (25 - i) / (25 - m - i); return round2(x); };
@@ -868,6 +923,95 @@ setInterval(() => {
         } catch (e) { log("gamblezone table", t.id, e.message); }
     }
 }, 250).unref();
+
+// ── more games ───────────────────────────────────────────────────────────────
+// Video Poker (Jacks or Better): deal 5, hold any, draw once. Full-pay 9/6 table.
+const VP_PAY = [["Royal flush", 800], ["Straight flush", 50], ["Four of a kind", 25], ["Full house", 9], ["Flush", 6], ["Straight", 4],
+                ["Three of a kind", 3], ["Two pair", 2], ["Jacks or better", 1]];
+function vpHand(cards) {
+    const r = rank5(cards);
+    if (r[0] === 8) return r[1] === 14 ? 0 : 1;
+    if (r[0] === 7) return 2;
+    if (r[0] === 6) return 3;
+    if (r[0] === 5) return 4;
+    if (r[0] === 4) return 5;
+    if (r[0] === 3) return 6;
+    if (r[0] === 2) return 7;
+    if (r[0] === 1 && r[1] >= 11) return 8;
+    return -1;
+}
+app.get("/api/gz/videopoker-table", (req, res) => res.json(VP_PAY));
+api("post", "vp/deal", (u, b) => {
+    const deck = newDeck(1);
+    const g = start(u, "Video Poker", b.bet, { deck, hand: deck.splice(0, 5) });
+    const k = vpHand(g.hand);
+    return { game: stepView(g), now: k >= 0 ? VP_PAY[k][0] : "" };
+});
+api("post", "vp/draw", (u, b) => {
+    const g = live.get(u.uid);
+    if (!g || g.game !== "Video Poker") throw new Error("Deal first.");
+    const keep = Array.isArray(b.hold) ? b.hold.slice(0, 5).map(Boolean) : [];
+    g.hand = g.hand.map((c, i) => keep[i] ? c : g.deck.shift());
+    const k = vpHand(g.hand);
+    return finish(u, g, k >= 0 ? VP_PAY[k][1] : 0, { hand: g.hand, handName: k >= 0 ? VP_PAY[k][0] : "Nothing" });
+});
+
+// Baccarat: bet on Player, Banker or Tie. 8-deck shoe, standard drawing rules.
+// Player pays 2×, Banker 1.95× (5% commission), Tie 9×; a tie gives back Player/Banker bets.
+const bacVal = c => { const r = c[0]; return r === "A" ? 1 : "TJQK".includes(r) ? 0 : Number(r); };
+const bacTot = h => h.reduce((s, c) => s + bacVal(c), 0) % 10;
+api("post", "baccarat", (u, b) => {
+    const side = ["player", "banker", "tie"].includes(b.side) ? b.side : "player";
+    const bet = take(u, b.bet);
+    const deck = newDeck(8), P = [deck.pop(), deck.pop()], B = [deck.pop(), deck.pop()];
+    let p = bacTot(P), k = bacTot(B), p3 = null;
+    if (p < 8 && k < 8) {
+        if (p <= 5) { p3 = deck.pop(); P.push(p3); p = bacTot(P); }
+        const t = p3 === null ? -1 : bacVal(p3);
+        const bankerDraws = p3 === null ? k <= 5
+            : k <= 2 || (k === 3 && t !== 8) || (k === 4 && t >= 2 && t <= 7) || (k === 5 && t >= 4 && t <= 7) || (k === 6 && (t === 6 || t === 7));
+        if (bankerDraws) { B.push(deck.pop()); k = bacTot(B); }
+    }
+    const winner = p > k ? "player" : k > p ? "banker" : "tie";
+    const mult = winner === "tie" ? (side === "tie" ? 9 : 1) : side === winner ? (side === "banker" ? 1.95 : 2) : 0;
+    return result(u, "Baccarat", bet, mult, { player: P, banker: B, pTotal: p, bTotal: k, winner });
+});
+
+// Scratch card: 9 spots; three of the same prize wins it. The prize is picked
+// first (weights below, scaled to return 96% on average), then the card is made
+// to show it.
+const SCRATCH = [["🍀", 1, 220], ["🍒", 2, 100], ["🔔", 3, 45], ["⭐", 5, 30], ["💎", 10, 12], ["👑", 50, 1.4], ["💰", 100, 0.5]];   // symbol, prize ×, chance in 1000
+const SCRATCH_SCALE = 0.96 / SCRATCH.reduce((s, x) => s + x[1] * x[2] / 1000, 0);
+app.get("/api/gz/scratch-table", (req, res) => res.json(SCRATCH.map(([e, m, w]) => ({ e, mult: round2(m * SCRATCH_SCALE), chance: w / 1000 }))));
+api("post", "scratch", (u, b) => {
+    const bet = take(u, b.bet);
+    let x = rand() * 1000, win = null;
+    for (const row of SCRATCH) { if (x < row[2]) { win = row; break; } x -= row[2]; }
+    const syms = SCRATCH.map(r => r[0]), cells = [];
+    if (win) cells.push(win[0], win[0], win[0]);
+    // Fill the rest with other symbols, no more than two of any (so only one prize shows)
+    const count = {}; if (win) count[win[0]] = 3;
+    while (cells.length < 9) { const e = syms[randInt(0, syms.length)]; if ((count[e] || 0) < 2 && (!win || e !== win[0])) { cells.push(e); count[e] = (count[e] || 0) + 1; } }
+    shuffle(cells);
+    return result(u, "Scratch Card", bet, win ? round2(win[1] * SCRATCH_SCALE) : 0, { cells, prize: win ? win[0] : "" });
+});
+
+// Diamonds: 5 gems in 7 colours; pays by how they match (like a poker hand)
+const GEMS = 7;
+const DIA_RAW = { five: 50, four: 5, full: 4, three: 3, two: 2, pair: 0.1 };
+const diaKind = g => { const c = {}; for (const x of g) c[x] = (c[x] || 0) + 1; const n = Object.values(c).sort((a, b) => b - a);
+    return n[0] === 5 ? "five" : n[0] === 4 ? "four" : n[0] === 3 && n[1] === 2 ? "full" : n[0] === 3 ? "three" : n[0] === 2 && n[1] === 2 ? "two" : n[0] === 2 ? "pair" : "none"; };
+const DIA_SCALE = (() => { let ev = 0; const g = [0, 0, 0, 0, 0];
+    for (let i = 0; i < GEMS ** 5; i++) { let v = i; for (let k = 0; k < 5; k++) { g[k] = v % GEMS; v = Math.floor(v / GEMS); } ev += DIA_RAW[diaKind(g)] || 0; }
+    return 0.98 / (ev / GEMS ** 5); })();
+const DIA_PAY = Object.fromEntries(Object.entries(DIA_RAW).map(([k, v]) => [k, round2(v * DIA_SCALE)]));
+app.get("/api/gz/diamonds-table", (req, res) => res.json(DIA_PAY));
+api("post", "diamonds", (u, b) => {
+    const bet = take(u, b.bet);
+    const gems = Array.from({ length: 5 }, () => randInt(0, GEMS));
+    const kind = diaKind(gems);
+    return result(u, "Diamonds", bet, DIA_PAY[kind] || 0, { gems, kind });
+});
 
 // On shutdown, write everything (held amounts come back on the next start)
 for (const sig of ["SIGINT", "SIGTERM"]) process.once(sig, () => { for (const t of tables.values()) syncHeld(t); flushNow(); });
