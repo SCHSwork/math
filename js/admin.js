@@ -551,7 +551,8 @@ function watchReceipt(sid, name, label) {
                 return;
             }
             finish();
-            if (d.r === "locked") notify(`${Name} got it, but their game is from another site, so ${label} can't change its controls.`, { type: "info", duration: 8000 });
+            if (d.r === "shielded") notify(`🛡️ ${Name} has a Shield, so the ${label} didn't reach them.`, { type: "info", duration: 8000 });
+            else if (d.r === "locked") notify(`${Name} got it, but their game is from another site, so ${label} can't change its controls.`, { type: "info", duration: 8000 });
             else if (d.r === "failed") notify(`${name === "you" ? "Your" : Name + "'s"} browser got the ${label} but couldn't load the prank. Their connection may be dropping; try again.`, { type: "error", duration: 8000 });
             else notify(`${Name} got the ${label}.`, { type: "success" });
         }, () => finish());
@@ -1340,6 +1341,28 @@ function perkPlan(k) {
     return { at, kind: at === own ? "owner" : "pass" };
 }
 function perkReadyAt(k) { return perkPlan(k).at; }
+// Before using an ability on someone (not for admins, who always get through):
+// a Shield (shields/<uid>, Jumpscares and Pranks only), or a hit from a player in
+// the last 5 minutes (the database turns those down). Says why, or "".
+const PERK_REHIT_MS = 5 * 60000;
+async function perkTargetBlocked(sid, acct, k) {
+    if (isSiteAdmin()) return "";
+    try {
+        if (acct && acct.uid && k !== "find") {
+            const s = await cloudDb.collection("shields").doc(acct.uid).get();
+            if (typeof fbCount === "function") fbCount(1, 0);
+            const until = s.exists && s.data().until && s.data().until.toMillis ? s.data().until.toMillis() : 0;
+            if (until > Date.now()) return `🛡️ ${acct.username} has a Shield until ${new Date(until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}, so it wouldn't reach them.`;
+        }
+        const d = await cloudDb.collection("identify").doc(sid).get();
+        if (typeof fbCount === "function") fbCount(1, 0);
+        const x = d.exists ? d.data() || {} : null, at = x && x.at && x.at.toMillis ? x.at.toMillis() : 0;
+        if (x && x.p && at && Date.now() - at < PERK_REHIT_MS) return `Someone just got them. They can't be hit again for ${inText(at + PERK_REHIT_MS - Date.now())}.`;
+    } catch {}
+    return "";
+}
+// Abilities sent by players (not admins) are marked p, so a Shield can block them
+const perkMark = doc => isSiteAdmin() ? doc : { ...doc, p: true };
 // One write that uses ability k: its time in perkUse/ plus the action itself
 // (and, for a Gamble Zone one-time use, one use taken off perkRent/)
 async function usePerk(k, apply, log) {
@@ -1355,7 +1378,7 @@ async function usePerk(k, apply, log) {
     } catch (e) {
         if (/permission/i.test(String(e && (e.code || e.message)))) {
             await loadMyPerks();
-            throw new Error(myPerks() && k in myPerks() ? (perkPlan(k).at <= Date.now() ? "the site's rules haven't caught up yet. Try again in a minute." : "it isn't ready yet. Wait for the timer.") : "you don't have that ability anymore.");
+            throw new Error(myPerks() && k in myPerks() ? (perkPlan(k).at <= Date.now() ? "they were probably just hit by someone else (wait 5 minutes), or the site's rules haven't caught up yet." : "it isn't ready yet. Wait for the timer.") : "you don't have that ability anymore.");
         }
         throw e;
     }
@@ -1454,32 +1477,38 @@ async function renderPerkSessions() {
         const tag = document.createElement("span");
         tag.className = "find-screen-tag"; tag.hidden = true;
         if ("find" in perks) mk("find", "Find screen", "eye", async () => {
+            const why = await perkTargetBlocked(p.id, acct, "find");
+            if (why) { notify(why, { duration: 8000 }); return; }
             const keys = Object.keys(IDENTIFY_COLORS);
             const c = keys[Math.floor(Math.random() * keys.length)], n = 10 + Math.floor(Math.random() * 90);
-            await usePerk("find", b => b.set(cloudDb.collection("identify").doc(p.id), {
+            await usePerk("find", b => b.set(cloudDb.collection("identify").doc(p.id), perkMark({
                 k: "find", c, n, until: firebase.firestore.Timestamp.fromMillis(serverNow() + IDENTIFY_MS),
                 by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp()
-            }));
+            })));
             const [cname, hex] = IDENTIFY_COLORS[c];
             Object.assign(tag.style, { background: hex, color: c === "yellow" || c === "cyan" ? "#111" : "#fff" });
             tag.textContent = `Look for: ${cname} ${n}`; tag.hidden = false;
             setTimeout(() => { tag.hidden = true; }, IDENTIFY_MS);
         });
         if ("scare" in perks) mk("scare", "Jumpscare", "ghost", async () => {
+            const why = await perkTargetBlocked(p.id, acct, "scare");
+            if (why) { notify(why, { duration: 8000 }); return; }
             if (!(await askConfirm(`Jumpscare ${name}? ${getScareStyle() === "sneaky" ? "At a random moment in the next 4–14 seconds, with no warning, a scary picture fills their screen with a scream. About 2 seconds" : getScareStyle() === "instant" ? "A scary picture fills their screen right away with a scream. About 2 seconds" : "Their game freezes, a fake error pops up, then a scary picture fills their screen with a scream. About 7 seconds"}; their game carries on after. You can do it again in ${cooldownText(perks.scare)}.`, { title: "Jumpscare?", confirmText: "Do it" }))) return;
             const pool = typeof SCARE_BANK !== "undefined" ? SCARE_BANK.map(x => x.url) : [];
             const pic = pool.length ? pool[Math.floor(Math.random() * pool.length)] : "";
-            await usePerk("scare", b => b.set(cloudDb.collection("identify").doc(p.id), {
+            await usePerk("scare", b => b.set(cloudDb.collection("identify").doc(p.id), perkMark({
                 ...(pic ? { u: pic } : {}),
                 m: getScareStyle(), k: "scare", c: "red", n: 1, until: firebase.firestore.Timestamp.fromMillis(serverNow() + 15000),
                 by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp()
-            }));
+            })));
             notify(`Jumpscared ${name}.`, { type: "success" });
             watchReceipt(p.id, name, "jumpscare");
         });
         if ("troll" in perks) {
             const tp = trollPicker(name, async doc => {
-                await usePerk("troll", b => b.set(cloudDb.collection("identify").doc(p.id), doc));
+                const why = await perkTargetBlocked(p.id, acct, "troll");
+                if (why) throw new Error(why.replace(/^🛡️ /, ""));
+                await usePerk("troll", b => b.set(cloudDb.collection("identify").doc(p.id), perkMark(doc)));
             }, p.id);
             tp.button.dataset.perkBtn = "troll";
             tp.button.disabled = perkReadyAt("troll") > Date.now();

@@ -2237,7 +2237,8 @@ async function showGambleFlair() {
         if (l.avatar) name.insertAdjacentText("beforebegin", l.avatar + " ");
         if (l.badge) name.insertAdjacentText("afterend", " " + l.badge);
         box.innerHTML = (l.title ? `<span style="border:1px solid var(--text-muted);border-radius:6px;padding:1px 6px;margin-right:8px;">${escapeHtml(l.title)}</span>` : "") +
-            `<span style="color:var(--text-muted);">Gamble Zone: ${Math.floor(l.bal).toLocaleString()} tokens</span>`;
+            `<span style="color:var(--text-muted);">Gamble Zone: ${Math.floor(l.bal).toLocaleString()} tokens</span>` +
+            (l.shieldUntil > Date.now() ? `<span style="margin-left:8px;color:#22c55e;">🛡️ Shielded until ${new Date(l.shieldUntil).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</span>` : "");
         box.style.display = "";
     } catch {}
 }

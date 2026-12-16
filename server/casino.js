@@ -78,9 +78,27 @@ const add = (slot, id, name, price, v) => SHOP.push({ slot, id, name, price, v }
 [["scare-1", "Jumpscare (1 use)", 10000, "scare|1"], ["scare-day", "Jumpscares for 24 hours", 500000, "scare|day"],
  ["troll-1", "Prank (1 use)", 10000, "troll|1"], ["troll-day", "Pranks for 24 hours", 500000, "troll|day"]]
   .forEach(([id, n, p, v]) => add("ability", id, n, p, v));
+// Shield: other players' Jumpscares and Pranks can't reach you for a while
+// (shields/<uid> in Firebase; buying more adds to the time left). v: minutes.
+[["shield-1h", "Shield for 1 hour", 25000, "60"], ["shield-day", "Shield for 24 hours", 300000, "1440"], ["shield-week", "Shield for 7 days", 1500000, "10080"]]
+  .forEach(([id, n, p, v]) => add("shield", id, n, p, v));
 const SLOTS = ["avatar", "rocket", "cardback", "felt", "chip", "namecolor", "badge", "title"];
 const item = (slot, id) => SHOP.find(i => i.slot === slot && i.id === id);
-const owns = (u, slot, id) => { const it = item(slot, id); return !!it && it.slot !== "ability" && (it.price === 0 || u.inv.includes(slot + ":" + id)); };
+const owns = (u, slot, id) => { const it = item(slot, id); return !!it && it.slot !== "ability" && it.slot !== "shield" && (it.price === 0 || u.inv.includes(slot + ":" + id)); };
+// Add minutes to a player's Shield: shields/<uid> { until, name }
+async function grantShield(u, minutes) {
+    if (!fdb || !Timestamp) throw new Error("Shields can't be bought right now (the server isn't connected to Firebase).");
+    const ref = fdb.collection("shields").doc(u.uid);
+    let until = 0;
+    await fdb.runTransaction(async tx => {
+        const snap = await tx.get(ref);
+        const cur = snap.exists && snap.data().until && snap.data().until.toMillis ? snap.data().until.toMillis() : 0;
+        until = Math.min(Math.max(cur, Date.now()) + minutes * 60000, Date.now() + 60 * 86400000);   // at most 60 days ahead
+        tx.set(ref, { until: Timestamp.fromMillis(until), name: String(u.name || "").slice(0, 40) });
+    });
+    u.shieldUntil = until; save();
+    return until;
+}
 // Give a bought ability on GN 2.0: perkRent/<uid> { uses: { ab: n }, d: { ab: until }, left, until, name }
 async function grantAbility(u, ab, kind) {
     if (!fdb || !Timestamp) throw new Error("Abilities can't be bought right now (the server isn't connected to Firebase).");
@@ -153,7 +171,8 @@ const sitePerks = u => SHOP.filter(i => i.slot === "site" && u.inv.includes("sit
 function me(u) {
     return { name: u.name, bal: Math.floor(u.bal), held: Object.values(u.held).reduce((a, b) => a + b, 0), eq: u.eq, inv: u.inv, stats: u.stats,
              canRefill: u.bal < REFILL_BELOW && !Object.keys(u.held).length, look: pub(u),
-             gifts: (u.gifts || []).filter(g => !g.seen).map(g => ({ by: g.by, amount: g.amount, note: g.note, at: g.at })) };
+             gifts: (u.gifts || []).filter(g => !g.seen).map(g => ({ by: g.by, amount: g.amount, note: g.note, at: g.at })),
+             shieldUntil: u.shieldUntil > Date.now() ? u.shieldUntil : 0 };
 }
 // Take a bet: whole tokens, at least 1, no more than the balance
 function take(u, amount) {
@@ -201,6 +220,11 @@ api("post", "buy", async (u, b) => {
     if (!it) throw new Error("That isn't in the shop.");
     if (owns(u, it.slot, it.id)) throw new Error("You already have it.");
     if (u.bal < it.price) throw new Error("You need " + it.price.toLocaleString() + " tokens for that.");
+    if (it.slot === "shield") {
+        u.bal -= it.price; save();
+        try { return { ok: true, shieldUntil: await grantShield(u, Number(it.v)) }; }
+        catch (e) { u.bal += it.price; save(); log("gamblezone shield", e.message); throw new Error(/connected/.test(e.message) ? e.message : "Couldn't add it to your account. Your tokens are back; try again in a moment."); }
+    }
     if (it.slot === "ability") {
         const [ab, kind] = it.v.split("|");
         u.bal -= it.price; save();   // taken first, so it can't be spent twice while Firebase answers
@@ -277,7 +301,7 @@ app.get("/api/gz/look", async (req, res) => {
     res.set("Cache-Control", "no-store");
     const u = await user(req);
     if (!u) return res.status(401).json({ error: "not signed in" });
-    res.json(Object.assign(pub(u), { bal: Math.floor(u.bal), site: sitePerks(u) }));
+    res.json(Object.assign(pub(u), { bal: Math.floor(u.bal), site: sitePerks(u), shieldUntil: u.shieldUntil > Date.now() ? u.shieldUntil : 0 }));
 });
 // Public: the flair of several accounts, for showing next to names on GN 2.0
 // (?u=uid1,uid2,…; only accounts with something to show)

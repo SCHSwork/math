@@ -319,6 +319,14 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    // Shields bought in Gamble Zone: shields/<uid> { until, name }. While one lasts,
+    // that player's browser ignores Jumpscares and Pranks sent by players (admins
+    // still get through). Only the GN 2.0 Server writes them; anyone can look one
+    // up, so the Abilities panel can say someone is shielded before using one.
+    match /shields/{uid} {
+      allow get: if request.auth != null;
+    }
+
     // Booted sessions: admins write boots/<session id> { until, reason, ... }
     // (with an action-log entry). Each open page listens to its own (js/
     // realtime.js) and shows a "you've been removed" screen until `until`.
@@ -341,9 +349,14 @@ service cloud.firestore {
     // with a color and number for 30 seconds, to tell computers apart.
     match /identify/{id} {
       allow get: if true;
-      allow create, update: if (isAdmin() || usedPerk(request.resource.data.get('k', 'find')))
+      // p: sent with an ability by a player (not an admin). Those can't hit the
+      // same screen again for 5 minutes, and a Shield (shields/ below) blocks them.
+      allow create, update: if (isAdmin() || (usedPerk(request.resource.data.get('k', 'find'))
+          && request.resource.data.get('p', false) == true
+          && (resource == null || !resource.data.get('p', false) || request.time > resource.data.at + duration.value(5, 'm'))))
         && id.matches('[A-Za-z0-9]{20}')
-        && request.resource.data.keys().hasOnly(['c', 'n', 'until', 'by', 'at', 'k', 'u', 'm', 't', 'x'])
+        && request.resource.data.keys().hasOnly(['c', 'n', 'until', 'by', 'at', 'k', 'u', 'm', 't', 'x', 'p'])
+        && (!('p' in request.resource.data) || request.resource.data.p == true)
         // m: jumpscare style, 'buildup' (fake crash first) or 'instant'
         && (!('m' in request.resource.data) || request.resource.data.m in ['buildup', 'instant', 'sneaky'])
         // u: a jumpscare picture's link (https, picked by the admin)
@@ -363,7 +376,7 @@ service cloud.firestore {
       allow update: if id.matches('[A-Za-z0-9]{20}')
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['got', 'r'])
         && request.resource.data.got == request.time
-        && request.resource.data.r in ['ok', 'hidden', 'locked', 'failed'];
+        && request.resource.data.r in ['ok', 'hidden', 'locked', 'failed', 'shielded'];
       allow delete: if isAdmin();
     }
     // "N playing now" and "Top 10 this week" (js/live.js). Every 5 minutes one
@@ -657,11 +670,12 @@ service cloud.firestore {
     }
     // Ability ab can be used now: given by the owner and its wait is over, or a
     // bought pass that hasn't run out and its wait is over, or a bought one-time
-    // use that this same write takes off (perkRent/ above)
+    // use that this same write takes off (perkRent/ above), at least 2 minutes
+    // after the last one
     function perkReady(ab) {
       return (exists(perksDoc()) && ab in get(perksDoc()).data.a && cooledDown(ab, get(perksDoc()).data.a[ab]))
         || (exists(rentDoc()) && ab in get(rentDoc()).data.get('d', {}) && request.time < get(rentDoc()).data.d[ab] && cooledDown(ab, rentCooldown(ab)))
-        || (exists(rentDoc()) && get(rentDoc()).data.get('uses', {}).get(ab, 0) >= 1
+        || (exists(rentDoc()) && get(rentDoc()).data.get('uses', {}).get(ab, 0) >= 1 && cooledDown(ab, 2)
           && getAfter(rentDoc()).data.get('uses', {}).get(ab, 0) == get(rentDoc()).data.uses.get(ab, 0) - 1);
     }
     // This write uses ability ab: its time in perkUse/ is set in the same batch

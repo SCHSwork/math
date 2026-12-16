@@ -84,7 +84,27 @@ function getLiveSiteModeAt() {
         const receipt = r => {
             try { ref.update({ got: firebase.firestore.FieldValue.serverTimestamp(), r }).then(() => { try { if (typeof fbCount === "function") fbCount(0, 1); } catch {} }).catch(() => {}); } catch {}
         };
+        // A Shield bought in Gamble Zone (shields/<uid>) blocks Jumpscares and Pranks
+        // other players send (marked p); admins' still play
+        let shieldAt = 0, shieldUntil = 0;
+        const shielded = async () => {
+            if (typeof cloudUser === "undefined" || !cloudUser) return false;
+            if (Date.now() - shieldAt > 20000) {
+                try { const s = await cloudDb.collection("shields").doc(cloudUser.uid).get(); count(1); shieldUntil = s.exists && s.data().until ? ms(s.data().until) : 0; shieldAt = Date.now(); }
+                catch { return false; }
+            }
+            return shieldUntil > Date.now();
+        };
         const play = (d, at, until) => {
+            if (!d.p || (d.k !== "scare" && d.k !== "troll")) return playNow(d, at, until);
+            shielded().then(on => {
+                if (!on) return playNow(d, at, until);
+                if (at) { if (played(at)) return; markPlayed(at); }
+                receipt("shielded");
+                if (typeof notify === "function") notify(`🛡️ Your Shield blocked a ${d.k === "scare" ? "jumpscare" : "prank"}${d.by ? " from " + String(d.by).slice(0, 40) : ""}.`, { duration: 7000 });
+            });
+        };
+        const playNow = (d, at, until) => {
             if (at) { if (played(at)) return; markPlayed(at); }
             let r = "ok";
             if (d.k === "troll") { if (typeof gnTroll === "function") r = gnTroll(String(d.t || ""), typeof d.x === "string" ? d.x : "", String(d.by || "")) || "ok"; }

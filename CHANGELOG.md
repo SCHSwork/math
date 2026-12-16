@@ -10,6 +10,18 @@ All the changes to GN 2.0, newest first.
 - **Make a SuperBoat** didn't load where githack is blocked: its files moved to jsDelivr, which blocks that repo's owner ("User genizy is blocked"). Files from repos jsDelivr refuses now go to the GN 2.0 Server (or GitHub) instead. AndreajnRcm4's repos are on that list now too.
 - **Royal Towers: Medieval TD** showed only its coin counter on a white screen. The page pins its 124×55 `<body>` in place with the full-size game hanging out of it, and the player hides what hangs out. Any pinned box much smaller than the game inside it now gets the whole window (it already did for empty ones).
 
+## December 16, 2026 — Shields, and keeping abilities from turning into chaos
+
+### Added
+- **Shield** (Gamble Zone shop): other players' Jumpscares and Pranks can't reach you while it lasts. 1 hour (25K), 24 hours (300K) or 7 days (1.5M); buying more adds to the time. Admins still get through. If someone tries, you see "Your Shield blocked a jumpscare from …" and they're told you're shielded. Shown in your Account panel and the shop.
+
+### Changed
+- **Limits so abilities don't take over the site** (checked by the database rules, so they can't be skipped):
+  - Someone hit by a player's Jumpscare, Prank or Find screen can't be hit by any player again for **5 minutes**.
+  - Bought one-time uses have to be at least **2 minutes** apart (stocking up on 100 doesn't let you fire them all at once).
+  - The Abilities panel checks first (Shield, or hit in the last 5 minutes) and says so, without using anything up.
+  - Admins aren't affected by any of this; the site owner still can't be targeted.
+
 ## December 16, 2026 — Gamble Zone perks for GN 2.0
 
 ### Added
