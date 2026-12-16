@@ -2,6 +2,17 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 16, 2026 — Messages on reports
+
+### Added
+- **Mods and players can message each other about a report.** Every "Report a problem" report now has a conversation: a mod can ask "which level?" and the player types back, like a short chat. Messages show up live in a second or two on both sides.
+- **Players get a notice when a mod messages them**, with an Open button (held until their game is closed, so it never covers one), a red count on the Account button, and a "new messages from the mods" button in the Account panel. In Report a problem → "Your reports and messages", each report has a Messages button (red when there's something new).
+- **Admin → Reports**: a Messages button on every report opens the conversation right in the list. Reports a player replied to get a red "New reply" tag, go to the top, count on the tab, and have their own filter ("New replies from players"), plus "Conversations". Buttons for "No reply needed" and "Close conversation" (they can still read it but not reply). Staff get a live notice with an Open button when a player replies.
+- **Admin → Errors → "Message <player>"**: when an automatic error came from a signed-in account, you can message that player about it ("what were you doing when it crashed?"). It starts a conversation with them even though they didn't send a report.
+
+### Changed
+- Database rules: `feedback/<id>/msgs` (the messages; only the sender and staff can read them, nobody can edit one), `inbox/<uid>` (a player's unread count), `modInbox/latest` (newest reply, for staff). Deleting or withdrawing a report deletes its messages too.
+
 ## December 15, 2026 — The GN 2.0 Server runs the status checks
 
 ### Changed

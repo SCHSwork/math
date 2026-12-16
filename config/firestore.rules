@@ -362,6 +362,56 @@ service cloud.firestore {
         && request.resource.data.get('votes', {}).diff(resource.data.get('votes', {})).affectedKeys().hasOnly([request.auth.uid])
         && (!(request.auth.uid in request.resource.data.get('votes', {})) || request.resource.data.votes[request.auth.uid] == true);
       allow delete: if request.auth != null && ((resource.data.uid == request.auth.uid && resource.data.status == 'open') || isStaff());
+      // Messages about a report (js/feedback.js, report chat): staff can start a
+      // conversation with a player (byMod), and keep the counters up to date;
+      // the player who sent the report can reply and mark the mods' messages read.
+      allow create: if isStaff() && validModThread(request.resource.data);
+      allow update: if isStaff() && chatFieldsOk(resource.data, request.resource.data);
+      allow update: if verifiedOk() && !isBanned() && resource.data.uid == request.auth.uid
+        && chatFieldsOk(resource.data, request.resource.data)
+        && request.resource.data.get('chatClosed', false) == resource.data.get('chatClosed', false)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['msgN', 'lastMsgAt', 'needsMod', 'unreadP'])
+        && request.resource.data.get('unreadP', 0) == 0
+        && (!('needsMod' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.needsMod == true);
+    }
+    // The conversation itself: feedback/<id>/msgs/<id> { mod, by, uid, text, at }.
+    // Only the report's sender and staff can read it. Nobody can edit a message.
+    match /feedback/{fid}/msgs/{mid} {
+      allow read: if request.auth != null && (isStaff() || feedbackOf(fid).uid == request.auth.uid);
+      allow create: if request.resource.data.keys().hasOnly(['mod', 'by', 'uid', 'text', 'at'])
+        && request.auth != null && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time
+        && shortText(request.resource.data.by, 40)
+        && shortText(request.resource.data.text, 500) && request.resource.data.text.size() > 0
+        && ((isStaff() && request.resource.data.mod == true)
+          || (verifiedOk() && !isBanned() && request.resource.data.mod == false
+            && feedbackOf(fid).uid == request.auth.uid && feedbackOf(fid).get('chatClosed', false) != true));
+      allow delete: if isStaff() || (request.auth != null && exists(/databases/$(db)/documents/feedback/$(fid))
+        && feedbackOf(fid).uid == request.auth.uid && feedbackOf(fid).status == 'open');
+    }
+    // A player's unread mod messages: inbox/<uid> { n, at, fid, title, by }.
+    // The page listens to it live, so a reply shows up in a second or two.
+    // Staff add to it; the player can only bring the count down.
+    match /inbox/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if isStaff() && request.resource.data.keys().hasOnly(['n', 'at', 'fid', 'title', 'by'])
+        && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 999
+        && request.resource.data.at == request.time
+        && shortText(request.resource.data.fid, 40) && shortText(request.resource.data.title, 80) && shortText(request.resource.data.by, 40);
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
+        && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n < resource.data.n;
+    }
+    // The newest player reply, for staff: modInbox/latest { fid, title, by, at }.
+    // Staff listen to it live. A player can only point it at their own report.
+    match /modInbox/{doc} {
+      allow read: if isStaff();
+      allow create, update: if doc == 'latest' && verifiedOk() && !isBanned()
+        && request.resource.data.keys().hasOnly(['fid', 'title', 'by', 'at'])
+        && request.resource.data.at == request.time
+        && shortText(request.resource.data.fid, 40) && shortText(request.resource.data.title, 80) && shortText(request.resource.data.by, 40)
+        && exists(/databases/$(db)/documents/feedback/$(request.resource.data.fid))
+        && feedbackOf(request.resource.data.fid).uid == request.auth.uid;
     }
     // Automatic error reports (js/errors.js): one document per kind of error,
     // with a count and the details of the latest time it happened. Anyone can
@@ -442,6 +492,25 @@ service cloud.firestore {
         && request.resource.data.ids is list && request.resource.data.ids.size() <= 3000
         && request.resource.data.updatedAt == request.time
         && shortText(request.resource.data.updatedBy, 40);
+    }
+    function feedbackOf(fid) { return get(/databases/$(db)/documents/feedback/$(fid)).data; }
+    // Message counters on a report (see feedback/ above)
+    function chatFieldsOk(before, after) {
+      return after.diff(before).affectedKeys().hasOnly(['msgN', 'lastMsgAt', 'needsMod', 'unreadP', 'chatClosed'])
+        && optInt(after, 'msgN', 0, 1000) && optInt(after, 'unreadP', 0, 1000)
+        && (!('lastMsgAt' in after.diff(before).affectedKeys()) || after.lastMsgAt == request.time)
+        && after.get('needsMod', false) is bool && after.get('chatClosed', false) is bool;
+    }
+    // A conversation a mod starts with a player (about an error, say)
+    function validModThread(d) {
+      return d.keys().hasOnly(['uid', 'username', 'type', 'category', 'title', 'details', 'gameId', 'gameName', 'context', 'status', 'createdAt', 'byMod', 'msgN', 'lastMsgAt', 'needsMod', 'unreadP', 'reviewedBy'])
+        && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
+        && d.byMod == true && d.type == 'bug' && d.category in ['game', 'site', 'account', 'other']
+        && d.status == 'confirmed' && d.createdAt == request.time && d.lastMsgAt == request.time
+        && d.msgN == 1 && d.unreadP == 1 && d.needsMod == false
+        && shortText(d.title, 80) && d.title.size() > 0
+        && shortText(d.details, 1000) && shortText(d.username, 40) && shortText(d.reviewedBy, 40)
+        && shortText(d.gameId, 12) && shortText(d.gameName, 80) && shortText(d.context, 200);
     }
     function validFeedback(d) {
       return d.keys().hasOnly(['uid', 'username', 'type', 'category', 'title', 'details', 'gameId', 'gameName', 'context', 'status', 'createdAt'])

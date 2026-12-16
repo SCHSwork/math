@@ -187,16 +187,16 @@ async function renderMyFeedback() {
         fbTally(Math.max(1, snap.size), 0);
         const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         if (!list.length) { box.innerHTML = ""; return; }
-        list.sort((a, b) => (feedbackTime(b) || 0) - (feedbackTime(a) || 0));
-        box.innerHTML = `<h4>What you've sent</h4>`;
+        list.sort((a, b) => (Number(b.unreadP) > 0) - (Number(a.unreadP) > 0) || (feedbackTime(b) || 0) - (feedbackTime(a) || 0));
+        box.innerHTML = `<h4>Your reports and messages</h4>`;
         for (const f of list.slice(0, 30)) {
             const row = document.createElement("div");
             row.className = "submit-row";
             const left = document.createElement("div");
             const b = document.createElement("b");
-            b.replaceChildren(gnIconEl(f.type === "feature" ? "bulb" : "warning"), " " + f.title);
+            b.replaceChildren(gnIconEl(f.byMod ? "chat" : f.type === "feature" ? "bulb" : "warning"), " " + f.title);
             const meta = document.createElement("small");
-            meta.textContent = `${FEEDBACK_STATUS[f.type]?.[f.status] || f.status}${feedbackDate(f) ? " · " + feedbackDate(f) : ""}`;
+            meta.textContent = f.byMod ? `Message from the mods${feedbackDate(f) ? " · " + feedbackDate(f) : ""}` : `${FEEDBACK_STATUS[f.type]?.[f.status] || f.status}${feedbackDate(f) ? " · " + feedbackDate(f) : ""}`;
             left.append(b, meta);
             if (f.note) {
                 const note = document.createElement("small");
@@ -205,6 +205,16 @@ async function renderMyFeedback() {
                 left.appendChild(note);
             }
             row.appendChild(left);
+            const unread = Number(f.unreadP) || 0;
+            if (f.msgN || f.byMod || f.type === "bug") {
+                const chat = document.createElement("button");
+                chat.type = "button";
+                chat.className = "finder-chip fb-chat-btn" + (unread ? " fb-chat-new" : "");
+                chat.replaceChildren(gnIconEl("chat"), " " + (unread ? `${unread} new` : f.msgN ? `Messages (${f.msgN})` : "Message mods"));
+                chat.title = unread ? "A mod messaged you about this" : "Talk to the mods about this report";
+                chat.onclick = () => openReportChat(f.id);
+                row.appendChild(chat);
+            }
             if (f.status === "open") {
                 const del = document.createElement("button");
                 del.type = "button";
@@ -212,7 +222,7 @@ async function renderMyFeedback() {
                 del.textContent = "Withdraw";
                 del.onclick = async () => {
                     if (!(await askConfirm(`Withdraw "${f.title}"?`, { confirmText: "Withdraw", danger: true }))) return;
-                    try { await cloudDb.collection("feedback").doc(f.id).delete(); fbTally(0, 1); renderMyFeedback(); }
+                    try { if (f.msgN) await deleteChatMessages(f.id); await cloudDb.collection("feedback").doc(f.id).delete(); fbTally(0, 1); renderMyFeedback(); }
                     catch { notify("Couldn't withdraw it. Try again in a moment.", { type: "error" }); }
                 };
                 row.appendChild(del);
@@ -299,6 +309,8 @@ async function renderModFeedback() {
         <div class="admin-toolbar">
             <select id="fb-mod-filter" aria-label="Show">
                 <option value="open">Waiting for review</option>
+                <option value="replies">New replies from players</option>
+                <option value="chat">Conversations</option>
                 <option value="bug">All reports</option>
                 <option value="feature">All ideas</option>
                 <option value="active">Confirmed or approved</option>
@@ -323,7 +335,7 @@ async function renderModFeedback() {
 }
 let modFeedbackCache = [];
 function updateFeedbackTabCount() {
-    const n = modFeedbackCache.filter(f => f.status === "open").length;
+    const n = modFeedbackCache.filter(f => f.status === "open" || f.needsMod).length;
     const tab = document.querySelector('.admin-tabs button[data-tab="feedback"]');
     if (!tab) return;
     tab.querySelector(".admin-tab-count")?.remove();
@@ -336,16 +348,20 @@ function drawModFeedback() {
     const closed = f => ["fixed", "done", "rejected"].includes(f.status);
     const list = modFeedbackCache.filter(f =>
         flt === "all" ? true :
-        flt === "open" ? f.status === "open" :
+        flt === "open" ? f.status === "open" || f.needsMod :
+        flt === "replies" ? !!f.needsMod :
+        flt === "chat" ? !!(f.msgN || f.byMod) :
         flt === "bug" || flt === "feature" ? f.type === flt :
         flt === "active" ? ["confirmed", "approved"].includes(f.status) :
         closed(f));
     const votes = f => Object.keys(f.votes || {}).length;
-    list.sort((a, b) => (a.status !== "open") - (b.status !== "open") || votes(b) - votes(a) || (feedbackTime(b) || 0) - (feedbackTime(a) || 0));
+    const lastMsg = f => (f.lastMsgAt && typeof f.lastMsgAt.toMillis === "function" ? f.lastMsgAt.toMillis() : 0);
+    list.sort((a, b) => !!b.needsMod - !!a.needsMod || (a.status !== "open") - (b.status !== "open") || (flt === "chat" ? lastMsg(b) - lastMsg(a) : 0) || votes(b) - votes(a) || (feedbackTime(b) || 0) - (feedbackTime(a) || 0));
     const openN = modFeedbackCache.filter(f => f.status === "open").length;
+    const replyN = modFeedbackCache.filter(f => f.needsMod).length;
     document.getElementById("fb-mod-summary").textContent =
         (() => { const nb = modFeedbackCache.filter(f => f.type === "bug").length, ni = modFeedbackCache.filter(f => f.type === "feature").length;
-            return `${openN} waiting for review · ${nb} report${nb === 1 ? "" : "s"} · ${ni} idea${ni === 1 ? "" : "s"} in total`; })();
+            return `${openN} waiting for review${replyN ? ` · ${replyN} new repl${replyN === 1 ? "y" : "ies"}` : ""} · ${nb} report${nb === 1 ? "" : "s"} · ${ni} idea${ni === 1 ? "" : "s"} in total`; })();
     listEl.innerHTML = list.length ? "" : `<p style="margin:0.25rem;color:var(--text-muted);font-size:13px;">Nothing here.</p>`;
     for (const f of list) {
         const isBug = f.type === "bug";
@@ -354,12 +370,15 @@ function drawModFeedback() {
         row.dataset.status = f.status;
         const head = document.createElement("div");
         const b = document.createElement("b");
-        b.replaceChildren(gnIconEl(isBug ? "warning" : "bulb"), " " + f.title);
+        b.replaceChildren(gnIconEl(f.byMod ? "chat" : isBug ? "warning" : "bulb"), " " + f.title);
         head.appendChild(b);
+        if (f.needsMod) { const nb = document.createElement("span"); nb.className = "admin-badge fb-reply-badge"; nb.textContent = "New reply"; head.appendChild(nb); }
+        if (f.needsMod) row.classList.add("fb-has-reply");
         const info = document.createElement("small");
-        const bits = [isBug ? (FEEDBACK_CATEGORIES[f.category] || f.category) : "Feature idea"];
+        const bits = [f.byMod ? `Conversation started by ${f.reviewedBy || "a mod"}` : isBug ? (FEEDBACK_CATEGORIES[f.category] || f.category) : "Feature idea"];
         if (f.gameName) bits.push("game: " + f.gameName + (f.gameId ? ` (#${f.gameId})` : ""));
-        bits.push(`from ${f.username || "?"}${feedbackDate(f) ? " on " + feedbackDate(f) : ""}`);
+        bits.push(`${f.byMod ? "with" : "from"} ${f.username || "?"}${feedbackDate(f) ? " on " + feedbackDate(f) : ""}`);
+        if (f.msgN) bits.push(`${f.msgN} message${f.msgN === 1 ? "" : "s"}`);
         if (!isBug && votes(f)) bits.push(`▲ ${votes(f)} vote${votes(f) === 1 ? "" : "s"}`);
         info.textContent = bits.join(" · ");
         row.append(head, info);
@@ -411,13 +430,55 @@ function drawModFeedback() {
                 actions.appendChild(play);
             }
         }
+        // Messages with the sender
+        const chatBox = document.createElement("div");
+        chatBox.hidden = true;
+        const chatBtn = document.createElement("button");
+        chatBtn.type = "button";
+        chatBtn.className = "finder-chip" + (f.needsMod ? " fb-primary" : "");
+        const chatLabel = () => chatBtn.replaceChildren(gnIconEl("chat"), " " + (chatBox.hidden ? (f.needsMod ? "Read reply" : f.msgN ? `Messages (${f.msgN})` : `Message ${f.username || "sender"}`) : "Hide messages"));
+        chatLabel();
+        let stopChat = null;
+        chatBtn.onclick = () => {
+            chatBox.hidden = !chatBox.hidden;
+            if (!chatBox.hidden) { stopChat = mountReportChat(chatBox, f, { asMod: true }); setTimeout(() => chatBox.querySelector("textarea")?.focus(), 60); }
+            else if (stopChat) { stopChat(); stopChat = null; }
+            chatLabel();
+        };
+        actions.appendChild(chatBtn);
+        if (f.needsMod) {
+            const done = document.createElement("button");
+            done.type = "button";
+            done.className = "finder-chip";
+            done.textContent = "No reply needed";
+            done.title = "Take it off the new replies list without answering";
+            done.onclick = async () => {
+                try { await cloudDb.collection("feedback").doc(f.id).update({ needsMod: false }); fbTally(0, 1); f.needsMod = false; updateFeedbackTabCount(); drawModFeedback(); }
+                catch (e) { notify("Couldn't update it: " + (e.message || e), { type: "error" }); }
+            };
+            actions.appendChild(done);
+        }
+        if (f.msgN || f.byMod) {
+            const lock = document.createElement("button");
+            lock.type = "button";
+            lock.className = "finder-chip";
+            lock.textContent = f.chatClosed ? "Let them reply again" : "Close conversation";
+            lock.title = f.chatClosed ? "" : "They can still read the messages but can't reply";
+            lock.onclick = async () => {
+                const v = !f.chatClosed;
+                try { await cloudDb.collection("feedback").doc(f.id).update({ chatClosed: v, needsMod: false }); fbTally(0, 1); f.chatClosed = v; f.needsMod = false; updateFeedbackTabCount(); drawModFeedback(); }
+                catch (e) { notify("Couldn't update it: " + (e.message || e), { type: "error" }); }
+            };
+            actions.appendChild(lock);
+        }
         const del = document.createElement("button");
         del.type = "button";
         del.className = "finder-chip";
         del.textContent = "Delete";
         del.onclick = async () => {
-            if (!(await askConfirm(`Delete "${f.title}"? The sender won't see it any more.`, { confirmText: "Delete", danger: true }))) return;
+            if (!(await askConfirm(`Delete "${f.title}"${f.msgN ? " and its messages" : ""}? The sender won't see it any more.`, { confirmText: "Delete", danger: true }))) return;
             try {
+                if (f.msgN) await deleteChatMessages(f.id);
                 await cloudDb.collection("feedback").doc(f.id).delete();
                 fbTally(0, 1);
                 modFeedbackCache = modFeedbackCache.filter(x => x !== f);
@@ -426,7 +487,359 @@ function drawModFeedback() {
             } catch { notify("Couldn't delete it.", { type: "error" }); }
         };
         actions.appendChild(del);
-        row.append(status, note, actions);
+        row.append(status, note, actions, chatBox);
         listEl.appendChild(row);
     }
 }
+
+// ── Messages about a report ─────────────────────────────────────────────────
+// Mods and the player who sent a report can message each other about it, like
+// a short chat: "Which level was it?" → "Level 3, after the boss". Any staff
+// member can also start a conversation with a player (Admin → Errors, about an
+// error that happened on their account).
+//   feedback/<id>/msgs/<id>  { mod, by, uid, text, at }   the messages
+//   feedback/<id>            msgN, lastMsgAt, needsMod (the player replied and
+//                            no mod has answered), unreadP (mod messages the
+//                            player hasn't opened), chatClosed, byMod
+//   inbox/<player uid>       { n, at, fid, title, by }    unread for the player
+//   modInbox/latest          { fid, title, by, at }       newest player reply
+// The site listens to inbox/ (players) and modInbox/ (staff) live (realtime.js),
+// so a new message shows up in a second or two. An open conversation listens to
+// its messages live too, and stops when it's closed.
+const CHAT = { maxLen: 500, perMin: 6 };
+let chatSentTimes = [];
+function chatMsgTime(m) {
+    const t = m.at;
+    const d = t && typeof t.toDate === "function" ? t.toDate() : null;
+    return d && !isNaN(d) ? d : null;
+}
+function chatWhen(d) {
+    if (!d) return "just now";
+    const today = new Date().toDateString() === d.toDateString();
+    return today ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+        : d.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+function chatIsStaff() {
+    return typeof isSiteMod === "function" && isSiteMod() && !(typeof isSuspended === "function" && isSuspended());
+}
+
+async function sendChatMessage(f, text, asMod) {
+    text = String(text || "").trim().slice(0, CHAT.maxLen);
+    if (!text) return false;
+    chatSentTimes = chatSentTimes.filter(t => Date.now() - t < 60000);
+    if (chatSentTimes.length >= CHAT.perMin) { notify("That's a lot of messages in a minute. Wait a moment and try again.", { type: "error" }); return false; }
+    const FV = firebase.firestore.FieldValue, now = FV.serverTimestamp();
+    const me = currentUsername().slice(0, 40);
+    const fref = cloudDb.collection("feedback").doc(f.id);
+    const b = cloudDb.batch();
+    b.set(fref.collection("msgs").doc(), { mod: !!asMod, by: me, uid: cloudUser.uid, text, at: now });
+    if (asMod) {
+        b.update(fref, { msgN: FV.increment(1), lastMsgAt: now, needsMod: false, unreadP: FV.increment(1) });
+        b.set(cloudDb.collection("inbox").doc(f.uid), { n: FV.increment(1), at: now, fid: f.id, title: String(f.title || "").slice(0, 80), by: me }, { merge: true });
+    } else {
+        const up = { msgN: FV.increment(1), lastMsgAt: now, needsMod: true };
+        if (f.unreadP) up.unreadP = 0;
+        b.update(fref, up);
+        b.set(cloudDb.collection("modInbox").doc("latest"), { fid: f.id, title: String(f.title || "").slice(0, 80), by: me, at: now });
+    }
+    await b.commit();
+    fbTally(0, 3);
+    chatSentTimes.push(Date.now());
+    f.msgN = (f.msgN || 0) + 1;
+    if (asMod) { f.needsMod = false; f.unreadP = (f.unreadP || 0) + 1; } else { f.needsMod = true; f.unreadP = 0; }
+    return true;
+}
+
+// The player opened the conversation: the mods' messages in it are read
+async function markChatRead(f) {
+    const n = Number(f.unreadP) || 0;
+    if (!n || !cloudUser || f.uid !== cloudUser.uid) return;
+    f.unreadP = 0;
+    try { await cloudDb.collection("feedback").doc(f.id).update({ unreadP: 0 }); fbTally(0, 1); } catch (e) { console.warn("Couldn't mark messages read", e); }
+    const box = window.gnInboxState;
+    if (box && box.n > 0) {
+        const left = Math.max(0, box.n - n);
+        try { await cloudDb.collection("inbox").doc(cloudUser.uid).update({ n: left }); fbTally(0, 1); } catch (e) { console.warn("Couldn't update the inbox", e); }
+    }
+}
+
+// Draws a conversation (messages + a box to reply) into `box`. Returns a
+// function that stops listening. asMod: shown on the staff side.
+function mountReportChat(box, f, { asMod = false } = {}) {
+    box.classList.add("rc");
+    box.innerHTML = "";
+    const list = document.createElement("div");
+    list.className = "rc-list";
+    list.setAttribute("aria-live", "polite");
+    list.innerHTML = `<p class="rc-empty">Loading messages…</p>`;
+    const form = document.createElement("form");
+    form.className = "rc-form";
+    form.autocomplete = "off";
+    const input = document.createElement("textarea");
+    input.rows = 2;
+    input.maxLength = CHAT.maxLen;
+    input.placeholder = asMod ? `Message ${f.username || "the player"}…` : "Reply to the mods…";
+    input.setAttribute("aria-label", input.placeholder);
+    const send = document.createElement("button");
+    send.type = "submit";
+    send.className = "settings-button rc-send";
+    send.textContent = "Send";
+    form.append(input, send);
+    const closed = !asMod && f.chatClosed;
+    if (closed) {
+        const n = document.createElement("p");
+        n.className = "rc-empty";
+        n.textContent = "The mods closed this conversation.";
+        box.append(list, n);
+    } else box.append(list, form);
+    if (asMod) {
+        const hint = document.createElement("small");
+        hint.className = "rc-hint";
+        hint.textContent = `${f.username || "The player"} gets a notice on the site right away (or next time they visit), and can reply here.`;
+        box.appendChild(hint);
+    }
+    input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+    form.onsubmit = async e => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+        send.disabled = true;
+        try {
+            if (await sendChatMessage(f, text, asMod)) { input.value = ""; if (asMod && typeof drawModFeedbackSoon === "function") drawModFeedbackSoon(); }
+        } catch (err) {
+            console.error(err);
+            notify("Couldn't send it: " + (typeof statsErrorText === "function" ? statsErrorText(err) : err.message || err), { type: "error" });
+        } finally { send.disabled = false; input.focus(); }
+    };
+    let stop = () => {};
+    try {
+        stop = cloudDb.collection("feedback").doc(f.id).collection("msgs").orderBy("at").limit(200).onSnapshot(snap => {
+            fbTally(Math.max(1, snap.docChanges().length), 0);
+            if (!box.isConnected) { stop(); return; }
+            const msgs = snap.docs.map(d => d.data({ serverTimestamps: "estimate" }));
+            list.innerHTML = "";
+            if (!msgs.length) {
+                const p = document.createElement("p");
+                p.className = "rc-empty";
+                p.textContent = asMod ? "No messages yet. Ask them anything about the report." : "No messages yet. A mod can message you here about this.";
+                list.appendChild(p);
+            }
+            for (const m of msgs) {
+                const mine = m.uid === cloudUser.uid;
+                const row = document.createElement("div");
+                row.className = "rc-msg" + (m.mod ? " rc-mod" : " rc-player") + (mine ? " rc-mine" : "");
+                const who = document.createElement("small");
+                who.textContent = `${m.mod ? (asMod ? m.by || "Mod" : "Mod" + (m.by ? " · " + m.by : "")) : (mine ? "You" : m.by || "Player")} · ${chatWhen(chatMsgTime(m))}`;
+                const t = document.createElement("div");
+                t.className = "rc-text";
+                t.textContent = m.text;
+                row.append(who, t);
+                list.appendChild(row);
+            }
+            list.scrollTop = list.scrollHeight;
+            if (!asMod && !document.hidden) markChatRead(f);
+        }, err => {
+            list.innerHTML = "";
+            const p = document.createElement("p");
+            p.className = "submit-error";
+            p.textContent = "Couldn't load messages: " + (typeof statsErrorText === "function" ? statsErrorText(err) : err.message || err) + (asMod ? ". Make sure the newest config/firestore.rules is published." : "");
+            list.appendChild(p);
+        });
+    } catch (e) { console.warn(e); }
+    // Stop listening once it's gone from the page (popup closed, list redrawn)
+    const watch = setInterval(() => {
+        const overlay = document.getElementById("popupOverlay");
+        if (!box.isConnected || (overlay && overlay.contains(box) && overlay.style.display !== "flex")) { clearInterval(watch); stop(); }
+    }, 2000);
+    return () => { clearInterval(watch); stop(); };
+}
+
+// Player: open the conversation about one of their reports
+async function openReportChat(fid) {
+    if (!feedbackReady("see your messages")) return;
+    let f;
+    try {
+        const d = await cloudDb.collection("feedback").doc(fid).get();
+        fbTally(1, 0);
+        if (!d.exists) { notify("That report isn't there any more.", { type: "error" }); return; }
+        f = { id: d.id, ...d.data() };
+    } catch (e) { notify("Couldn't open the conversation: " + (e.message || e), { type: "error" }); return; }
+    const asMod = f.uid !== cloudUser.uid;
+    if (asMod && !chatIsStaff()) return;
+    document.getElementById("popupTitle").textContent = f.byMod ? "Message from the mods" : "Your report";
+    const body = document.getElementById("popupBody");
+    body.contentEditable = false;
+    body.innerHTML = "";
+    const head = document.createElement("div");
+    head.className = "rc-head";
+    const b = document.createElement("b");
+    b.replaceChildren(gnIconEl(f.byMod ? "chat" : f.type === "feature" ? "bulb" : "warning"), " " + f.title);
+    const meta = document.createElement("small");
+    meta.textContent = [f.byMod ? "" : FEEDBACK_STATUS[f.type]?.[f.status] || f.status, f.gameName ? "Game: " + f.gameName : "", feedbackDate(f)].filter(Boolean).join(" · ");
+    head.append(b, meta);
+    if (f.details) { const p = document.createElement("p"); p.textContent = f.details; head.appendChild(p); }
+    if (f.note) { const n = document.createElement("small"); n.className = "fb-mod-note"; n.textContent = "Mod: " + f.note; head.appendChild(n); }
+    const chat = document.createElement("div");
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "finder-chip rc-back";
+    back.textContent = "← All your reports";
+    back.onclick = () => openFeedback("bug");
+    body.append(head, chat);
+    if (!asMod) body.appendChild(back);
+    document.getElementById("popupOverlay").style.display = "flex";
+    mountReportChat(chat, f, { asMod });
+    setTimeout(() => chat.querySelector("textarea")?.focus(), 80);
+}
+
+// Staff: start a conversation with a player who didn't send a report (about an
+// automatic error from their account, say). Makes a report on their behalf,
+// already confirmed, with the first message in it.
+async function startPlayerChat({ uid, username, title, details = "", gameId = "", gameName = "", category = "other", text }) {
+    if (!chatIsStaff()) { notify("Only mods and admins can message players.", { type: "error" }); return null; }
+    text = String(text || "").trim().slice(0, CHAT.maxLen);
+    if (!uid || !text) return null;
+    const FV = firebase.firestore.FieldValue, now = FV.serverTimestamp(), me = currentUsername().slice(0, 40);
+    const fref = cloudDb.collection("feedback").doc();
+    const f = {
+        uid, username: String(username || "").slice(0, 40), type: "bug", category, byMod: true,
+        title: String(title || "A message from the mods").slice(0, 80), details: String(details).slice(0, 1000),
+        gameId: String(gameId).slice(0, 12), gameName: String(gameName).slice(0, 80), context: "",
+        status: "confirmed", reviewedBy: me, msgN: 1, unreadP: 1, needsMod: false
+    };
+    const b = cloudDb.batch();
+    b.set(fref, { ...f, createdAt: now, lastMsgAt: now });
+    b.set(fref.collection("msgs").doc(), { mod: true, by: me, uid: cloudUser.uid, text, at: now });
+    b.set(cloudDb.collection("inbox").doc(uid), { n: FV.increment(1), at: now, fid: fref.id, title: f.title, by: me }, { merge: true });
+    await b.commit();
+    fbTally(0, 3);
+    const made = { id: fref.id, ...f, createdAt: new Date() };
+    if (typeof modFeedbackCache !== "undefined") modFeedbackCache.push(made);
+    return made;
+}
+
+// Staff: find an account by username (usernames/ first, then profiles for
+// accounts from before emails)
+async function chatFindAccount(username) {
+    const name = String(username || "").trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(name)) return null;
+    try {
+        const u = await cloudDb.collection("usernames").doc(name).get();
+        fbTally(1, 0);
+        if (u.exists && u.data().uid) return { uid: u.data().uid, username: name };
+    } catch (e) {}
+    try {
+        const s = await cloudDb.collection("profiles").where("username", "==", name).limit(1).get();
+        fbTally(1, 0);
+        if (!s.empty) return { uid: s.docs[0].id, username: name };
+    } catch (e) {}
+    return null;
+}
+
+// Staff: "Message <player>" from an error report (Admin → Errors)
+async function messagePlayerAbout(username, about = {}) {
+    if (!chatIsStaff()) return;
+    const acct = await chatFindAccount(username);
+    if (!acct) { notify(`Couldn't find the account "${username}".`, { type: "error" }); return; }
+    // Already talking to them about this? Open that instead
+    const same = (typeof modFeedbackCache !== "undefined" ? modFeedbackCache : []).find(f => f.uid === acct.uid && f.byMod && f.title === about.title);
+    if (same) { openModChat(same); return; }
+    const title = about.title || "A message from the mods";
+    document.getElementById("popupTitle").textContent = `Message ${acct.username}`;
+    const body = document.getElementById("popupBody");
+    body.contentEditable = false;
+    body.innerHTML = "";
+    const p = document.createElement("p");
+    p.className = "rc-intro";
+    p.textContent = `${acct.username} gets a notice on the site and can reply. You'll find the conversation in Admin → Reports.`;
+    const tLabel = document.createElement("label");
+    tLabel.className = "submit-field";
+    tLabel.innerHTML = `<span>Subject (they see this)</span>`;
+    const tIn = document.createElement("input");
+    tIn.maxLength = 80;
+    tIn.value = title.slice(0, 80);
+    tLabel.appendChild(tIn);
+    const mLabel = document.createElement("label");
+    mLabel.className = "submit-field";
+    mLabel.innerHTML = `<span>Message *</span>`;
+    const mIn = document.createElement("textarea");
+    mIn.rows = 4;
+    mIn.maxLength = CHAT.maxLen;
+    mIn.value = about.text || "";
+    mLabel.appendChild(mIn);
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "settings-button";
+    go.textContent = "Send";
+    go.onclick = async () => {
+        if (!mIn.value.trim()) { mIn.focus(); return; }
+        go.disabled = true;
+        try {
+            const f = await startPlayerChat({ ...acct, title: tIn.value.trim() || title, details: about.details || "", gameId: about.gameId || "", gameName: about.gameName || "", category: about.category || "other", text: mIn.value });
+            if (f) { notify(`Sent to ${acct.username}.`, { type: "success" }); openModChat(f); }
+        } catch (e) {
+            notify("Couldn't send it: " + (typeof statsErrorText === "function" ? statsErrorText(e) : e.message || e) + ". Make sure the newest config/firestore.rules is published.", { type: "error" });
+            go.disabled = false;
+        }
+    };
+    body.append(p, tLabel, mLabel, go);
+    document.getElementById("popupOverlay").style.display = "flex";
+    setTimeout(() => { mIn.focus(); mIn.setSelectionRange(mIn.value.length, mIn.value.length); }, 60);
+}
+
+// Staff: one conversation on its own in the popup (from a notice, or just started)
+function openModChat(f) {
+    if (!chatIsStaff()) return;
+    document.getElementById("popupTitle").textContent = `Conversation with ${f.username || "a player"}`;
+    const body = document.getElementById("popupBody");
+    body.contentEditable = false;
+    body.innerHTML = "";
+    const head = document.createElement("div");
+    head.className = "rc-head";
+    const b = document.createElement("b");
+    b.replaceChildren(gnIconEl(f.byMod ? "chat" : f.type === "feature" ? "bulb" : "warning"), " " + f.title);
+    const meta = document.createElement("small");
+    meta.textContent = [f.byMod ? `Started by ${f.reviewedBy || "a mod"}` : `Report from ${f.username || "?"}`, f.gameName ? "Game: " + f.gameName : "", feedbackDate(f)].filter(Boolean).join(" · ");
+    head.append(b, meta);
+    if (f.details) { const p = document.createElement("p"); p.textContent = f.details; head.appendChild(p); }
+    const chat = document.createElement("div");
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "finder-chip rc-back";
+    back.textContent = "Open Reports";
+    back.onclick = () => {
+        if (typeof modFeedbackFilter !== "undefined") modFeedbackFilter = "chat";
+        Promise.resolve(openAdminPanel()).then(() => setTimeout(() => document.querySelector('.admin-tabs button[data-tab="feedback"]')?.click(), 300));
+    };
+    body.append(head, chat, back);
+    document.getElementById("popupOverlay").style.display = "flex";
+    mountReportChat(chat, f, { asMod: true });
+    setTimeout(() => chat.querySelector("textarea")?.focus(), 80);
+}
+// Staff: open one by id (from the "new reply" notice)
+async function openModChatById(fid) {
+    try {
+        const d = await cloudDb.collection("feedback").doc(fid).get();
+        fbTally(1, 0);
+        if (!d.exists) { notify("That report isn't there any more.", { type: "error" }); return; }
+        const f = { id: d.id, ...d.data() };
+        const i = (typeof modFeedbackCache !== "undefined" ? modFeedbackCache : []).findIndex(x => x.id === f.id);
+        if (i >= 0) modFeedbackCache[i] = f;
+        openModChat(f);
+    } catch (e) { notify("Couldn't open it: " + (e.message || e), { type: "error" }); }
+}
+
+// Deleting a report takes its messages with it (best effort)
+async function deleteChatMessages(fid) {
+    try {
+        const snap = await cloudDb.collection("feedback").doc(fid).collection("msgs").limit(200).get();
+        if (snap.empty) return;
+        fbTally(snap.size, 0);
+        const b = cloudDb.batch();
+        snap.docs.forEach(d => b.delete(d.ref));
+        await b.commit();
+        fbTally(0, snap.size);
+    } catch (e) { console.warn("Couldn't delete the messages", e); }
+}
+let drawModFeedbackTimer = null;
+function drawModFeedbackSoon() { clearTimeout(drawModFeedbackTimer); drawModFeedbackTimer = setTimeout(() => { updateFeedbackTabCount(); }, 300); }

@@ -1908,6 +1908,20 @@ footer {
     cursor: pointer;
 }
 .toast-close:hover { background: var(--surface-hover, #334155); color: var(--text, #f1f5f9); }
+.toast-action {
+    flex-shrink: 0;
+    align-self: center;
+    padding: 0.3rem 0.75rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--primary, #fc2651);
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.toast-action:hover { filter: brightness(1.1); }
 .toast-leaving { opacity: 0; transform: translateY(6px); transition: opacity 0.2s, transform 0.2s; }
 @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
@@ -2248,6 +2262,33 @@ html.owner-mode-bar-on body { padding-top: 56px; }
 .fb-review[data-status="fixed"], .fb-review[data-status="done"] { border-left: 3px solid #10b981; opacity: 0.85; }
 .fb-review[data-status="rejected"] { opacity: 0.6; }
 .finder-chip.fb-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+/* Messages about a report */
+.acct-msg-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ef4444; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--surface, #1e293b); pointer-events: none; z-index: 2; }
+.acct-msg-btn { background: var(--primary); color: #fff; }
+.fb-chat-btn { white-space: nowrap; display: inline-flex; align-items: center; gap: 0.3rem; }
+.fb-chat-btn.fb-chat-new { background: #ef4444; border-color: #ef4444; color: #fff; }
+.fb-reply-badge { margin-left: 0.4rem; background: #ef4444; color: #fff; vertical-align: middle; }
+.fb-review.fb-has-reply { border-left: 3px solid #ef4444; }
+.rc-head { display: grid; gap: 0.25rem; padding-bottom: 0.7rem; margin-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+.rc-head small { color: var(--text-muted); font-size: 12px; }
+.rc-head p { margin: 0.2rem 0 0; font-size: 13px; color: var(--text-muted); white-space: pre-wrap; }
+.rc-intro { margin: 0 0 0.8rem; color: var(--text-muted); font-size: 14px; }
+.rc { display: grid; gap: 0.5rem; margin-top: 0.4rem; }
+.rc-list { display: flex; flex-direction: column; gap: 0.45rem; max-height: min(46vh, 380px); overflow-y: auto; padding: 0.6rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-secondary, rgba(0, 0, 0, 0.15)); }
+.rc-empty { margin: 0.2rem; color: var(--text-muted); font-size: 13px; }
+.rc-msg { max-width: 82%; display: grid; gap: 0.15rem; align-self: flex-start; }
+.rc-msg small { color: var(--text-muted); font-size: 11px; padding: 0 0.3rem; }
+.rc-text { padding: 0.5rem 0.75rem; border-radius: 14px 14px 14px 4px; background: var(--surface-hover, #334155); color: var(--text); font-size: 14px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rc-msg.rc-mine { align-self: flex-end; text-align: right; }
+.rc-msg.rc-mine .rc-text { border-radius: 14px 14px 4px 14px; background: var(--primary); color: #fff; text-align: left; }
+.rc-msg.rc-mod:not(.rc-mine) .rc-text { border: 1px solid var(--primary); }
+.rc-form { display: flex; gap: 0.5rem; align-items: flex-end; }
+.rc-form textarea { flex: 1; min-height: 2.6rem; max-height: 8rem; resize: vertical; padding: 0.55rem 0.7rem; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
+.rc-form .rc-send { margin: 0; width: auto; min-width: 0; flex: 0 0 6.5rem; padding-left: 1.2rem; padding-right: 1.2rem; }
+.rc-form textarea { min-width: 0; }
+.rc-hint { color: var(--text-muted); font-size: 12px; }
+.rc-back { margin-top: 0.8rem; }
+.fb-review .rc { margin-top: 0.5rem; }
 .fb-ideas { display: flex; flex-direction: column; gap: 0.5rem; }
 .fb-idea { display: flex; gap: 0.8rem; align-items: flex-start; padding: 0.7rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-secondary); }
 .fb-idea.done { opacity: 0.75; }

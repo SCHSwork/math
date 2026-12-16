@@ -183,9 +183,17 @@ async function openAdminPanel() {
     updateGameCheckCount();
     // How many reports and ideas are waiting, shown on the tab
     if (typeof updateFeedbackTabCount === "function") {
-        cloudDb.collection("feedback").where("status", "==", "open").get().then(snap => {
-            if (typeof fbCount === "function") fbCount(Math.max(1, snap.size), 0);
-            if (!modFeedbackCache.length) modFeedbackCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        // (and ones a player replied to, which wait for a mod too)
+        Promise.all([
+            cloudDb.collection("feedback").where("status", "==", "open").get(),
+            cloudDb.collection("feedback").where("needsMod", "==", true).get().catch(() => null)
+        ]).then(([snap, replies]) => {
+            if (typeof fbCount === "function") fbCount(Math.max(1, snap.size) + (replies ? Math.max(1, replies.size) : 0), 0);
+            if (!modFeedbackCache.length) {
+                const seen = new Map();
+                for (const d of [...snap.docs, ...(replies ? replies.docs : [])]) seen.set(d.id, { id: d.id, ...d.data() });
+                modFeedbackCache = [...seen.values()];
+            }
             updateFeedbackTabCount();
         }).catch(() => {});
     }
@@ -940,6 +948,13 @@ async function renderErrorLog(force) {
             };
             const zone = e.gameId && typeof zones !== "undefined" ? zones.find(z => String(z.id) === String(e.gameId)) : null;
             if (zone) btn("Open game", () => { closePopup(); openZone(zone); });
+            // Ask the player it happened to (when they were signed in)
+            if (l.user && typeof messagePlayerAbout === "function") btn(`Message ${l.user}`, () => messagePlayerAbout(l.user, {
+                title: e.gameName ? `${e.gameName}: an error on your account` : "An error on your account",
+                details: `${ERROR_SOURCES[e.source] || e.source}: ${e.message}${l.at ? ` (${new Date(l.at).toLocaleString()})` : ""}`,
+                gameId: e.gameId || "", gameName: e.gameName || "", category: e.gameId ? "game" : "site",
+                text: e.gameName ? `Hi! ${e.gameName} ran into an error for you${l.at ? " on " + new Date(l.at).toLocaleDateString() : ""}. What were you doing when it happened?` : `Hi! The site ran into an error for you${l.at ? " on " + new Date(l.at).toLocaleDateString() : ""}. What were you doing when it happened?`
+            }));
             btn("Copy details", async () => {
                 await navigator.clipboard.writeText([`${ERROR_SOURCES[e.source] || e.source}: ${e.message}`, `${e.count}× · first ${when(e.firstAt)} · last ${when(e.lastAt)}`, ...facts.map(([k, v]) => `${k}: ${v}`), l.stack ? "\n" + l.stack : ""].join("\n"));
                 notify("Copied.", { type: "success" });

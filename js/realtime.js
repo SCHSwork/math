@@ -172,3 +172,107 @@ function publishLiveSiteMode() {
         } catch (e) { console.warn("Couldn't publish the site mode live", e); }
     }, 400);
 }
+
+// ── Messages about reports (js/feedback.js) ─────────────────────────────────
+// Players listen to inbox/<uid>: when a mod messages them, a notice with an
+// Open button shows (after their game is closed, not on top of it) and the
+// Account button gets a red count. One read when the page opens, one per
+// message. Staff also listen to modInbox/latest, so a player's reply shows up
+// for them right away.
+window.gnInboxState = { n: 0, fid: "", title: "", by: "", at: 0 };
+const INBOX_SHOWN_KEY = "gnmath-inbox-shown";       // { <uid>: at of the last notice shown }
+const MOD_INBOX_SEEN_KEY = "gnmath-mod-inbox-seen"; // at of the last player reply shown to staff here
+let inboxUid = "", inboxStop = null, modInboxStop = null, inboxRetry = 0, inboxRetryTimer = null;
+function inboxMs(v) { return v && typeof v.toMillis === "function" ? v.toMillis() : 0; }
+function inboxCount() { try { if (typeof fbCount === "function") fbCount(1, 0); } catch {} }
+function inboxReadJson(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } }
+function setInboxBadge(n) {
+    const btn = document.getElementById("accountButton");
+    if (!btn) return;
+    let b = btn.querySelector(".acct-msg-badge");
+    if (!n) { if (b) b.remove(); btn.removeAttribute("data-msgs"); }
+    else {
+        if (!b) { b = document.createElement("span"); b.className = "acct-msg-badge"; b.setAttribute("aria-hidden", "true"); btn.appendChild(b); }
+        b.textContent = n > 9 ? "9+" : String(n);
+        btn.setAttribute("data-msgs", n);
+    }
+    if (typeof updateAccountButton === "function") updateAccountButton();
+}
+// Waits until no game is open, so the notice doesn't cover one
+function inboxWhenFree(fn, tries = 0) {
+    const inGame = typeof zoneViewer !== "undefined" && zoneViewer && zoneViewer.style.display === "flex";
+    if ((inGame || document.hidden) && tries < 720) { setTimeout(() => inboxWhenFree(fn, tries + 1), 5000); return; }
+    fn();
+}
+function showInboxNotice(uid) {
+    const s = window.gnInboxState;
+    if (!s.n || !s.fid) return;
+    const shown = inboxReadJson(INBOX_SHOWN_KEY) || {};
+    if (shown[uid] && shown[uid] >= s.at) return;
+    inboxWhenFree(() => {
+        const now = window.gnInboxState;
+        if (!now.n || inboxUid !== uid) return;
+        const seen = inboxReadJson(INBOX_SHOWN_KEY) || {};
+        if (seen[uid] && seen[uid] >= now.at) return;   // another tab showed it
+        seen[uid] = now.at || Date.now();
+        try { localStorage.setItem(INBOX_SHOWN_KEY, JSON.stringify(seen)); } catch {}
+        notify(`${now.by ? now.by + " (mod)" : "A mod"} messaged you about "${now.title || "your report"}".${now.n > 1 ? ` You have ${now.n} new messages.` : ""}`, {
+            duration: 15000,
+            action: { label: "Open", onClick: () => openReportChat(now.fid) }
+        });
+    });
+}
+function stopInbox() {
+    clearTimeout(inboxRetryTimer);
+    try { inboxStop && inboxStop(); } catch {}
+    try { modInboxStop && modInboxStop(); } catch {}
+    inboxStop = modInboxStop = null;
+}
+function gnStartInbox(user) {
+    if (typeof FIREBASE_CONFIG === "undefined" || !FIREBASE_CONFIG || typeof cloudDb === "undefined" || !cloudDb) return;
+    const uid = user && !user.isAnonymous ? user.uid : "";
+    const staff = !!uid && typeof isSiteMod === "function" && isSiteMod();
+    if (uid === inboxUid && inboxStop && (!!modInboxStop === staff)) return;
+    stopInbox();
+    inboxUid = uid;
+    window.gnInboxState = { n: 0, fid: "", title: "", by: "", at: 0 };
+    setInboxBadge(0);
+    if (!uid) return;
+    const retry = () => {
+        stopInbox();
+        inboxRetryTimer = setTimeout(() => { if (inboxUid === uid) { inboxUid = ""; gnStartInbox(cloudUser); } }, Math.min(120000, 5000 * 2 ** inboxRetry++));
+    };
+    inboxStop = cloudDb.collection("inbox").doc(uid).onSnapshot(snap => {
+        inboxCount();
+        inboxRetry = 0;
+        const d = snap.exists ? snap.data() || {} : {};
+        window.gnInboxState = { n: Math.max(0, Number(d.n) || 0), fid: String(d.fid || ""), title: String(d.title || ""), by: String(d.by || ""), at: inboxMs(d.at) };
+        setInboxBadge(window.gnInboxState.n);
+        if (window.gnInboxState.n) showInboxNotice(uid);
+    }, retry);
+    if (staff) {
+        let first = true;
+        modInboxStop = cloudDb.collection("modInbox").doc("latest").onSnapshot(snap => {
+            inboxCount();
+            const d = snap.exists ? snap.data() || {} : null;
+            const at = d ? inboxMs(d.at) : 0;
+            const seen = Number(inboxReadJson(MOD_INBOX_SEEN_KEY)) || 0;
+            const wasFirst = first;
+            first = false;
+            if (!d || !at || at <= seen) return;
+            try { localStorage.setItem(MOD_INBOX_SEEN_KEY, String(at)); } catch {}
+            // On page open, only replies from the last 2 days are worth a notice
+            if (wasFirst && Date.now() - at > 2 * 86400000) return;
+            const fid = String(d.fid || "");
+            inboxWhenFree(() => notify(`${d.by || "A player"} replied about "${String(d.title || "a report").slice(0, 80)}".`, {
+                duration: 15000,
+                action: { label: "Open", onClick: () => openModChatById(fid) }
+            }));
+        }, () => { modInboxStop = null; });
+    }
+}
+// In case the account was already signed in before this file loaded
+(function waitInbox(tries = 0) {
+    if (typeof cloudDb !== "undefined" && cloudDb && typeof cloudUser !== "undefined" && cloudUser && typeof siteAdminState !== "undefined" && siteAdminState.uid === cloudUser.uid) { gnStartInbox(cloudUser); return; }
+    if (tries < 120) setTimeout(() => waitInbox(tries + 1), 1000);
+})();

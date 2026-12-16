@@ -1,6 +1,6 @@
 // ═════════════════════════════════════════════════════════════════════════════
 // Site notices and dialogs (replace the browser's alert / confirm / prompt).
-//   notify(message, { type: "info" | "success" | "error", duration })
+//   notify(message, { type: "info" | "success" | "error", duration, action: { label, onClick } })
 //   await askConfirm(message, { title, confirmText, cancelText, danger })  → true / false
 //   await askChoice(message, { title, choices: [{ value, label, primary, danger }] }) → value or null
 // Loaded before the other scripts so everything can use them.
@@ -32,7 +32,16 @@
         close.className = "toast-close";
         close.setAttribute("aria-label", "Dismiss");
         close.textContent = "×";
-        toast.append(text, close);
+        toast.append(text);
+        if (opts.action && opts.action.label) {
+            const act = document.createElement("button");
+            act.type = "button";
+            act.className = "toast-action";
+            act.textContent = opts.action.label;
+            act.onclick = () => { remove(); try { opts.action.onClick && opts.action.onClick(); } catch (e) {} };
+            toast.appendChild(act);
+        }
+        toast.appendChild(close);
         const r = region();
         r.appendChild(toast);
         while (r.children.length > 4) r.firstElementChild.remove();

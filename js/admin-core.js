@@ -30,7 +30,7 @@ let siteAdminState = { uid: null, admin: false, owner: false, mod: false, banned
 // Profile + role check, run whenever someone signs in
 async function syncMyProfileAndRoles(user) {
     siteAdminState = { uid: user ? user.uid : null, admin: false, owner: false, mod: false, banned: null, perks: null, perkUse: {} };
-    if (!user || !cloudDb) return;
+    if (!user || !cloudDb) { if (typeof gnStartInbox === "function") gnStartInbox(null); return; }
     await profileBeat(true);
     try {
         const a = await cloudDb.collection("admins").doc(user.uid).get();
@@ -54,6 +54,8 @@ async function syncMyProfileAndRoles(user) {
         }
     } catch (e) {}
     if (typeof refreshAccountButtonAdmin === "function") refreshAccountButtonAdmin();
+    // Messages from the mods (and, for staff, players' replies), live (realtime.js)
+    if (typeof gnStartInbox === "function") gnStartInbox(user);
     // Now that the role is known: tell staff about games waiting to be tested
     if (typeof notifyNewLibraryGames === "function") notifyNewLibraryGames();
     // Owner's browser (GitHub token saved): make sure this account is the owner

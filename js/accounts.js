@@ -2155,6 +2155,7 @@ function openAccountPanel(mode) {
                 <button class="settings-button" onclick="openEarlierCloudSaves()" title="Cloud saves that were replaced in the last 7 days">Earlier cloud saves</button>
                 <button class="settings-button" id="acct-signout" onclick="cloudSignOut()">Sign out</button>
             </div>
+            ${window.gnInboxState && window.gnInboxState.n && window.gnInboxState.fid ? `<button class="settings-button acct-msg-btn" style="margin-bottom:1rem;" onclick="openReportChat(window.gnInboxState.fid)">${gnIcon("chat")} ${window.gnInboxState.n} new message${window.gnInboxState.n === 1 ? "" : "s"} from the mods</button>` : ""}
             ${typeof isSiteMod === "function" && isSiteMod() ? `<button class="settings-button" style="margin-bottom:1rem;" onclick="openAdminPanel()">${gnIcon("shield")} ${isSiteAdmin() ? "Admin" : "Mod"} Panel</button>` : ""}
             ${typeof myPerks === "function" && myPerks() ? `<button class="settings-button" style="margin-bottom:1rem;" onclick="openAbilitiesPanel()">${gnIcon("bolt")} Abilities</button>` : ""}
             <details class="acct-section">
@@ -2238,6 +2239,7 @@ function updateAccountButton() {
     if (!btn) return;
     btn.style.display = FIREBASE_CONFIG ? "" : "none";
     btn.title = cloudUser ? `Account: ${currentUsername()}` : "Sign in / create account";
+    if (cloudUser && window.gnInboxState && window.gnInboxState.n) btn.title += ` · ${window.gnInboxState.n} new message${window.gnInboxState.n === 1 ? "" : "s"} from the mods`;
     btn.classList.toggle("signed-in", !!cloudUser);
 }
 
