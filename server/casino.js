@@ -80,7 +80,7 @@ const add = (slot, id, name, price, v) => SHOP.push({ slot, id, name, price, v }
   .forEach(([id, n, p, v]) => add("ability", id, n, p, v));
 // Shield: other players' Jumpscares and Pranks can't reach you for a while
 // (shields/<uid> in Firebase; buying more adds to the time left). v: minutes.
-[["shield-1h", "Shield for 1 hour", 25000, "60"], ["shield-day", "Shield for 24 hours", 300000, "1440"], ["shield-week", "Shield for 7 days", 1500000, "10080"]]
+[["shield-1h", "Shield for 1 hour", 2500, "60"], ["shield-day", "Shield for 24 hours", 25000, "1440"], ["shield-week", "Shield for 7 days", 100000, "10080"]]
   .forEach(([id, n, p, v]) => add("shield", id, n, p, v));
 const SLOTS = ["avatar", "rocket", "cardback", "felt", "chip", "namecolor", "badge", "title"];
 const item = (slot, id) => SHOP.find(i => i.slot === slot && i.id === id);

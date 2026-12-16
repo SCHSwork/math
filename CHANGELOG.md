@@ -13,7 +13,7 @@ All the changes to GN 2.0, newest first.
 ## December 16, 2026 — Shields, and keeping abilities from turning into chaos
 
 ### Added
-- **Shield** (Gamble Zone shop): other players' Jumpscares and Pranks can't reach you while it lasts. 1 hour (25K), 24 hours (300K) or 7 days (1.5M); buying more adds to the time. Admins still get through. If someone tries, you see "Your Shield blocked a jumpscare from …" and they're told you're shielded. Shown in your Account panel and the shop.
+- **Shield** (Gamble Zone shop): other players' Jumpscares and Pranks can't reach you while it lasts. 1 hour (2,500), 24 hours (25,000) or 7 days (100,000); buying more adds to the time. Admins still get through. If someone tries, you see "Your Shield blocked a jumpscare from …" and they're told you're shielded. Shown in your Account panel and the shop.
 
 ### Changed
 - **Limits so abilities don't take over the site** (checked by the database rules, so they can't be skipped):
