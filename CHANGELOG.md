@@ -15,6 +15,11 @@ All the changes to GN 2.0, newest first.
 - **Make a SuperBoat** didn't load where githack is blocked: its files moved to jsDelivr, which blocks that repo's owner ("User genizy is blocked"). Files from repos jsDelivr refuses now go to the GN 2.0 Server (or GitHub) instead. AndreajnRcm4's repos are on that list now too.
 - **Royal Towers: Medieval TD** showed only its coin counter on a white screen. The page pins its 124×55 `<body>` in place with the full-size game hanging out of it, and the player hides what hangs out. Any pinned box much smaller than the game inside it now gets the whole window (it already did for empty ones).
 
+## December 16, 2026 — New Abilities panel
+
+### Changed
+- **Account → Abilities looks new.** Each ability is a card with a ring that fills up while it gets ready, plus how many one-time uses are left or when a pass ends (and a "Get more" link when it's used up). Your Shield has its own card. The jumpscare style (Instant / Build-up / Random wait), which prank, and the boot length are picked once at the top instead of on every row. Everyone online is a row with a colored initial, their Gamble Zone flair, what they're doing, and colored buttons that show the wait right on them. There's a search box for finding a player, and a friendlier screen (with a link to the shop) for accounts without abilities.
+
 ## December 16, 2026 — Shields, and keeping abilities from turning into chaos
 
 ### Added

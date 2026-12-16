@@ -1385,6 +1385,14 @@ async function usePerk(k, apply, log) {
     siteAdminState.perkUse[k] = Date.now();
     if (spend) { siteAdminState.rent.uses[k]--; siteAdminState.rent.left--; }
 }
+// ── Abilities (Account → Abilities) ─────────────────────────────────────────
+// For anyone with abilities: given by the site owner (perks/), or bought in Gamble
+// Zone (perkRent/: one-time uses and 24-hour passes). Cards at the top show each
+// ability's state and the player's own Shield; below, everyone on the site, with a
+// button per ability. The prank, jumpscare style and boot length are picked once
+// at the top for every player.
+let perkPrank = "flip", perkPrankMsg = "", perkBootMins = 5, perkSearch = "", perkShieldUntil = 0, perkPeople = null;
+const PERK_ICONS = { scare: "ghost", find: "eye", boot: "ban", troll: "dice" };
 async function openAbilitiesPanel() {
     if (!cloudUser) { notify("Sign in first."); openAccountPanel(); return; }
     document.getElementById("popupTitle").textContent = "Abilities";
@@ -1394,30 +1402,58 @@ async function openAbilitiesPanel() {
     body.innerHTML = `<p class="admin-summary">Loading…</p>`;
     await loadMyPerks();
     const perks = myPerks();
-    if (!perks) { body.innerHTML = `<p>This account doesn't have any abilities. The site owner gives them out, or you can buy Jumpscares and Pranks in the <a href="play/gamblezone/#shop" target="_blank">Gamble Zone shop</a>.</p>`; return; }
+    if (!perks) {
+        body.innerHTML = `<div class="ab-empty">${gnIcon("ghost")}<h3>No abilities yet</h3>
+            <p>Jumpscare or prank your friends while they're on GN 2.0. Buy them with free tokens in Gamble Zone: one use for 10,000 tokens, or a 24-hour pass. Shields to protect yourself are there too.</p>
+            <a class="settings-button" href="play/gamblezone/#shop" target="_blank">${gnIcon("dice")} Open the Gamble Zone shop</a></div>`;
+        return;
+    }
+    if ("troll" in perks && typeof TROLLS === "undefined" && typeof gnLoad === "function") { try { await gnLoad("identify"); } catch {} }
     body.innerHTML = `
-        <div class="perk-status" id="perk-status"></div>
-        <div class="admin-toolbar"><button type="button" class="finder-chip" id="perk-refresh">Refresh</button></div>
-        <p class="admin-summary" id="perk-summary">Loading who's online…</p>
-        <div id="perk-list" class="admin-list"></div>
-        <p class="admin-footnote">Each ability works once, then waits until its timer runs out. Everything you do here is seen by the site owner.</p>`;
+        <div class="ab-cards" id="ab-cards"></div>
+        <div class="ab-opts" id="ab-opts"></div>
+        <div class="ab-head"><b id="perk-summary">Loading who's online…</b>
+            <input type="search" id="ab-search" placeholder="Find a player" aria-label="Find a player" data-lpignore="true" data-form-type="other">
+            <button type="button" class="finder-chip" id="perk-refresh" title="Refresh the list">${gnIcon("history")} Refresh</button></div>
+        <div id="perk-list" class="ab-list"></div>
+        <p class="admin-footnote">Someone who just got hit can't be hit again by anyone for 5 minutes, and players with a Shield can't be reached. Everything you do here is seen by the site owner.</p>`;
     document.getElementById("perk-refresh").onclick = () => renderPerkSessions();
-    if ("scare" in perks) document.querySelector("#popupBody .admin-toolbar").appendChild(scareStylePicker());
-    const status = document.getElementById("perk-status");
+    const search = document.getElementById("ab-search");
+    search.value = perkSearch;
+    search.oninput = () => { perkSearch = search.value; drawPerkPeople(); };
+    drawPerkOptions(perks);
+    // Your own Shield (shown as a card)
+    perkShieldUntil = 0;
+    cloudDb.collection("shields").doc(cloudUser.uid).get().then(s => {
+        if (typeof fbCount === "function") fbCount(1, 0);
+        perkShieldUntil = s.exists && s.data().until && s.data().until.toMillis ? s.data().until.toMillis() : 0;
+    }).catch(() => {});
+    const cards = document.getElementById("ab-cards");
     const tick = () => {
-        if (!document.body.contains(status)) { clearInterval(perksTicker); perksTicker = null; return; }
-        const now = Date.now();
-        const rent = myRent();
-        status.innerHTML = PERKS.filter(x => x[0] in (myPerks() || {})).map(([k, label, icon]) => {
-            const at = perkReadyAt(k);
-            const extra = [rent.uses[k] ? `${rent.uses[k]} one-time use${rent.uses[k] === 1 ? "" : "s"} left` : "", rent.d[k] ? `pass until ${new Date(rent.d[k]).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""].filter(Boolean).join(", ");
-            return `<span class="perk-pill ${at <= now ? "ready" : ""}">${gnIcon(icon)} ${label}: ${at <= now ? "ready" : at === Infinity ? "used up" : "ready in " + inText(at - now)}${extra ? ` (${extra})` : ""}</span>`;
-        }).join("");
+        if (!document.body.contains(cards)) { clearInterval(perksTicker); perksTicker = null; return; }
+        const now = Date.now(), rent = myRent(), mine = myPerks() || {};
+        const when = t => new Date(t).toLocaleString([], { weekday: new Date(t).toDateString() === new Date().toDateString() ? undefined : "short", hour: "numeric", minute: "2-digit" });
+        cards.innerHTML = PERKS.filter(x => x[0] in mine).map(([k, label, icon]) => {
+            const at = perkReadyAt(k), ready = at <= now, gone = at === Infinity;
+            const cd = (perkPlan(k).kind === "owner" ? (siteAdminState.perks || {})[k] : RENT_COOLDOWN[k]) || 1;
+            const done = ready ? 1 : gone ? 0 : Math.max(0, Math.min(1, 1 - (at - now) / (cd * 60000)));
+            const bits = [];
+            if (siteAdminState.perks && k in siteAdminState.perks) bits.push("from the owner");
+            if (rent.d[k]) bits.push(`pass until ${when(rent.d[k])}`);
+            if (rent.uses[k]) bits.push(`${rent.uses[k]} use${rent.uses[k] === 1 ? "" : "s"} left`);
+            return `<div class="ab-card ${ready ? "ready" : gone ? "gone" : ""}" style="--p:${Math.round(done * 360)}deg">
+                <span class="ab-ring">${gnIcon(icon)}</span>
+                <span class="ab-card-text"><b>${label}</b><span class="ab-state">${ready ? "Ready" : gone ? "None left" : "Ready in " + inText(at - now)}</span><small>${bits.join(" · ")}</small></span>
+                ${gone ? `<a class="finder-chip" href="play/gamblezone/#shop" target="_blank">Get more</a>` : ""}</div>`;
+        }).join("") + (perkShieldUntil > now
+            ? `<div class="ab-card shield on"><span class="ab-ring">🛡️</span><span class="ab-card-text"><b>Shield</b><span class="ab-state">On</span><small>until ${when(perkShieldUntil)}</small></span></div>`
+            : `<div class="ab-card shield"><span class="ab-ring">🛡️</span><span class="ab-card-text"><b>Shield</b><span class="ab-state">Off</span><small>not protected</small></span><a class="finder-chip" href="play/gamblezone/#shop" target="_blank">Get one</a></div>`);
         document.querySelectorAll("[data-perk-btn]").forEach(b => {
-            const ready = perkReadyAt(b.dataset.perkBtn) <= now;
+            const at = perkReadyAt(b.dataset.perkBtn), ready = at <= now;
             if (!b.dataset.busy) b.disabled = !ready;
-            const at = perkReadyAt(b.dataset.perkBtn);
             b.title = ready ? "" : at === Infinity ? "None left. Buy more in Gamble Zone." : "Ready in " + inText(at - now);
+            const t = b.querySelector(".ab-wait");
+            if (t) t.textContent = ready ? "" : at === Infinity ? "" : inText(at - now);
         });
     };
     clearInterval(perksTicker);
@@ -1425,10 +1461,56 @@ async function openAbilitiesPanel() {
     tick();
     renderPerkSessions();
 }
+// The choices made once for everyone: jumpscare style, which prank, boot length
+function drawPerkOptions(perks) {
+    const box = document.getElementById("ab-opts");
+    if (!box) return;
+    box.innerHTML = "";
+    const group = (label, el) => { const g = document.createElement("div"); g.className = "ab-opt"; const l = document.createElement("span"); l.className = "ab-opt-label"; l.textContent = label; g.append(l, el); box.appendChild(g); return g; };
+    if ("scare" in perks) {
+        const seg = document.createElement("div");
+        seg.className = "ab-seg";
+        for (const [v, l, tip] of [["instant", "Instant", "The picture right away"], ["buildup", "Build-up", "A fake crash first (about 7 s)"], ["sneaky", "Random wait", "Hits 4–14 s later, no warning"]]) {
+            const b = document.createElement("button");
+            b.type = "button"; b.textContent = l; b.title = tip;
+            b.setAttribute("aria-pressed", String(getScareStyle() === v));
+            b.onclick = () => { try { localStorage.setItem(SCARE_STYLE_KEY, v); } catch {} seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); };
+            seg.appendChild(b);
+        }
+        group("Jumpscare style", seg);
+    }
+    if ("troll" in perks && typeof TROLLS !== "undefined") {
+        const wrap = document.createElement("div");
+        wrap.className = "ab-prank";
+        const sel = document.createElement("select");
+        sel.setAttribute("aria-label", "Which prank");
+        TROLLS.forEach(([v, label, , , what]) => { const o = document.createElement("option"); o.value = v; o.textContent = label; o.title = what; sel.appendChild(o); });
+        if (!TROLLS.some(x => x[0] === perkPrank)) perkPrank = TROLLS[0][0];
+        sel.value = perkPrank;
+        const what = document.createElement("small");
+        const msg = document.createElement("input");
+        msg.type = "text"; msg.maxLength = 140; msg.placeholder = "Your message (they'll see your name)"; msg.value = perkPrankMsg;
+        msg.setAttribute("data-lpignore", "true");
+        const sync = () => { perkPrank = sel.value; msg.hidden = sel.value !== "msg"; what.textContent = (TROLLS.find(x => x[0] === sel.value) || [])[4] || ""; };
+        sel.onchange = () => { sync(); if (!msg.hidden) msg.focus(); };
+        msg.oninput = () => { perkPrankMsg = msg.value; };
+        sync();
+        wrap.append(sel, msg, what);
+        group("Prank", wrap);
+    }
+    if ("boot" in perks) {
+        const sel = document.createElement("select");
+        sel.setAttribute("aria-label", "Boot for how long");
+        PERK_BOOT_TIMES.forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; sel.appendChild(o); });
+        sel.value = String(perkBootMins);
+        sel.onchange = () => { perkBootMins = Number(sel.value); };
+        group("Boot for", sel);
+    }
+    if (!box.children.length) box.hidden = true;
+}
 async function renderPerkSessions() {
     const list = document.getElementById("perk-list"), summary = document.getElementById("perk-summary");
     if (!list) return;
-    const perks = myPerks() || {};
     let live = [], bySid = new Map();
     try {
         live = await onlineSessions();
@@ -1445,25 +1527,45 @@ async function renderPerkSessions() {
     const owner = typeof getSiteOwnerUid === "function" ? getSiteOwnerUid() : "";
     // Not yourself, and never the owner
     live = live.filter(p => p.id !== mine && !(bySid.get(p.id) && bySid.get(p.id).uid === owner))
-        .sort((a, b) => (b.t?.toMillis?.() || 0) - (a.t?.toMillis?.() || 0));
-    summary.textContent = live.length ? `${live.length} other ${live.length === 1 ? "person" : "people"} on the site right now` : "Nobody else is on the site right now.";
+        .sort((a, b) => (!!bySid.get(b.id) - !!bySid.get(a.id)) || (b.t?.toMillis?.() || 0) - (a.t?.toMillis?.() || 0));
+    perkPeople = live.map(p => ({ p, acct: bySid.get(p.id) || null }));
+    summary.textContent = live.length ? `${live.length} ${live.length === 1 ? "person" : "people"} on the site now` : "Nobody else is on the site right now.";
+    drawPerkPeople();
+}
+function drawPerkPeople() {
+    const list = document.getElementById("perk-list");
+    if (!list || !perkPeople) return;
+    const perks = myPerks() || {};
+    const q = normText(perkSearch || "");
     list.innerHTML = "";
-    for (const p of live) {
-        const acct = bySid.get(p.id);
+    const shown = perkPeople.filter(({ p, acct }) => !q || normText(acct ? acct.username : "guest " + p.id.slice(0, 6)).includes(q));
+    if (!shown.length) { list.innerHTML = `<p class="ab-none">${perkPeople.length ? "Nobody matches." : "Nobody else is here right now. Try again in a bit."}</p>`; return; }
+    for (const { p, acct } of shown) {
         const name = acct ? acct.username : `Guest ${p.id.slice(0, 6)}`;
         const game = p.g && typeof zoneById === "function" ? zoneById(p.g) : null;
         const row = document.createElement("div");
-        row.className = "admin-row";
-        const head = document.createElement("div");
-        head.innerHTML = `<span class="admin-presence on">${escapeHtmlText(game ? "Playing " + game.name : "Browsing")}</span> <b>${escapeHtmlText(name)}</b>`;
-        row.appendChild(head);
+        row.className = "ab-row";
+        const av = document.createElement("span");
+        av.className = "ab-av" + (acct ? "" : " guest");
+        av.textContent = acct ? name[0].toUpperCase() : "?";
+        av.style.setProperty("--h", String([...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)));
+        const who = document.createElement("div");
+        who.className = "ab-who";
+        const nm = document.createElement("b");
+        nm.textContent = name;
+        if (acct) nm.dataset.gzUid = acct.uid;
+        const st = document.createElement("small");
+        st.innerHTML = `<i class="ab-dot"></i>${escapeHtmlText(game ? "Playing " + game.name : "Browsing")}`;
+        who.append(nm, st);
         const acts = document.createElement("div");
-        acts.className = "admin-actions";
-        const mk = (k, label, icon, fn) => {
+        acts.className = "ab-acts";
+        const tag = document.createElement("span");
+        tag.className = "find-screen-tag"; tag.hidden = true;
+        const mk = (k, label, fn) => {
             const b = document.createElement("button");
-            b.type = "button"; b.className = "finder-chip" + (k === "boot" ? " danger" : "");
+            b.type = "button"; b.className = "ab-btn ab-" + k;
             b.dataset.perkBtn = k;
-            b.innerHTML = gnIcon(icon) + " " + label;
+            b.innerHTML = `${gnIcon(PERK_ICONS[k])}<span>${label}</span><span class="ab-wait"></span>`;
             b.disabled = perkReadyAt(k) > Date.now();
             b.onclick = async () => {
                 b.dataset.busy = "1"; b.disabled = true;
@@ -1472,25 +1574,8 @@ async function renderPerkSessions() {
                 b.disabled = perkReadyAt(k) > Date.now();
             };
             acts.appendChild(b);
-            return b;
         };
-        const tag = document.createElement("span");
-        tag.className = "find-screen-tag"; tag.hidden = true;
-        if ("find" in perks) mk("find", "Find screen", "eye", async () => {
-            const why = await perkTargetBlocked(p.id, acct, "find");
-            if (why) { notify(why, { duration: 8000 }); return; }
-            const keys = Object.keys(IDENTIFY_COLORS);
-            const c = keys[Math.floor(Math.random() * keys.length)], n = 10 + Math.floor(Math.random() * 90);
-            await usePerk("find", b => b.set(cloudDb.collection("identify").doc(p.id), perkMark({
-                k: "find", c, n, until: firebase.firestore.Timestamp.fromMillis(serverNow() + IDENTIFY_MS),
-                by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp()
-            })));
-            const [cname, hex] = IDENTIFY_COLORS[c];
-            Object.assign(tag.style, { background: hex, color: c === "yellow" || c === "cyan" ? "#111" : "#fff" });
-            tag.textContent = `Look for: ${cname} ${n}`; tag.hidden = false;
-            setTimeout(() => { tag.hidden = true; }, IDENTIFY_MS);
-        });
-        if ("scare" in perks) mk("scare", "Jumpscare", "ghost", async () => {
+        if ("scare" in perks) mk("scare", "Jumpscare", async () => {
             const why = await perkTargetBlocked(p.id, acct, "scare");
             if (why) { notify(why, { duration: 8000 }); return; }
             if (!(await askConfirm(`Jumpscare ${name}? ${getScareStyle() === "sneaky" ? "At a random moment in the next 4–14 seconds, with no warning, a scary picture fills their screen with a scream. About 2 seconds" : getScareStyle() === "instant" ? "A scary picture fills their screen right away with a scream. About 2 seconds" : "Their game freezes, a fake error pops up, then a scary picture fills their screen with a scream. About 7 seconds"}; their game carries on after. You can do it again in ${cooldownText(perks.scare)}.`, { title: "Jumpscare?", confirmText: "Do it" }))) return;
@@ -1504,39 +1589,51 @@ async function renderPerkSessions() {
             notify(`Jumpscared ${name}.`, { type: "success" });
             watchReceipt(p.id, name, "jumpscare");
         });
-        if ("troll" in perks) {
-            const tp = trollPicker(name, async doc => {
-                const why = await perkTargetBlocked(p.id, acct, "troll");
-                if (why) throw new Error(why.replace(/^🛡️ /, ""));
-                await usePerk("troll", b => b.set(cloudDb.collection("identify").doc(p.id), perkMark(doc)));
-            }, p.id);
-            tp.button.dataset.perkBtn = "troll";
-            tp.button.disabled = perkReadyAt("troll") > Date.now();
-            acts.appendChild(tp);
-        }
-        let time = null;
-        if ("boot" in perks) {
-            time = document.createElement("select");
-            time.setAttribute("aria-label", "How long");
-            PERK_BOOT_TIMES.forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; time.appendChild(o); });
-            time.value = "5";
-            mk("boot", "Boot", "ban", async () => {
-                const mins = Number(time.value), tl = PERK_BOOT_TIMES.find(x => x[0] === mins)[1];
-                if (!(await askConfirm(`${name} will be removed from the site for ${tl}. Their progress is saved first. You can boot someone again in ${cooldownText(perks.boot)}.`, { title: "Boot?", confirmText: "Boot", danger: true }))) return;
-                const data = {
-                    until: firebase.firestore.Timestamp.fromMillis(serverNow() + mins * 60000), reason: "",
-                    by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp(),
-                    name: String(name).slice(0, 40), info: ""
-                };
-                await usePerk("boot", b => b.set(cloudDb.collection("boots").doc(p.id), data), ["boot", p.id, name, tl + " (ability)"]);
-                notify(`${name} is booted for ${tl}.`, { type: "success" });
-            });
-            acts.appendChild(time);
-        }
+        if ("troll" in perks && typeof TROLLS !== "undefined") mk("troll", "Prank", async () => {
+            const t = perkPrank, x = (perkPrankMsg || "").trim().slice(0, 140);
+            const def = TROLLS.find(z => z[0] === t);
+            if (!def) return;
+            if (t === "msg" && !x) { notify("Type the message at the top first.", { type: "error" }); document.querySelector(".ab-prank input")?.focus(); return; }
+            const why = await perkTargetBlocked(p.id, acct, "troll");
+            if (why) { notify(why, { duration: 8000 }); return; }
+            await usePerk("troll", b => b.set(cloudDb.collection("identify").doc(p.id), perkMark({
+                k: "troll", t, ...(t === "msg" ? { x } : {}), c: "purple", n: 1,
+                until: firebase.firestore.Timestamp.fromMillis(serverNow() + 60000),
+                by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp()
+            })));
+            notify(`${def[1]} sent to ${name}.`, { type: "success" });
+            watchReceipt(p.id, name, def[1]);
+        });
+        if ("find" in perks) mk("find", "Find screen", async () => {
+            const why = await perkTargetBlocked(p.id, acct, "find");
+            if (why) { notify(why, { duration: 8000 }); return; }
+            const keys = Object.keys(IDENTIFY_COLORS);
+            const c = keys[Math.floor(Math.random() * keys.length)], n = 10 + Math.floor(Math.random() * 90);
+            await usePerk("find", b => b.set(cloudDb.collection("identify").doc(p.id), perkMark({
+                k: "find", c, n, until: firebase.firestore.Timestamp.fromMillis(serverNow() + IDENTIFY_MS),
+                by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp()
+            })));
+            const [cname, hex] = IDENTIFY_COLORS[c];
+            Object.assign(tag.style, { background: hex, color: c === "yellow" || c === "cyan" ? "#111" : "#fff" });
+            tag.textContent = `Look for: ${cname} ${n}`; tag.hidden = false;
+            setTimeout(() => { tag.hidden = true; }, IDENTIFY_MS);
+        });
+        if ("boot" in perks) mk("boot", "Boot", async () => {
+            const mins = perkBootMins, tl = (PERK_BOOT_TIMES.find(x => x[0] === mins) || [5, "5 minutes"])[1];
+            if (!(await askConfirm(`${name} will be removed from the site for ${tl}. Their progress is saved first. You can boot someone again in ${cooldownText(perks.boot)}.`, { title: "Boot?", confirmText: "Boot", danger: true }))) return;
+            const data = {
+                until: firebase.firestore.Timestamp.fromMillis(serverNow() + mins * 60000), reason: "",
+                by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp(),
+                name: String(name).slice(0, 40), info: ""
+            };
+            await usePerk("boot", b => b.set(cloudDb.collection("boots").doc(p.id), data), ["boot", p.id, name, tl + " (ability)"]);
+            notify(`${name} is booted for ${tl}.`, { type: "success" });
+        });
         acts.appendChild(tag);
-        row.appendChild(acts);
+        row.append(av, who, acts);
         list.appendChild(row);
     }
+    if (typeof gzDecorate === "function") gzDecorate(list);
 }
 
 // ── One account's activity: likes, dislikes, broken reports, reports & ideas ─

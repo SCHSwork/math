@@ -3864,3 +3864,65 @@ body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-cursor-gold:not(.active) { backg
 body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-cursor-diamond:not(.active) { background: linear-gradient(135deg, #164e63, #67e8f9) !important; }
 body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-cards-gold:not(.active) { background: linear-gradient(135deg, #1e293b, #1e293b) padding-box, linear-gradient(135deg, #fde047, #a16207) border-box !important; border: 2px solid transparent; }
 body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-vip:not(.active) { background: linear-gradient(135deg, #4c1d95, #b45309) !important; }
+
+/* ── Abilities panel (js/admin.js openAbilitiesPanel) ─────────────────────── */
+.ab-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.6rem; margin-bottom: 0.9rem; }
+.ab-card { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.8rem; border-radius: 14px; background: var(--bg-secondary); border: 1px solid var(--border); }
+.ab-card.ready { border-color: rgba(34, 197, 94, 0.55); background: linear-gradient(135deg, rgba(34, 197, 94, 0.14), transparent 70%), var(--bg-secondary); }
+.ab-card.gone { opacity: 0.7; }
+.ab-card.shield.on { border-color: rgba(56, 189, 248, 0.6); background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), transparent 70%), var(--bg-secondary); }
+/* A ring that fills up while the ability gets ready */
+.ab-ring { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; color: var(--text);
+    background: radial-gradient(circle, var(--surface, #1e293b) 60%, transparent 62%), conic-gradient(var(--primary) var(--p, 0deg), rgba(255, 255, 255, 0.1) 0); }
+.ab-card.ready .ab-ring { background: radial-gradient(circle, var(--surface, #1e293b) 60%, transparent 62%), conic-gradient(#22c55e 360deg, #22c55e 0); color: #4ade80; }
+.ab-card.shield .ab-ring { background: radial-gradient(circle, var(--surface, #1e293b) 60%, transparent 62%), conic-gradient(rgba(255,255,255,.1) 360deg, transparent 0); }
+.ab-card.shield.on .ab-ring { background: radial-gradient(circle, var(--surface, #1e293b) 60%, transparent 62%), conic-gradient(#38bdf8 360deg, #38bdf8 0); }
+.ab-ring svg { width: 22px; height: 22px; }
+.ab-card-text { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.ab-card-text b { font-size: 14px; }
+.ab-state { font-size: 13px; font-weight: 700; color: var(--text-muted); }
+.ab-card.ready .ab-state { color: #4ade80; }
+.ab-card.shield.on .ab-state { color: #7dd3fc; }
+.ab-card-text small { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ab-card .finder-chip { flex: none; font-size: 12px; text-decoration: none; }
+
+.ab-opts { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; padding: 0.7rem 0.8rem; margin-bottom: 0.9rem; border-radius: 14px; border: 1px dashed var(--border); }
+.ab-opt { display: grid; gap: 0.35rem; min-width: 0; flex: 1 1 220px; }
+.ab-opt-label { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.ab-seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 10px; background: var(--bg-secondary); border: 1px solid var(--border); width: fit-content; max-width: 100%; flex-wrap: wrap; }
+.ab-seg button { padding: 0.35rem 0.7rem; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.ab-seg button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.ab-prank { display: grid; gap: 0.35rem; }
+.ab-prank small { font-size: 12px; color: var(--text-muted); }
+.ab-opts select, .ab-opts input, .ab-head input { padding: 0.45rem 0.6rem; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; min-width: 0; }
+.ab-opts input[hidden] { display: none; }
+
+.ab-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
+.ab-head b { flex: 1; font-size: 14px; }
+.ab-head input { width: 180px; }
+.ab-list { display: grid; gap: 0.45rem; }
+.ab-none { color: var(--text-muted); font-size: 13px; margin: 0.4rem 0.2rem; }
+.ab-row { display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.7rem; border-radius: 14px; background: var(--bg-secondary); border: 1px solid var(--border); flex-wrap: wrap; }
+.ab-av { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #fff;
+    background: linear-gradient(135deg, hsl(var(--h, 200) 70% 55%), hsl(calc(var(--h, 200) + 40) 70% 40%)); }
+.ab-av.guest { background: var(--surface-hover, #334155); color: var(--text-muted); }
+.ab-who { display: grid; gap: 2px; min-width: 120px; flex: 1; }
+.ab-who b { font-size: 15px; }
+.ab-who small { font-size: 12px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; }
+.ab-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); }
+.ab-acts { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
+.ab-btn { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.45rem 0.75rem; border-radius: 10px; border: 1px solid transparent; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; color: #fff; transition: transform .1s, filter .1s; }
+.ab-btn svg { width: 16px; height: 16px; }
+.ab-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.1); }
+.ab-btn:disabled { cursor: default; background: var(--surface-hover, #334155) !important; color: var(--text-muted); }
+.ab-btn .ab-wait:empty { display: none; }
+.ab-btn .ab-wait { font-size: 11px; font-weight: 600; opacity: 0.85; }
+.ab-scare { background: linear-gradient(135deg, #dc2626, #7f1d1d); }
+.ab-troll { background: linear-gradient(135deg, #a855f7, #6d28d9); }
+.ab-find { background: linear-gradient(135deg, #0ea5e9, #0369a1); }
+.ab-boot { background: linear-gradient(135deg, #f97316, #b91c1c); }
+.ab-empty { text-align: center; padding: 1.2rem 0.5rem; display: grid; justify-items: center; gap: 0.4rem; }
+.ab-empty > svg { width: 46px; height: 46px; color: var(--primary); }
+.ab-empty h3 { margin: 0.2rem 0 0; }
+.ab-empty p { color: var(--text-muted); max-width: 420px; margin: 0 0 0.6rem; }
+.ab-empty .settings-button { text-decoration: none; width: auto; min-width: 0; }
