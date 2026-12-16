@@ -103,6 +103,18 @@ async function loadAdminData() {
     return adminData;
 }
 
+// Each tab's title and one line about it (shown at the top of the panel)
+const ADM_TABS = {
+    accounts: ["Accounts", m => m ? "Everyone with an account. You can look, but only admins can change things." : "Everyone with an account: roles, suspensions, abilities, tokens and what they've done."],
+    sessions: ["Sessions", "Everyone with the site open right now. Find a screen, prank, jumpscare or boot someone."],
+    feedback: ["Reports & ideas", "Problems and ideas players sent. Reply to them, then confirm, fix or reject."],
+    takedowns: ["Takedowns", "Requests to remove a game."],
+    submissions: ["Submissions", "Games players sent in to be added."],
+    log: ["Log", "Everything staff did, newest first."],
+    errors: ["Errors", "Problems players ran into, sent in automatically."],
+    gamecheck: ["Game check", "Games the nightly check found broken, and games players reported."],
+    newgames: ["New games", "New library games waiting for someone on staff to play them and approve them."]
+};
 async function openAdminPanel() {
     if (!cloudUser) { notify("Sign in to your admin account first."); openAccountPanel(); return; }
     document.getElementById("popupTitle").textContent = "Admin Panel";
@@ -120,17 +132,20 @@ async function openAdminPanel() {
     const modOnly = !isSiteAdmin();
     if (modOnly) document.getElementById("popupTitle").textContent = "Mod Panel";
     body.innerHTML = `
-        <div class="admin-tabs admin-tabs-wrap" role="tablist">
-            <button type="button" role="tab" data-tab="accounts" aria-selected="true">Accounts</button>
-            ${modOnly ? "" : `<button type="button" role="tab" data-tab="sessions" aria-selected="false">Sessions</button>`}
-            <button type="button" role="tab" data-tab="feedback" aria-selected="false">Reports</button>
-            ${modOnly ? "" : `<button type="button" role="tab" data-tab="takedowns" aria-selected="false">Takedowns</button>`}
-            <button type="button" role="tab" data-tab="submissions" aria-selected="false">Submissions</button>
-            ${modOnly ? "" : `<button type="button" role="tab" data-tab="log" aria-selected="false">Log</button>`}
-            ${modOnly ? "" : `<button type="button" role="tab" data-tab="errors" aria-selected="false">Errors <span class="admin-tab-count" id="errors-tab-count" hidden></span></button>`}
-            <button type="button" role="tab" data-tab="gamecheck" aria-selected="false">Game check <span class="admin-tab-count" id="gamecheck-tab-count" hidden></span></button>
-            <button type="button" role="tab" data-tab="newgames" aria-selected="false">New games${(() => { const n = untestedGames().length + (modOnly ? 0 : unreviewedNewGames().length); return n ? ` <span class="admin-tab-count">${n}</span>` : ""; })()}</button>
-        </div>
+        <div class="adm-shell">
+        <nav class="admin-tabs adm-nav" role="tablist" aria-label="${modOnly ? "Mod" : "Admin"} Panel sections">
+            <button type="button" role="tab" data-tab="accounts" aria-selected="true">${gnIcon("players")}<span>Accounts</span></button>
+            ${modOnly ? "" : `<button type="button" role="tab" data-tab="sessions" aria-selected="false">${gnIcon("eye")}<span>Sessions</span></button>`}
+            <button type="button" role="tab" data-tab="feedback" aria-selected="false">${gnIcon("chat")}<span>Reports</span></button>
+            ${modOnly ? "" : `<button type="button" role="tab" data-tab="takedowns" aria-selected="false">${gnIcon("ban")}<span>Takedowns</span></button>`}
+            <button type="button" role="tab" data-tab="submissions" aria-selected="false">${gnIcon("upload")}<span>Submissions</span></button>
+            ${modOnly ? "" : `<button type="button" role="tab" data-tab="log" aria-selected="false">${gnIcon("history")}<span>Log</span></button>`}
+            ${modOnly ? "" : `<button type="button" role="tab" data-tab="errors" aria-selected="false">${gnIcon("bug")}<span>Errors</span> <span class="admin-tab-count" id="errors-tab-count" hidden></span></button>`}
+            <button type="button" role="tab" data-tab="gamecheck" aria-selected="false">${gnIcon("check")}<span>Game check</span> <span class="admin-tab-count" id="gamecheck-tab-count" hidden></span></button>
+            <button type="button" role="tab" data-tab="newgames" aria-selected="false">${gnIcon("sparkle")}<span>New games</span>${(() => { const n = untestedGames().length + (modOnly ? 0 : unreviewedNewGames().length); return n ? ` <span class="admin-tab-count">${n}</span>` : ""; })()}</button>
+        </nav>
+        <div class="adm-main">
+        <div class="adm-head"><h3 id="adm-title">Accounts</h3><p id="adm-desc"></p></div>
         <div id="admin-accounts">
             <div id="admin-visitors" class="admin-visitors"><p class="admin-summary">Loading visitors…</p></div>
             <div class="admin-toolbar">
@@ -158,9 +173,20 @@ async function openAdminPanel() {
         <div id="admin-takedowns" hidden></div>
         <div id="admin-log" hidden></div>
         <div id="admin-errors" hidden></div>
-        <div id="admin-gamecheck" hidden></div>`;
+        <div id="admin-gamecheck" hidden></div>
+        </div></div>`;
+    const setHead = tab => {
+        const [t, d] = ADM_TABS[tab] || [tab, ""];
+        document.getElementById("adm-title").textContent = t;
+        document.getElementById("adm-desc").textContent = typeof d === "function" ? d(modOnly) : d;
+        body.querySelector(".adm-main").scrollTop = 0;
+    };
+    setHead("accounts");
+    // The popup focuses the first thing in it; on a tab that just draws a ring
+    for (const ms of [0, 80, 300]) setTimeout(() => { const a = document.activeElement; if (a && a.closest && a.closest(".adm-nav") && !a.matches(":hover")) a.blur(); }, ms);
     body.querySelectorAll(".admin-tabs button").forEach(b => b.onclick = () => {
         body.querySelectorAll(".admin-tabs button").forEach(x => x.setAttribute("aria-selected", x === b ? "true" : "false"));
+        setHead(b.dataset.tab);
         b.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
         document.getElementById("admin-accounts").hidden = b.dataset.tab !== "accounts";
         document.getElementById("admin-sessions").hidden = b.dataset.tab !== "sessions";
@@ -1062,7 +1088,11 @@ function adminRow(p) {
     const name = document.createElement("b");
     name.textContent = p.username || "(unknown)";
     name.dataset.gzUid = p.uid;   // Gamble Zone flair (js/gz-perks.js)
-    sum.appendChild(name);
+    const av = document.createElement("span");
+    av.className = "adm-av";
+    av.textContent = (p.username || "?")[0].toUpperCase();
+    av.style.setProperty("--h", String([...(p.username || "?")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)));
+    sum.append(av, name);
     for (const [label, cls] of adminRoleBadges(p)) {
         const b = document.createElement("span");
         b.className = "admin-badge " + cls;

@@ -15,6 +15,13 @@ All the changes to GN 2.0, newest first.
 - **Make a SuperBoat** didn't load where githack is blocked: its files moved to jsDelivr, which blocks that repo's owner ("User genizy is blocked"). Files from repos jsDelivr refuses now go to the GN 2.0 Server (or GitHub) instead. AndreajnRcm4's repos are on that list now too.
 - **Royal Towers: Medieval TD** showed only its coin counter on a white screen. The page pins its 124×55 `<body>` in place with the full-size game hanging out of it, and the player hides what hangs out. Any pinned box much smaller than the game inside it now gets the whole window (it already did for empty ones).
 
+## December 16, 2026 — New Admin and Mod Panel layout
+
+### Changed
+- **The Admin Panel and Mod Panel are a wide window with the tabs down the side** (with icons and their counts), instead of a narrow popup with tabs wrapping over three lines. Each tab has a title and a line saying what it's for. On a narrow screen the tabs become a row along the top.
+- **Lists use the whole height** (no small scrolling boxes inside), and search bars and filters stay at the top while you scroll.
+- **Account rows**: a colored initial, the name, level and role badges, and online status on the right. Their Liked / Disliked / Reported / Reports & ideas boxes sit side by side, and an opened one spreads across.
+
 ## December 16, 2026 — Live sessions search, and no emojis
 
 ### Changed
