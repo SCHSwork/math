@@ -11,7 +11,9 @@ const fs = require("fs"), fsp = fs.promises, path = require("path"), crypto = re
 
 module.exports = function setupCasino({ app, verifyToken, gnUsername, isAdmin, STATE_DIR, log }) {
 const FILE = path.join(STATE_DIR, "gamblezone.json");
-const START = 1000, REFILL_BELOW = 50, MAX_BET = 1e9;
+// Balances stay below MAX_BAL (1 quadrillion), far under the largest whole number
+// JavaScript counts exactly (about 9 quadrillion), so huge balances never round.
+const START = 1000, REFILL_BELOW = 50, MAX_BET = 1e12, MAX_GRANT = 1e12, MAX_BAL = 1e15;
 
 // ── random numbers ───────────────────────────────────────────────────────────
 const rand = () => crypto.randomBytes(6).readUIntBE(0, 6) / 2 ** 48;   // [0, 1)
@@ -127,7 +129,7 @@ function take(u, amount) {
     return a;
 }
 function pay(u, amount, bet) {
-    const a = Math.floor(amount);
+    const a = Math.min(Math.floor(amount), Math.max(0, MAX_BAL - Math.floor(u.bal)));   // nobody goes over MAX_BAL
     if (a > 0) { u.bal += a; u.stats.won += a; if (a - (bet || 0) > u.stats.best) u.stats.best = a - (bet || 0); }
     save();
     return a;
@@ -207,11 +209,11 @@ app.post("/api/gz/admin/grant", async (req, res) => {
     const b = req.body || {};
     const uid = String(b.uid || ""), amount = Math.trunc(Number(b.amount)), note = String(b.note || "").trim().slice(0, 120);
     if (!/^[A-Za-z0-9]{10,128}$/.test(uid)) return res.status(400).json({ error: "That isn't an account ID." });
-    if (!Number.isFinite(amount) || !amount || Math.abs(amount) > MAX_BET) return res.status(400).json({ error: "Enter a number of tokens (up to 1,000,000,000)." });
+    if (!Number.isFinite(amount) || !amount || Math.abs(amount) > MAX_GRANT) return res.status(400).json({ error: "Enter a number of tokens (up to 1,000,000,000,000 at a time)." });
     let u;
     try { u = await playerFor(uid); } catch (e) { return res.status(400).json({ error: e.message }); }
     const before = Math.floor(u.bal);
-    u.bal = Math.max(0, u.bal + amount);
+    u.bal = Math.min(MAX_BAL, Math.max(0, Math.floor(u.bal) + amount));
     const change = Math.floor(u.bal) - before;
     const g = { by: a.name, amount: change, note, at: Date.now() };
     u.gifts = [g, ...(u.gifts || [])].slice(0, 20);

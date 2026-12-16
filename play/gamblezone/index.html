@@ -165,7 +165,8 @@ function wireBet(root, id = "bet") {
   const i = $("#" + id, root);
   root.querySelectorAll("[data-b]").forEach(b => b.onclick = () => {
     const n = Number(i.value) || 1;
-    i.value = b.dataset.b === "half" ? Math.max(1, Math.floor(n / 2)) : b.dataset.b === "dbl" ? Math.min(ME.bal, n * 2) : ME.bal;
+    const top = Math.min(ME.bal, 1e12);   // the biggest bet the server takes
+    i.value = b.dataset.b === "half" ? Math.max(1, Math.floor(n / 2)) : b.dataset.b === "dbl" ? Math.min(top, n * 2) : top;
     try { localStorage.setItem("gz-bet", i.value); } catch {}
   });
   i.onchange = () => { try { localStorage.setItem("gz-bet", i.value); } catch {} };

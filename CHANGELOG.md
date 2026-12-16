@@ -12,6 +12,9 @@ All the changes to GN 2.0, newest first.
 
 ## December 16, 2026 — Gamble Zone: token gifts and four new games
 
+### Changed
+- Admins can give up to **1 trillion** tokens at a time (was 1 billion), and bets go up to 1 trillion. Balances top out at 1 quadrillion, which keeps every amount exact; winnings past that aren't added.
+
 ### Added
 - **Admins can give Gamble Zone tokens.** Admin Panel → Accounts → open an account → **Gamble Zone tokens**: shows their balance and recent gifts; type an amount (negative takes tokens away, never below 0) and an optional note. The GN 2.0 Server checks it's really an admin (admins/ in Firebase, or the owner), and keeps a log of every grant. The player gets a pop-up in Gamble Zone saying who gave them tokens, with the note.
 - **Video Poker** (Jacks or Better, full-pay 9/6 table): deal five, hold the ones you want, draw once.
