@@ -126,7 +126,11 @@ const REPLACED_LIBRARY_GAMES = {
     // got past "Loading...". This is Tall Team's own GitHub Pages copy of smashkarts.io
     // (the same page, byte for byte), played at its own address in the player, so it's
     // always the version their servers expect. It shows Tall Team's own ads.
-    "370": "https://ghp1tallteam.github.io/"
+    "370": "https://ghp1tallteam.github.io/",
+    // Dumb Ways to Die: the moose level ("bullet holes") only counted a hole while a
+    // finger stayed on it, so with one mouse it couldn't be won. GN Originals has the
+    // same .swf with clicked holes staying plugged (only MooseScene changed).
+    "738": "washed:washed/738.html"
 };
 // Replacements above that play at their own address (an https:// page, not a file GN 2.0 writes in)
 const REPLACED_IN_PLAYER = new Set(["370"]);

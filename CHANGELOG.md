@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 16, 2026 — Dumb Ways to Die's moose level works with a mouse
+
+### Fixed
+- **Dumb Ways to Die**: the moose level (plug the bullet holes) couldn't be won on a computer. It only counted a hole while a finger stayed on it, and a mouse is one finger. Now a hole you click (or drag over) stays plugged. The game's .swf is kept in GN Originals with only that level changed; everything else is the same.
+
 ## December 16, 2026 — Four reported games back
 
 ### Fixed
