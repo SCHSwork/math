@@ -80,12 +80,12 @@ body.st-hub:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, 
 body.st-hub:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, .gcs-play):hover { transform: translateY(-2px); box-shadow: 0 6px 20px var(--hb-glow) !important; filter: brightness(1.08); }
 body.st-hub:not(#z) :is(.settings-button:not(.set-secondary), #gotd .gotd-play, .gcs-play):active { transform: scale(.95); transition-duration: .06s !important; }
 /* Small outlined buttons, like "See all" */
-body.st-hub:not(#z) :is(.settings-button.set-secondary, .finder-chip, .filter-reset, .seg button, .set-tabs button, .theme-button:not(.scene-pick), .skin-pick, .zone-controls > button, .zone-rating > button) {
+body.st-hub:not(#z) :is(.settings-button.set-secondary, .finder-chip, .filter-reset, .seg button, .set-tabs button, .theme-button:not(.scene-pick), .skin-pick, .zone-controls > button, .zone-group > button, .zone-rating > button) {
     background: transparent !important; border: 1px solid var(--hb-line) !important; color: var(--hb-ink) !important; border-radius: 8px !important; box-shadow: none !important;
     transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .25s cubic-bezier(.3,1.6,.5,1) !important; }
-body.st-hub:not(#z) :is(.settings-button.set-secondary, .finder-chip, .filter-reset, .seg button, .set-tabs button, .theme-button:not(.scene-pick), .skin-pick, .zone-controls > button, .zone-rating > button):hover {
+body.st-hub:not(#z) :is(.settings-button.set-secondary, .finder-chip, .filter-reset, .seg button, .set-tabs button, .theme-button:not(.scene-pick), .skin-pick, .zone-controls > button, .zone-group > button, .zone-rating > button):hover {
     border-color: var(--primary) !important; color: var(--hb-hi) !important; background: var(--hb-line-soft) !important; transform: translateY(-1px); }
-body.st-hub:not(#z) :is(.settings-button.set-secondary, .finder-chip, .filter-reset, .seg button, .set-tabs button, .theme-button:not(.scene-pick), .skin-pick, .zone-controls > button, .zone-rating > button):active { transform: scale(.95); transition-duration: .06s !important; }
+body.st-hub:not(#z) :is(.settings-button.set-secondary, .finder-chip, .filter-reset, .seg button, .set-tabs button, .theme-button:not(.scene-pick), .skin-pick, .zone-controls > button, .zone-group > button, .zone-rating > button):active { transform: scale(.95); transition-duration: .06s !important; }
 body.st-hub:not(#z) :is(.seg button[aria-selected="true"], .set-tabs button[aria-selected="true"], :is(.theme-button, .finder-chip, .skin-pick).active, .zone-rating > button.voted) {
     background: var(--primary) !important; border-color: var(--primary) !important; color: #fff !important; }
 

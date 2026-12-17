@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 16, 2026 — A tidier bar above games
+
+### Changed
+- **The bar above a game** is shorter and less busy. The game's name and who made it are on one line, and clicking the name opens Game info (the separate (i) button is gone; Game info is also in More). The buttons are all the same size and grouped: random, mute and fullscreen together, like and dislike joined into one piece, then More (⋯) and Close. On narrow screens the maker's name and the word "Close" are hidden to make room.
+
 ## December 16, 2026 — Spend Gamble Zone tokens on GN 2.0
 
 ### Added

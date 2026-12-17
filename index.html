@@ -122,12 +122,12 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="GN 2.0">
     <meta name="twitter:description" content="Free browser games on GN 2.0. No downloads, no ads from us, and cloud saves with a free account.">
-    <link rel="stylesheet" href="css/styles.css?v=b60bcc7b05">
+    <link rel="stylesheet" href="css/styles.css?v=841a1c7031">
     <script>
     // Each site style's look is in its own file (css/skins/), so only the one in use
     // is loaded. Load the saved one now, before the page is drawn, so it never flashes.
     // The versions are filled in by tools/stamp_versions.py.
-    window.GN_SKIN_CSS = /*SKIN_CSS_VERSIONS*/{"aero":"65b0f2f0b4","aqua":"d7ffe8b20c","arcade":"896aae5058","blueprint":"ede5885f32","bold":"8c84d09d0c","candy":"f60d5f0287","cards":"938145d9fa","chalk":"eadba87eeb","comic":"8cde286843","cube":"8fb4cf30ca","cyber":"ec4b468a36","denim":"6f5eb90f5f","desktop":"e4eebf86ee","dock":"dea4505477","fresh":"234551faa4","glass":"a464ca09bf","hub":"2a70dd2332","hud":"83d171ad19","lcd":"3e73faf038","metro":"698b210a0b","minimal":"e633cdf6d0","museum":"3def6245a4","neon":"a7a6e16871","neu":"6399ba2e78","paper":"8e6ecadd8f","pixel":"30a35e66a4","popup":"1a07ae989a","quest":"9c4b73a5a8","receipt":"8ab7b74b9d","semiflat":"8c08643bf1","sheet":"43743cd8b0","terminal":"e244e83a0f","vend":"de687a372a","vhs":"9e4a570e74","web99":"2efd1427da"}/*END*/;
+    window.GN_SKIN_CSS = /*SKIN_CSS_VERSIONS*/{"aero":"65b0f2f0b4","aqua":"d7ffe8b20c","arcade":"896aae5058","blueprint":"ede5885f32","bold":"8c84d09d0c","candy":"f60d5f0287","cards":"938145d9fa","chalk":"eadba87eeb","comic":"8cde286843","cube":"c21b194d42","cyber":"ec4b468a36","denim":"6f5eb90f5f","desktop":"e4eebf86ee","dock":"dea4505477","fresh":"234551faa4","glass":"a464ca09bf","hub":"dfbe3b7233","hud":"83d171ad19","lcd":"3e73faf038","metro":"698b210a0b","minimal":"e633cdf6d0","museum":"3def6245a4","neon":"a7a6e16871","neu":"6399ba2e78","paper":"8e6ecadd8f","pixel":"30a35e66a4","popup":"1a07ae989a","quest":"9c4b73a5a8","receipt":"8ab7b74b9d","semiflat":"8c08643bf1","sheet":"43743cd8b0","terminal":"e244e83a0f","vend":"de687a372a","vhs":"9e4a570e74","web99":"2efd1427da"}/*END*/;
     (function () {
         var k; try { k = localStorage.getItem("gnmath-site-skin"); } catch (e) {}
         // "How do you like 3D?" (js/skins.js): decided once, on this browser's first load
@@ -334,21 +334,15 @@
      <div id="zoneViewer">
         <div class="zone-header">
             <div class="zone-title">
-                <h2 id="zoneName">zone</h2>
-                <button class="info-button" onclick="showZoneInfo()" title="Zone Information">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="12" y1="16" x2="12" y2="12"></line>
-                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                    </svg>
-                </button>
+                <h2 id="zoneName" onclick="showZoneInfo()" title="Game info">zone</h2>
                 <span id="zoneId" style="display: none;"></span>
                 <a id="zoneAuthor" href="#" target="_blank">by Author</a>
                 <span id="zoneAdNotice" class="zone-ad-notice" hidden title="This partner game may show ads from the site it comes from. GN 2.0 doesn't add ads or get paid for them."><span class="ad-badge" aria-hidden="true">AD</span> May contain ads from html5games.com</span>
             </div>
             <div class="zone-controls">
                 <button id="saveChip" type="button" class="save-chip" hidden aria-haspopup="dialog" aria-expanded="false" onclick="toggleSaveDetails(event)"></button>
-                <button onclick="openRandomZone()" title="Random game!" aria-label="Play a random game" style="display:flex;align-items:center;">
+                <span class="zone-group">
+                    <button onclick="openRandomZone()" title="Random game (hold for options)" aria-label="Play a random game" style="display:flex;align-items:center;">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <rect x="3" y="3" width="18" height="18" rx="3"></rect>
                         <circle cx="8" cy="8" r="1.2" fill="currentColor"></circle>
@@ -358,14 +352,15 @@
                         <circle cx="16" cy="16" r="1.2" fill="currentColor"></circle>
                     </svg>
                 </button>
-                <button id="muteButton" type="button" onclick="toggleGameMute()" title="Mute the game (Alt+M)" aria-label="Mute" aria-pressed="false"><svg class="gi gi-volume" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
-                <button onclick="fullscreenZone()">Fullscreen</button>
+                    <button id="muteButton" type="button" onclick="toggleGameMute()" title="Mute the game (Alt+M)" aria-label="Mute" aria-pressed="false"><svg class="gi gi-volume" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
+                    <button id="fullscreenButton" type="button" onclick="fullscreenZone()" title="Fullscreen" aria-label="Fullscreen"><svg class="gi gi-fullscreen" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+                </span>
                 <span class="zone-rating">
                     <button id="rateUp" onclick="rateCurrentZone(1)" title="I like this game" aria-label="Like"><svg class="gi gi-thumbUp" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10.5v9.5H4v-9.5h3Z"/><path d="M7 10.5 10.5 4c1.4 0 2.3 1 2 2.4l-.6 3h5.6a2 2 0 0 1 2 2.4l-1.3 6.4a2.2 2.2 0 0 1-2.2 1.8H7"/></svg> <span id="rateUpCount"></span></button>
                     <button id="rateDown" onclick="rateCurrentZone(-1)" title="I don't like this game" aria-label="Dislike"><svg class="gi gi-thumbDown" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 13.5V4H4v9.5h3Z"/><path d="M7 13.5 10.5 20c1.4 0 2.3-1 2-2.4l-.6-3h5.6a2 2 0 0 0 2-2.4l-1.3-6.4A2.2 2.2 0 0 0 16 4H7"/></svg> <span id="rateDownCount"></span></button>
                 </span>
-                <button id="gameMenuButton" onclick="toggleGameMenu(event)" title="More options" aria-label="More options" aria-haspopup="menu" aria-expanded="false">⋯ More</button>
-                <button onclick="closeZone()">Close</button>
+                <button id="gameMenuButton" type="button" onclick="toggleGameMenu(event)" title="More options" aria-label="More options" aria-haspopup="menu" aria-expanded="false"><svg class="gi gi-more" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="5.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor"/></svg></button>
+                <button id="closeGameButton" type="button" class="zone-close" onclick="closeZone()" title="Close the game"><svg class="gi gi-close" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Close</span></button>
             </div>
         </div>
         <iframe id="zoneFrame"></iframe>
@@ -399,7 +394,7 @@
             <input type="file" id="importData" style="display: none;" onchange="loadData(event)">
         </div>
     </footer>
-    <script src="js/icons.js?v=f97e60328d"></script>
+    <script src="js/icons.js?v=5e89401d7e"></script>
     <script src="js/errors.js?v=c32dc076ac"></script>
     <script src="js/ui.js?v=181ffaa9aa"></script>
     <script src="js/lazy.js?v=973180063a"></script>
