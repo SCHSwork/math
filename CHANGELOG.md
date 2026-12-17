@@ -2,6 +2,15 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 17, 2026 — Error reports cleared out
+
+### Fixed
+- **Coil** didn't start on Chromebooks: its graphics code reused the name of a built-in function (`distance`), which stricter graphics drivers refuse.
+- Three site errors: typing in search before the site finished loading, the game-size label running too early, and signing out while a cloud save was uploading.
+
+### Changed
+- **Fewer false error reports.** No longer reported: a game asking for something the browser refuses (mouse lock, a service worker, keeping the screen on, keyboard lock), ad scripts the site removed from games, page animations the browser skipped, permissions a player didn't give, and cloud saves that timed out on a slow connection (they're tried again anyway).
+
 ## December 17, 2026 — Admin Panel draws properly on phones
 
 ### Fixed
