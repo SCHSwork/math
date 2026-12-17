@@ -133,9 +133,12 @@ async function liveSaveNow(reason) {
     // progress and it hasn't loaded here): don't send it, it would replace the newer one
     if (typeof cloudSaveState !== "undefined" && cloudSaveState.phase === "conflict") { liveState.why = "Waiting: your newer cloud save hasn't loaded on this device yet"; return false; }
     if (typeof gameLoad !== "undefined" && gameLoad.phase !== "idle" && reason !== "hidden") return false;   // a game is loading
-    // Every third time, ask the open game to write what it keeps in memory (Unity)
-    if (reason !== "hidden" && ++liveState.ticks % 3 === 0 && typeof syncOpenGameFiles === "function") {
-        try { await syncOpenGameFiles(1000); } catch {}
+    // Every third time, ask the open game to write what it keeps in memory (Unity).
+    // Always when the tab is being hidden (closing the Chromebook): that's the last
+    // chance, and skipping it sent the save from up to a minute before, so a Unity
+    // game's newest progress (Just Shapes & Beats) was gone on the next device.
+    if (typeof syncOpenGameFiles === "function" && (reason === "hidden" || ++liveState.ticks % 3 === 0)) {
+        try { await syncOpenGameFiles(reason === "hidden" ? 600 : 1000); } catch {}
     }
     if (!liveDirty.ls && !liveDirty.dbs.size) { liveState.okAt = Date.now(); return true; }
     liveState.busy = true;

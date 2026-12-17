@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 16, 2026 — Unity saves when a Chromebook is closed
+
+### Fixed
+- **Live Save** asks the open game to write what it keeps in memory (Unity games hold saves there until asked) about once a minute, but skipped that when the tab was being hidden. Closing a Chromebook's lid hides the tab, so the cloud got the game's save from up to a minute earlier, and a reported Just Shapes & Beats run was missing on the next visit. It now asks the game first when the tab is hidden too.
+
 ## December 16, 2026 — Big game saves survive a cloud load, and Orbiting Asteroids gets its graphics back
 
 ### Fixed
