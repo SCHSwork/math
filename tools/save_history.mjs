@@ -40,6 +40,8 @@ if (out.uid) {
             return {
                 v: b.v,
                 localStorage: Object.entries(b.localStorage || {}).map(([k, v]) => [k.slice(0, 80), JSON.stringify(v).length]).slice(0, 500),
+                // The site's own records of what was played (game ids and seconds only)
+                site: Object.fromEntries(["gnmath-playtime", "gnmath-recent"].map(k => [k, String((b.localStorage || {})[k] || "").slice(0, 4000)])),
                 indexedDB: (b.indexedDB || []).map(d => ({ name: d.name, stores: d.stores.map(st => ({ name: st.name, keepLocal: !!st.keepLocal, n: st.entries.length,
                     keys: st.entries.slice(0, 800).map(e => e && e.__ref ? `ref ${e.__ref} x${e.n}` : `${JSON.stringify(e[0]).slice(0, 100)} ${JSON.stringify(e[1]).length}`) })) }))
             };
