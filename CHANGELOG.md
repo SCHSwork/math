@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 17, 2026 — Message a player from their account
+
+### Added
+- **Admin → Accounts:** each account has a "Message <name>" button. They get a notice on the site and can reply; the conversation is in Reports & ideas.
+
 ## December 16, 2026 — Pick the old game bar
 
 ### Added

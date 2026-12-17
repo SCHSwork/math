@@ -1172,6 +1172,8 @@ function adminRow(p) {
         };
         box.appendChild(b);
     };
+    // Start a conversation with them (they get a notice; it lives in Reports & ideas)
+    if (!me && typeof messagePlayerAbout === "function") btn(`Message ${p.username}`, () => messagePlayerAbout(p.username));
     btn(isAdm ? "Remove game admin" : "Make game admin", async () => {
         if (isAdm) {
             if (!(await askConfirm(`${p.username} will no longer be able to manage accounts, handle takedowns or review reports and submissions.`, { title: "Remove game admin?", confirmText: "Remove admin", danger: true }))) return;
