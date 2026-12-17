@@ -30,6 +30,14 @@ export async function newContext(browser, options = {}) {
         ...options
     });
     await ctx.addInitScript(() => { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false, configurable: true }); });
-    await ctx.route(url => BLOCK.test(new URL(url).hostname), r => r.abort());
+    // GN_TEST_SCHOOL=1: like a school network that blocks githack, with the GN 2.0
+    // Server's game files (data.learnresearch.org/gh/) reachable as the backup
+    const school = process.env.GN_TEST_SCHOOL === "1";
+    await ctx.route(url => {
+        const u = new URL(url);
+        if (school && /(^|\.)githack\.com$/.test(u.hostname)) return true;
+        if (school && u.hostname === "data.learnresearch.org" && u.pathname.startsWith("/gh/")) return false;
+        return BLOCK.test(u.hostname);
+    }, r => r.abort());
     return ctx;
 }

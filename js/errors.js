@@ -64,6 +64,19 @@ function errorIsNoise(msg, stack) {
     if (/ResizeObserver loop|chrome-extension:|moz-extension:|safari-extension:|Non-Error promise rejection captured|^Script error\.?$/i.test(m) && !/game/.test(m)) return true;
     if (/(chrome|moz|safari)-extension:/.test(String(stack || ""))) return true;
     if (/Load failed|Failed to fetch|NetworkError when attempting|The network connection was lost|net::ERR_/i.test(m)) return true;  // offline / blocked; tracked elsewhere
+    // The browser's own answers, not bugs: a page animation skipped for a newer one,
+    // a permission the player didn't give, a save cut off as the tab closed
+    if (/^(Uncaught )?(InvalidStateError: |AbortError: )?Transition was (skipped|aborted)/i.test(m)) return true;
+    if (/^(Uncaught )?(TypeError: )?(not granted|Permissions check failed)\.?$/i.test(m)) return true;
+    if (/^The transaction was aborted, so the request cannot be fulfilled\.?$/i.test(m)) return true;
+    // A game asking for something the browser says no to: mouse lock, a service
+    // worker from inside the player, keeping the screen on while hidden, keyboard lock
+    if (/pointer lock|requestPointerLock|ServiceWorker|WakeLock|on .Keyboard./i.test(m)) return true;
+    // Ad and tracking scripts the site takes out of games, which the game still calls
+    if (/^(Uncaught )?ReferenceError: (gadgets|sdk|google|adsbygoogle|gdsdk|PokiSDK|CrazyGames|YaGames|ysdk) is not defined/.test(m)) return true;
+    if (/reading 'csi'\)/.test(m)) return true;
+    // Code someone pasted or an extension ran (no file, just <anonymous>)
+    if (/SyntaxError/.test(m) && /^\s*SyntaxError[^\n]*\n\s*at <anonymous>:\d+:\d+/.test(String(stack || ""))) return true;
     return false;
 }
 

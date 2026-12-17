@@ -569,7 +569,11 @@ function progressIsLess(a, b) {
     if (!a || !b) return false;
     return (a.level || 0) < (b.level || 0) || (a.playSec || 0) + 600 < (b.playSec || 0) * 0.8;
 }
-function saveDocRef() { return cloudDb.collection("saves").doc(cloudUser.uid); }
+// Signing out during an upload left cloudUser null here ("reading 'uid'", 2 reports)
+function saveDocRef() {
+    if (!cloudUser) throw Object.assign(new Error("Signed out while saving."), { code: "unauthenticated" });
+    return cloudDb.collection("saves").doc(cloudUser.uid);
+}
 // ── Where save data lives ───────────────────────────────────────────────────
 // The record of which save is newest (saves/{uid}) is in Firebase. The save
 // data itself (the chunks and blobs parts, up to ~18 MB per player) goes to the
@@ -986,7 +990,8 @@ async function uploadCloudSaveNow({ force = false, background = false } = {}) {
         }
         console.error("Cloud save failed", e);
         // Not the daily-limit pause, and not just being offline
-        if (typeof reportError === "function" && !(typeof noteFbError === "function" && /resource-exhausted|quota/i.test(String(e && (e.code || e.message)))) && navigator.onLine !== false && e && e.code !== "unavailable") {
+        if (typeof reportError === "function" && !(typeof noteFbError === "function" && /resource-exhausted|quota/i.test(String(e && (e.code || e.message)))) && navigator.onLine !== false && e && !/^(unavailable|deadline-exceeded|unauthenticated)$/.test(e.code || "")) {
+            // (not reported: offline, a slow connection that the retry handles, or signed out mid-save)
             reportError("cloud-save", (e && e.message) || String(e), { stack: e && e.stack, detail: e && e.code });
         }
         if (typeof noteFbError === "function" && noteFbError(e)) {

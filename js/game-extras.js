@@ -471,8 +471,8 @@ async function copyGameLink(zone = currentZone()) {
 // ── Download sizes ──────────────────────────────────────────────────────────
 // config/game-sizes.json: { updated, kb: { "<id>": kilobytes } }, filled in by the
 // nightly game check as it gets to each game (about a week for all of them).
-let GAME_SIZES = {};
-const QUICK_KB = 10 * 1024, SHOW_SIZE_KB = 5 * 1024;
+var GAME_SIZES = {}; // var, not let: gameSizeKb can be called before this line runs ("Cannot access GAME_SIZES before initialization")
+var QUICK_KB = 10 * 1024, SHOW_SIZE_KB = 5 * 1024;
 fetch("config/game-sizes.json", { cache: "no-cache" })
     .then(r => r.ok ? r.json() : null)
     .then(d => {
