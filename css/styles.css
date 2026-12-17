@@ -4110,3 +4110,6 @@ body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-vip:not(.active) { background: l
     .ibx.show-main .ibx-main { display: flex; }
     .ibx-back { display: inline-flex; }
 }
+/* A red message count replaces the green signed-in dot on the Account button */
+#accountButton[data-msgs]::after { display: none !important; }
+#accountButton .acct-msg-badge { top: -6px; right: -6px; min-width: 20px; height: 20px; line-height: 20px; font-size: 12px; }
