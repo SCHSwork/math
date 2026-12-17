@@ -4026,7 +4026,11 @@ body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-vip:not(.active) { background: l
 .adm-main { overflow-y: auto; overflow-x: hidden; padding: 18px 24px 28px; min-width: 0; scroll-padding-top: 70px; }
 /* Long unbroken text (an error like "Aborted(both async and sync fetching…") wraps
    instead of pushing the panel sideways; sideways scrolling broke the panel on phones */
-.adm-main .admin-row, .adm-main .admin-row :is(summary, b, small, p, span, pre, code, div) { overflow-wrap: anywhere; min-width: 0; }
+/* break-word, not anywhere: "anywhere" lets the browser squeeze side-by-side boxes
+   down to two letters a line (account cards, Dec 17); break-word only breaks a word
+   that wouldn't fit on a line by itself */
+.adm-main .admin-row { overflow-wrap: break-word; }
+.adm-main .admin-row :is(pre, code) { overflow-wrap: anywhere; }
 .adm-main .admin-row pre { white-space: pre-wrap; }
 /* Phones (Chrome on Android) sometimes skip drawing a huge scrolling panel: keep what
    it has to draw to the visible part */
@@ -4077,6 +4081,9 @@ body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-vip:not(.active) { background: l
 .adm-main .admin-activity { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.45rem; padding: 0 0.85rem; margin: 0.2rem 0 0.6rem; }
 .adm-main .admin-activity:empty { display: none; }
 .adm-main .admin-activity > .admin-act-sec[open] { grid-column: 1 / -1; }
+/* Anything that isn't one of the small sections (a player's info table, notes) gets
+   the card's full width: in a 200px box the info table's values were two letters wide */
+.adm-main .admin-activity > :not(.admin-act-sec) { grid-column: 1 / -1; }
 .adm-main .admin-row > .admin-id, .adm-main .admin-row > small.admin-id { display: block; padding: 0 0.85rem 0.7rem; color: var(--text-muted); font-size: 12px; }
 
 /* ── Account panel (js/accounts.js openAccountPanel) ─────────────────────── */

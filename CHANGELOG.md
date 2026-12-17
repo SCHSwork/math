@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 17, 2026 — Player info readable again in the Admin Panel
+
+### Fixed
+- **Admin Panel → Online now:** a player's info (opened, browser, screen, session ID…) was squeezed into one small box, two letters a line. It now spans the whole card. This morning's change for long error text made it worse by letting words break anywhere; that's now only for code and stack traces.
+
 ## December 17, 2026 — Error reports cleared out
 
 ### Fixed
