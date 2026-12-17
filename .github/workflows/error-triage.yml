@@ -1,0 +1,50 @@
+# Lists every open error report (encrypted artifact), or marks a list resolved.
+name: Error triage
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "list or resolve"
+        required: true
+        default: "list"
+      pubkey:
+        description: "list: RSA public key (PEM) to encrypt to"
+        required: false
+        default: ""
+      ids:
+        description: "resolve: comma-separated error ids"
+        required: false
+        default: ""
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Write the Firebase key
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+      - name: Run
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          MODE: ${{ github.event.inputs.mode }}
+          PUBKEY: ${{ github.event.inputs.pubkey }}
+          IDS: ${{ github.event.inputs.ids }}
+          OUT: ${{ runner.temp }}/errors.bin
+        run: |
+          npm i --no-save --silent firebase-admin@12
+          node tools/error_triage.mjs
+      - uses: actions/upload-artifact@v4
+        if: github.event.inputs.mode == 'list'
+        with:
+          name: errors
+          path: ${{ runner.temp }}/errors.bin
+          retention-days: 1
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"
