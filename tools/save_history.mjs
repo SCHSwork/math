@@ -19,7 +19,8 @@ key.private_key = String(key.private_key || "").replace(/\\n/g, "\n");
 admin.initializeApp({ credential: admin.credential.cert({ projectId: key.project_id, clientEmail: key.client_email, privateKey: key.private_key }) });
 const db = admin.firestore();
 const conv = v => v && typeof v.toDate === "function" ? v.toDate().toISOString() : Array.isArray(v) ? v.map(conv) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, conv(x)])) : v;
-const unpack = b64 => JSON.parse(zlib.gunzipSync(Buffer.from(b64, "base64")).toString());
+// Packed as "g" + base64 gzip, or "r" + base64 plain text (accounts.js gzipToB64)
+const unpack = p => { const buf = Buffer.from(p.slice(1), "base64"); return JSON.parse((p[0] === "r" ? buf : zlib.gunzipSync(buf)).toString()); };
 
 const name = String(process.env.USERNAME || "").trim().toLowerCase();
 const out = { name };
