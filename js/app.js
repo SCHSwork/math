@@ -3934,6 +3934,7 @@ const APP_SETTINGS_STORAGE_KEYS = {
     defaultSort: "gnmath-default-sort",
     hideFeatured: "gnmath-hide-featured",
     compactMode: "gnmath-compact-mode",
+    gameBar: "gnmath-game-bar",
     autofocusSearch: "gnmath-autofocus-search",
     showPlayCount: "gnmath-show-play-count",
     panicUrl: "gnmath-panic-url",
@@ -4426,6 +4427,7 @@ function applySavedSettings() {
     applyCardSize();
     applyFontSize();
     applyCompactMode();
+    applyGameBar();
     applyHideFeatured();
     applyDefaultSort();
     applyFooterLinks();
@@ -4464,6 +4466,13 @@ function setCompactMode(val) {
 function applyCompactMode() {
     document.body.classList.toggle("compact-mode", getCompactMode());
 }
+// ── Game bar: the new compact one, or the classic one (two-line title, words on buttons) ──
+function getGameBar() { try { return localStorage.getItem(APP_SETTINGS_STORAGE_KEYS.gameBar) === "classic" ? "classic" : "new"; } catch { return "new"; } }
+function setGameBar(val) {
+    try { localStorage.setItem(APP_SETTINGS_STORAGE_KEYS.gameBar, val === "classic" ? "classic" : "new"); } catch {}
+    applyGameBar();
+}
+function applyGameBar() { document.body.classList.toggle("gamebar-classic", getGameBar() === "classic"); }
 
 // ── Hide featured ─────────────────────────────────────────────────────────────
 function getHideFeatured() { return getVisitorSetting(APP_SETTINGS_STORAGE_KEYS.hideFeatured, "hideFeatured") === true || getVisitorSetting(APP_SETTINGS_STORAGE_KEYS.hideFeatured, "hideFeatured") === "true"; }
@@ -5043,6 +5052,8 @@ function resetAppearanceSettings() {
     localStorage.removeItem(APP_SETTINGS_STORAGE_KEYS.defaultSort);
     localStorage.removeItem(APP_SETTINGS_STORAGE_KEYS.hideFeatured);
     localStorage.removeItem(APP_SETTINGS_STORAGE_KEYS.compactMode);
+    localStorage.removeItem(APP_SETTINGS_STORAGE_KEYS.gameBar);
+    applyGameBar();
     localStorage.removeItem(APP_SETTINGS_STORAGE_KEYS.autofocusSearch);
     localStorage.removeItem(REOPEN_GAME_SETTING);
     localStorage.removeItem(APP_SETTINGS_STORAGE_KEYS.showPlayCount);
@@ -5238,6 +5249,7 @@ function openSettingsPanel() {
             ${row("Text size", "", select(fontSize, "setFontSize(this.value)", [["small", "Small"], ["medium", "Medium"], ["large", "Large"]]))}
             ${row("Game card size", "", select(cardSize, "setCardSize(this.value)", [["small", "Small"], ["medium", "Medium"], ["large", "Large"], ["list", "List"]]))}
             ${row("Compact header", "A slimmer top bar", toggle(compactMode, "setCompactMode(this.checked)"))}
+            ${row("Game bar", "The bar above a game while you play", select(getGameBar(), "setGameBar(this.value)", [["new", "New"], ["classic", "Classic"]]))}
             ${row("Reduce motion", "Fewer animations", toggle(reducedMotion, "setReducedMotionEnabled(this.checked)", "reduced-motion-enabled"))}
             ${typeof getLiteFxMode === "function" ? row("Lighter effects", liteFxNote(), select(getLiteFxMode(), "setLiteFxMode(this.value)", [["auto", "Auto"], ["on", "On"], ["off", "Off"]])) : ""}
             ${row("Site status light", "The little light in the bottom-left corner", toggle(typeof getShowSiteStatus !== "function" || getShowSiteStatus(), "setShowSiteStatus(this.checked)"))}

@@ -1519,6 +1519,23 @@ html.site-mode-closed, html.site-mode-closed body { overflow: hidden; }
     transform: translateY(-1px);
     box-shadow: var(--shadow);
 }
+.zone-controls .gb-label, .zone-header .gb-classic-only { display: none; }
+/* Classic game bar (Settings → Look → Game bar): how it looked before, with the
+   title on two lines, the (i) button, and words on Fullscreen, More and Close */
+body.gamebar-classic .zone-header { padding: 0.4rem 1.5rem; min-height: 0; }
+body.gamebar-classic .zone-title { display: block; }
+body.gamebar-classic #zoneName { font-size: 1.25rem; margin: 0 0 0.25rem; cursor: default; }
+body.gamebar-classic #zoneName:hover { text-decoration: none; }
+body.gamebar-classic #zoneAuthor { font-size: 14px; color: rgba(255, 255, 255, 0.8); }
+body.gamebar-classic .zone-title .gb-classic-only { display: inline-flex; }
+body.gamebar-classic .zone-controls, body.gamebar-classic .zone-group { gap: 0.75rem; }
+body.gamebar-classic .zone-rating { gap: 0.35rem; }
+body.gamebar-classic .zone-rating > button { border-radius: var(--radius); border-left-width: 1px; }
+body.gamebar-classic .zone-controls button { height: auto; min-height: 36px; padding: 0.625rem 1rem; }
+body.gamebar-classic .zone-controls .gb-label { display: inline; }
+body.gamebar-classic :is(#fullscreenButton, #gameMenuButton, .zone-close) > .gi { display: none; }
+body.gamebar-classic .zone-controls .zone-close { padding: 0.625rem 1rem; }
+body.gamebar-classic .zone-controls .zone-close span { display: inline; }
 @media (max-width: 760px) {
     .zone-header { padding: 6px 10px; gap: 10px; }
     #zoneAuthor, .zone-controls .zone-close span { display: none; }

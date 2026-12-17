@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 16, 2026 — Pick the old game bar
+
+### Added
+- **Settings → Look → Game bar:** New (the compact one) or Classic, the bar from before: the title on two lines with the (i) button, and the words on Fullscreen, More and Close. Reset look to default goes back to New.
+
 ## December 16, 2026 — A tidier bar above games
 
 ### Changed
