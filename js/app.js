@@ -130,7 +130,10 @@ const REPLACED_LIBRARY_GAMES = {
     // Dumb Ways to Die: the moose level ("bullet holes") only counted a hole while a
     // finger stayed on it, so with one mouse it couldn't be won. GN Originals has the
     // same .swf with clicked holes staying plugged (only MooseScene changed).
-    "738": "washed:washed/738.html"
+    "738": "washed:washed/738.html",
+    // OMORI: its resize script threw every 100 ms until the game's canvas existed
+    // (all through the 78 MB download), which looked like a crash
+    "427": "washed:washed/427.html"
 };
 // Replacements above that play at their own address (an https:// page, not a file GN 2.0 writes in)
 const REPLACED_IN_PLAYER = new Set(["370"]);
@@ -2582,6 +2585,10 @@ function cleanGameHtml(html) {
         (/PokiSDK|poki-sdk|CrazyGames|gdsdk/.test(html) ? `<script>(${portalSdkStub.toString()})();<\/script>` : "") +
         (/YaGames/.test(html) ? `<script>(${yandexSdkStub.toString()})();<\/script>` : "") +
         (/adBreak|adConfig|adsbygoogle/.test(html) ? `<script>(${h5AdsStub.toString()})();<\/script>` : "") +
+        // GameAnalytics (gameanalytics.com is blocked as tracking): games built with
+        // its Unity plugin call it and crash when it's missing (BoxRob). A stand-in
+        // that accepts any call; a game that brings its own copy just replaces it.
+        `<script>if(!window.gameanalytics){(function(){var p=new Proxy(function(){},{get:function(t,k){return k===Symbol.toPrimitive?function(){return 0}:k==="then"?undefined:p},apply:function(){return p}});window.gameanalytics=p;window.GameAnalytics=window.GameAnalytics||p})()}<\/script>` +
         `<script>(${crossOriginWorkerHook.toString()})();<\/script>` +
         (/audioWorklet|AudioWorklet|\.worklet/.test(html) || /godot|\.pck\b/i.test(html) ? `<script>(${audioWorkletHook.toString()})();<\/script>` : "") +
         `<script>(${softwareDrawHook.toString()})();<\/script>` +
@@ -3168,7 +3175,12 @@ const HIDDEN_GAMES = {
     "300034": "Pi Client 1.8.8: page gone everywhere",
     "300035": "Pneumonoultramicroscopicsilicovolcanoconiosis: page gone everywhere",
     "300036": "PreCCM Client 1.5.2: page gone everywhere",
-    "300041": "Where's Baldi: game files gone everywhere"
+    "300041": "Where's Baldi: game files gone everywhere",
+    // Library games from waycrosspublicmedia/whatver: the repo was deleted, it was
+    // too big for jsDelivr to have kept a copy, and the copies found elsewhere only
+    // have the page, pointing back at it (checked Dec 17, 2026)
+    "530": "SpongeBob SquarePants: Tasty Pastry Party: game files gone everywhere",
+    "533": "SpongeBob SquarePants: Krabby Katch: game files gone everywhere"
 };
 
 // The same game listed twice (from two collections, or twice in the library),

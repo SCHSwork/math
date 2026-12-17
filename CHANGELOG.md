@@ -5,6 +5,9 @@ All the changes to GN 2.0, newest first.
 ## December 17, 2026 — Error reports cleared out
 
 ### Fixed
+- **OMORI** showed "couldn't start" while its 78 MB downloaded: its resize script threw an error every 0.1 s until the game's canvas existed. It now waits for the canvas.
+- **BoxRob** crashed calling GameAnalytics (tracking the site blocks). Games now get a harmless stand-in for it, like the ones for removed ad scripts.
+- **SpongeBob SquarePants: Tasty Pastry Party** and **Krabby Katch** are hidden: the repo their files were in was deleted, it was too big for jsDelivr to keep a copy, and every other copy found only has the page, pointing back at it.
 - **Coil** didn't start on Chromebooks: its graphics code reused the name of a built-in function (`distance`), which stricter graphics drivers refuse.
 - Three site errors: typing in search before the site finished loading, the game-size label running too early, and signing out while a cloud save was uploading.
 
