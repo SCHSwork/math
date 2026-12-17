@@ -283,13 +283,15 @@ service cloud.firestore {
 
     // Abilities: the owner gives someone a few admin abilities without making
     // them an admin, each with its own cooldown in minutes:
-    //   perks/<uid> { name, a: { scare: 30, find: 5, boot: 60 }, by, at }
+    //   perks/<uid> { name, a: { scare: 30, find: 5, boot: 60 }, by, at, until? }
+    // until (optional): when they stop working, for abilities given for an hour, a day…
     // scare = Jumpscare, find = Find screen, boot = Boot a session (15 min max),
     // troll = Pranks (any prank in js/identify.js TROLLS).
     match /perks/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow create, update: if isOwner() && loggedAs(uid, 'set_perks')
-        && request.resource.data.keys().hasOnly(['name', 'a', 'by', 'at'])
+        && request.resource.data.keys().hasOnly(['name', 'a', 'by', 'at', 'until'])
+        && (!('until' in request.resource.data) || (request.resource.data.until is timestamp && request.resource.data.until > request.time))
         && shortText(request.resource.data.name, 40) && shortText(request.resource.data.by, 40)
         && request.resource.data.at == request.time
         && validPerks(request.resource.data.a);
@@ -634,13 +636,17 @@ service cloud.firestore {
     }
     // Abilities (perks/ above)
     function perksDoc() { return /databases/$(db)/documents/perks/$(request.auth.uid); }
+    // Abilities from the owner that haven't run out (no until: they don't)
+    function ownerPerksActive() {
+      return exists(perksDoc()) && (!('until' in get(perksDoc()).data) || request.time < get(perksDoc()).data.until);
+    }
     function rentDoc() { return /databases/$(db)/documents/perkRent/$(request.auth.uid); }
     // Bought abilities that are still good: uses left, or a pass that hasn't run out
     function rentActive() {
       return exists(rentDoc()) && (get(rentDoc()).data.get('left', 0) > 0 || request.time < get(rentDoc()).data.until);
     }
     function hasPerks() {
-      return request.auth != null && verifiedOk() && !isBanned() && (exists(perksDoc()) || rentActive());
+      return request.auth != null && verifiedOk() && !isBanned() && (ownerPerksActive() || rentActive());
     }
     // How long bought passes wait between uses (minutes)
     function rentCooldown(ab) { return ab == 'troll' ? 15 : 30; }
@@ -673,7 +679,7 @@ service cloud.firestore {
     // use that this same write takes off (perkRent/ above), at least 2 minutes
     // after the last one
     function perkReady(ab) {
-      return (exists(perksDoc()) && ab in get(perksDoc()).data.a && cooledDown(ab, get(perksDoc()).data.a[ab]))
+      return (ownerPerksActive() && ab in get(perksDoc()).data.a && cooledDown(ab, get(perksDoc()).data.a[ab]))
         || (exists(rentDoc()) && ab in get(rentDoc()).data.get('d', {}) && request.time < get(rentDoc()).data.d[ab] && cooledDown(ab, rentCooldown(ab)))
         || (exists(rentDoc()) && get(rentDoc()).data.get('uses', {}).get(ab, 0) >= 1 && cooledDown(ab, 2)
           && getAfter(rentDoc()).data.get('uses', {}).get(ab, 0) == get(rentDoc()).data.uses.get(ab, 0) - 1);

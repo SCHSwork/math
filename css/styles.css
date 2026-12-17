@@ -3726,6 +3726,8 @@ body:has(#zoneViewer[style*="flex"]) > :is(header, main, footer, #owner-announce
 .perk-line svg { width: 16px; height: 16px; vertical-align: -3px; }
 .perk-cd { white-space: nowrap; font-size: 13px; }
 .perk-cd input { width: 5.5em; padding: 3px 6px; }
+.perk-for { display: flex; align-items: center; gap: 8px; margin: 0.4rem 0 0.2rem; font-size: 13px; font-weight: 600; }
+.perk-for select { padding: 4px 8px; }
 .perk-status { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 0.75rem; }
 .perk-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: rgba(255, 255, 255, 0.08); color: var(--text-muted); }
 .scare-style { display: inline-flex; align-items: center; gap: 8px; margin: 0.5rem 0; font-size: 14px; font-weight: 600; }

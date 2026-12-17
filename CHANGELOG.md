@@ -2,6 +2,10 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-17 — Abilities for a while, owner fix
+- Admin Panel: the site owner is now recognized on every device (it no longer depended on a saved setting), so the Abilities editor shows again on player cards.
+- Abilities can be given for 1 hour, 3 hours, 1 day, 3 days, 1 week, or until taken away. They stop working on their own when the time runs out (the database rules check it too), and the card shows when they end.
+
 ## December 17, 2026 — Saving a note on a report
 
 ### Fixed

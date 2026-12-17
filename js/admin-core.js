@@ -36,6 +36,15 @@ async function syncMyProfileAndRoles(user) {
         const a = await cloudDb.collection("admins").doc(user.uid).get();
         siteAdminState.admin = !!(a && a.exists);
     } catch (e) {}
+    // This device may not know who the owner is yet (the owner settings come from
+    // GitHub and can be slow or blocked): ask the site's own copy
+    if (typeof getSiteOwnerUid === "function" && !getSiteOwnerUid()) {
+        try {
+            const r = await fetch("config/owner-settings.json?t=" + Date.now(), { cache: "no-store" });
+            const o = r.ok ? await r.json() : null;
+            if (o && typeof o.ownerUid === "string" && /^[A-Za-z0-9]{10,128}$/.test(o.ownerUid)) localStorage.setItem("gnmath-owner-uid", o.ownerUid);
+        } catch (e) {}
+    }
     if (typeof getSiteOwnerUid === "function" && user.uid === getSiteOwnerUid()) {
         siteAdminState.owner = true;
         siteAdminState.admin = true;
@@ -145,7 +154,8 @@ function myRent() {
 }
 function myPerks() {
     if (!cloudUser || siteAdminState.uid !== cloudUser.uid || siteAdminState.banned) return null;
-    const out = Object.assign({}, siteAdminState.perks || {});
+    const ownerOnes = siteAdminState.perksUntil && Date.now() >= siteAdminState.perksUntil ? {} : siteAdminState.perks;
+    const out = Object.assign({}, ownerOnes || {});
     const r = myRent();
     for (const k of Object.keys(r.d)) if (!(k in out)) out[k] = RENT_COOLDOWN[k] || 30;
     for (const k of Object.keys(r.uses)) if (!(k in out)) out[k] = 0;
@@ -159,7 +169,10 @@ async function loadMyPerks(user = cloudUser) {
             cloudDb.collection("perkUse").doc(user.uid).get().catch(() => null),
             cloudDb.collection("perkRent").doc(user.uid).get().catch(() => null)
         ]);
-        siteAdminState.perks = p && p.exists ? ((p.data() || {}).a || null) : null;
+        const pd = p && p.exists ? (p.data() || {}) : null;
+        siteAdminState.perks = pd ? (pd.a || null) : null;
+        // Given for a while (perks/.until): when they stop working
+        siteAdminState.perksUntil = pd && pd.until && pd.until.toMillis ? pd.until.toMillis() : 0;
         if (r && r.exists) {
             const d = r.data() || {}, ms = v => v && v.toMillis ? v.toMillis() : 0;
             siteAdminState.rent = { uses: Object.assign({}, d.uses || {}), d: Object.fromEntries(Object.entries(d.d || {}).map(([k, v]) => [k, ms(v)])), left: Number(d.left) || 0 };
@@ -171,9 +184,11 @@ async function loadMyPerks(user = cloudUser) {
 }
 function isSuspended() { return !!(siteAdminState.banned && cloudUser && siteAdminState.uid === cloudUser.uid); }
 function refreshAccountButtonAdmin() {
-    if (cloudUser && siteAdminState.uid === cloudUser.uid && typeof getSiteOwnerUid === "function" && cloudUser.uid === getSiteOwnerUid()) {
+    if (cloudUser && siteAdminState.uid === cloudUser.uid && typeof getSiteOwnerUid === "function" && cloudUser.uid === getSiteOwnerUid() && !siteAdminState.owner) {
         siteAdminState.owner = true;
         siteAdminState.admin = true;
+        // An Admin Panel opened before this was known: draw it again with the owner's buttons
+        try { if (document.querySelector(".adm-shell") && typeof renderAdminList === "function") renderAdminList(); } catch (e) {}
     }
     const btn = document.getElementById("accountButton");
     if (btn) btn.classList.toggle("is-admin", isSiteMod() || !!myPerks());

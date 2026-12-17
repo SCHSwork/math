@@ -1038,7 +1038,10 @@ function adminRoleBadges(p) {
     if (p.uid === getSiteOwnerUid()) out.push(["Owner", "admin"]);
     else if (adminData.admins.has(p.uid)) out.push(["Admin", "admin"]);
     if (adminData.mods.has(p.uid)) out.push(["Mod", "mod"]);
-    if (adminData.perks && adminData.perks.has(p.uid)) out.push(["Abilities", "mod"]);
+    if (adminData.perks && adminData.perks.has(p.uid)) {
+        const u = perkUntilMs(adminData.perks.get(p.uid));
+        if (!u || u > Date.now()) out.push([u ? "Abilities (for now)" : "Abilities", "mod"]);
+    }
     if (typeof isTrustedReporter === "function" && isTrustedReporter(p.uid)) out.push(["Trusted reporter", "trusted"]);
     if (adminData.bans.has(p.uid)) out.push(["Suspended", "banned"]);
     if (cloudUser && p.uid === cloudUser.uid) out.push(["You", "you"]);
@@ -1329,19 +1332,31 @@ const PERKS = [
     ["boot", "Boot", "ban", 60, "Removes someone from the site for up to 15 minutes"],
     ["troll", "Pranks", "dice", 10, "Upside down, spin, earthquake, fart sound, fake update, a message and more on someone's screen"]
 ];
+// How long the owner gives abilities for (minutes; 0 = until taken away). Ends by
+// itself: perks/.until, which config/firestore.rules checks too.
+const PERK_FOR = [[0, "Until I take them away"], [60, "1 hour"], [180, "3 hours"], [1440, "1 day"], [4320, "3 days"], [10080, "1 week"]];
+const perkWhen = t => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+function perkUntilMs(doc) { const u = doc && doc.until; return u && u.toMillis ? u.toMillis() : u instanceof Date ? u.getTime() : typeof u === "number" ? u : 0; }
 const PERK_BOOT_TIMES = [[1, "1 minute"], [5, "5 minutes"], [10, "10 minutes"], [15, "15 minutes"]];
 const cooldownText = m => m === 0 ? "no wait" : m < 60 ? `${m} min` : m % 1440 === 0 ? `${m / 1440} day${m === 1440 ? "" : "s"}` : m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${m % 60} min`;
 function perksEditor(p) {
-    const cur = (adminData.perks.get(p.uid) || {}).a || {};
+    const doc = adminData.perks.get(p.uid) || {};
+    const untilMs = perkUntilMs(doc);
+    const expired = untilMs && untilMs <= Date.now();
+    const cur = expired ? {} : (doc.a || {});
     const d = document.createElement("details");
     d.className = "perks-editor";
-    d.innerHTML = `<summary>${gnIcon("bolt")} Abilities${Object.keys(cur).length ? ": " + PERKS.filter(x => x[0] in cur).map(x => `${x[1]} (every ${cooldownText(cur[x[0]])})`).join(", ") : ""}</summary>
+    const forText = untilMs && !expired ? ` · until ${perkWhen(untilMs)}` : "";
+    d.innerHTML = `<summary>${gnIcon("bolt")} Abilities${Object.keys(cur).length ? ": " + PERKS.filter(x => x[0] in cur).map(x => `${x[1]} (every ${cooldownText(cur[x[0]])})`).join(", ") + forText : expired ? " (ran out " + escapeHtmlText(perkWhen(untilMs)) + ")" : ""}</summary>
         <p class="admin-footnote">Give ${escapeHtmlText(p.username || "them")} some admin abilities without making them an admin. Each one can be used once per wait time. They use them from Account → Abilities. They can't use them on you.</p>
         ${PERKS.map(([k, label, icon, def, what]) => `<label class="perk-line">
             <input type="checkbox" data-perk="${k}" ${k in cur ? "checked" : ""}>
             <span>${gnIcon(icon)} <b>${label}</b> <small>${escapeHtmlText(what)}</small></span>
             <span class="perk-cd">once every <input type="number" min="0" max="10080" step="1" data-cd="${k}" value="${k in cur ? cur[k] : def}" aria-label="${label}: minutes between uses"> min</span>
         </label>`).join("")}
+        <label class="perk-for">For <select data-for aria-label="How long they keep these abilities">
+            ${PERK_FOR.map(([m, t]) => `<option value="${m}">${t}</option>`).join("")}
+        </select></label>
         <div class="admin-actions"></div>`;
     const acts = d.querySelector(".admin-actions");
     const save = document.createElement("button");
@@ -1364,10 +1379,13 @@ function perksEditor(p) {
                 notify(`${name} has no abilities now.`, { type: "success" });
             } else {
                 const detail = PERKS.filter(x => x[0] in a).map(x => `${x[1]} every ${cooldownText(a[x[0]])}`).join(", ");
+                const forMin = Number(d.querySelector("[data-for]").value) || 0;
                 const data = { name: name.slice(0, 40), a, by: currentUsername().slice(0, 40), at: firebase.firestore.FieldValue.serverTimestamp() };
-                await loggedWrite("set_perks", p.uid, name, detail, b => b.set(cloudDb.collection("perks").doc(p.uid), data));
+                if (forMin) data.until = firebase.firestore.Timestamp.fromMillis(Date.now() + forMin * 60000);
+                const forLabel = forMin ? ` for ${(PERK_FOR.find(x => x[0] === forMin) || [0, forMin + " min"])[1].toLowerCase()}` : "";
+                await loggedWrite("set_perks", p.uid, name, detail + forLabel, b => b.set(cloudDb.collection("perks").doc(p.uid), data));
                 adminData.perks.set(p.uid, data);
-                notify(`${name} can now use: ${detail}.`, { type: "success" });
+                notify(`${name} can now use: ${detail}${forLabel}.`, { type: "success" });
             }
             renderAdminList();
         } catch (e) { notify("That didn't work: " + (e.message || e), { type: "error" }); save.disabled = false; }

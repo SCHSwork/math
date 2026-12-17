@@ -4113,6 +4113,12 @@ function setAppliedSettingsAt(iso) {
 
 /** Apply a settings object that was loaded from GitHub */
 function applyOwnerSettingsObject(settings, { rerender = false } = {}) {
+    // Who the owner is goes first, so nothing below that fails can leave the owner
+    // without owner powers on a device (the Abilities editor went missing, Dec 17)
+    if (settings && typeof settings.ownerUid === "string" && (!settings.ownerUid || OWNER_UID_RE.test(settings.ownerUid))) {
+        try { localStorage.setItem(OWNER_UID_KEY, settings.ownerUid); } catch {}
+        if (typeof refreshAccountButtonAdmin === "function") refreshAccountButtonAdmin();
+    }
     if (!settings || typeof settings !== "object") return;
     const at = Date.parse(settings.updatedAt || "");
     if (at && at <= getAppliedSettingsAt()) return;  // nothing newer than what we already have
@@ -4161,10 +4167,6 @@ function applyOwnerSettingsObject(settings, { rerender = false } = {}) {
             .filter(x => x && typeof x.uid === "string" && /^[A-Za-z0-9_.@-]{6,128}$/.test(x.uid))
             .map(x => ({ uid: x.uid, name: String(x.name || "").slice(0, 40) })));
         if (rerender && typeof refreshCards === "function") refreshCards();
-    }
-    if (typeof settings.ownerUid === "string" && (!settings.ownerUid || OWNER_UID_RE.test(settings.ownerUid))) {
-        try { localStorage.setItem(OWNER_UID_KEY, settings.ownerUid); } catch {}
-        if (typeof refreshAccountButtonAdmin === "function") refreshAccountButtonAdmin();
     }
     if (Array.isArray(settings.footerLinks)) {
         localStorage.setItem(OWNER_EXTRA_STORAGE_KEYS.footerLinks, JSON.stringify(settings.footerLinks));
