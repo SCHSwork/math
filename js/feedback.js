@@ -399,7 +399,8 @@ async function openIdeasBoard() {
     try { ideas = await loadPublicIdeas(); }
     catch (e) { box.innerHTML = `<p class="submit-error">Couldn't load ideas: ${escapeHtmlText(typeof statsErrorText === "function" ? statsErrorText(e) : e.message || e)}</p>`; return; }
     if (!ideas.length) { box.innerHTML = `<p style="color:var(--text-muted);font-size:13px;">No approved ideas yet. Be the first to suggest one!</p>`; return; }
-    const votes = f => Object.keys(f.votes || {}).length;
+    // Votes, plus votes boosted with Gamble Zone tokens (js/gz-shop.js, server/casino.js)
+    const votes = f => Object.keys(f.votes || {}).length + (Number(f.boost) || 0);
     ideas.sort((a, b) => (a.status === "done") - (b.status === "done") || votes(b) - votes(a));
     box.innerHTML = "";
     for (const f of ideas) {
@@ -436,6 +437,34 @@ async function openIdeasBoard() {
         if (f.details) { const p = document.createElement("p"); p.textContent = f.details; text.appendChild(p); }
         if (f.note) { const n = document.createElement("small"); n.className = "fb-mod-note"; n.textContent = "Mod: " + f.note; text.appendChild(n); }
         text.appendChild(meta);
+        if (f.status !== "done" && typeof gzApi === "function") {
+            // Boost it with tokens: 5,000 a vote
+            const bwrap = document.createElement("div");
+            bwrap.className = "fb-boost";
+            const bb = document.createElement("button");
+            bb.type = "button";
+            bb.className = "finder-chip";
+            bb.innerHTML = `${typeof gzIco === "function" ? gzIco("coins", 14) : ""} Boost${f.boost ? ` <span class="fb-boosted">+${Number(f.boost)} boosted</span>` : ""}`;
+            bb.title = "Add votes with Gamble Zone tokens (5,000 a vote)";
+            const opts = document.createElement("span");
+            opts.className = "fb-boost-opts";
+            opts.hidden = true;
+            for (const n of [1, 5, 10]) {
+                const o = document.createElement("button");
+                o.type = "button";
+                o.className = "finder-chip";
+                o.textContent = `+${n} (${(n * 5).toLocaleString()}K)`;
+                o.onclick = async () => {
+                    if (!(await askConfirm(`Add ${n} vote${n === 1 ? "" : "s"} to "${f.title}" for ${(n * 5000).toLocaleString()} tokens?`, { title: "Boost this idea?", confirmText: "Boost" }))) return;
+                    try { const d = await gzApi("post", "boost", { fid: f.id, votes: n }); f.boost = d.boost; notify(`Boosted! You've added ${d.mine} vote${d.mine === 1 ? "" : "s"} to this idea.`, { type: "success" }); openIdeasBoard(); }
+                    catch (e) { notify(e.message || String(e), { type: "error", duration: 8000 }); }
+                };
+                opts.appendChild(o);
+            }
+            bb.onclick = () => { opts.hidden = !opts.hidden; };
+            bwrap.append(bb, opts);
+            text.appendChild(bwrap);
+        }
         row.append(vote, text);
         box.appendChild(row);
     }

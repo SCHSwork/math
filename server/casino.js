@@ -9,7 +9,7 @@
 "use strict";
 const fs = require("fs"), fsp = fs.promises, path = require("path"), crypto = require("crypto");
 
-module.exports = function setupCasino({ app, verifyToken, gnUsername, isAdmin, fdb, Timestamp, STATE_DIR, log }) {
+module.exports = function setupCasino({ app, verifyToken, gnUsername, isAdmin, fdb, Timestamp, FieldValue, STATE_DIR, log }) {
 const FILE = path.join(STATE_DIR, "gamblezone.json");
 // Balances stay below MAX_BAL (1 quadrillion), far under the largest whole number
 // JavaScript counts exactly (about 9 quadrillion), so huge balances never round.
@@ -82,9 +82,28 @@ const add = (slot, id, name, price, v) => SHOP.push({ slot, id, name, price, v }
 // (shields/<uid> in Firebase; buying more adds to the time left). v: minutes.
 [["shield-1h", "Shield for 1 hour", 2500, "60"], ["shield-day", "Shield for 24 hours", 25000, "1440"], ["shield-week", "Shield for 7 days", 100000, "10080"]]
   .forEach(([id, n, p, v]) => add("shield", id, n, p, v));
-const SLOTS = ["avatar", "rocket", "cardback", "felt", "chip", "namecolor", "badge", "title"];
+// Profile on GN 2.0 (the profile card you see when you click a name): a
+// picture (drawn icon; v is its name), a frame round it, a banner, and showcase
+// slots for favorite games. v of frames and banners is a style the site draws.
+[["user", "Player", 0], ["star", "Star", 0], ["bolt", "Bolt", 0], ["heart", "Heart", 0],
+ ["device-gamepad-2", "Gamepad", 5000], ["rocket", "Rocket", 5000], ["music", "Music", 5000], ["pizza", "Pizza", 5000], ["leaf", "Leaf", 5000],
+ ["moon", "Moon", 10000], ["sun", "Sun", 10000], ["snowflake", "Snowflake", 10000], ["planet", "Planet", 15000], ["cat", "Cat", 15000], ["dog", "Dog", 15000],
+ ["ghost-2", "Ghost", 25000], ["flame", "Flame", 25000], ["skull", "Skull", 30000], ["alien", "Alien", 40000], ["robot", "Robot", 40000],
+ ["sword", "Sword", 100000], ["diamond", "Diamond", 150000], ["trophy", "Trophy", 200000], ["crown", "Crown", 250000], ["dragon", "Dragon", 400000]]
+  .forEach(([v, n, p]) => add("picon", v, n, p, v));
+[["none", "No frame", 0, "none"], ["silver", "Silver", 10000, "silver"], ["ocean", "Ocean", 30000, "ocean"], ["gold", "Gold", 75000, "gold"],
+ ["neon", "Neon", 150000, "neon"], ["fire", "Fire", 300000, "fire"], ["rainbow", "Rainbow", 750000, "rainbow"]]
+  .forEach(([id, n, p, v]) => add("frame", id, n, p, v));
+[["default", "Plain", 0, "default"], ["sunset", "Sunset", 15000, "sunset"], ["ocean", "Ocean", 15000, "ocean"], ["forest", "Forest", 15000, "forest"],
+ ["candy", "Candy", 25000, "candy"], ["midnight", "Midnight", 25000, "midnight"], ["gold", "Gold", 150000, "gold"], ["casino", "Casino", 250000, "casino"],
+ ["aurora", "Aurora", 300000, "aurora"], ["galaxy", "Galaxy", 500000, "galaxy"]]
+  .forEach(([id, n, p, v]) => add("banner", id, n, p, v));
+[["show-2", "2nd showcase slot", 25000, "2"], ["show-3", "3rd showcase slot", 100000, "3"]].forEach(([id, n, p, v]) => add("showcase", id, n, p, v));
+// Save Rewind: hourly save snapshots kept 7 days instead of 2, for 30 days (adds time)
+add("rewind", "rewind-30", "7-day Save Rewind for 30 days", 100000, "30");
+const SLOTS = ["avatar", "rocket", "cardback", "felt", "chip", "namecolor", "badge", "title", "picon", "frame", "banner"];
 const item = (slot, id) => SHOP.find(i => i.slot === slot && i.id === id);
-const owns = (u, slot, id) => { const it = item(slot, id); return !!it && it.slot !== "ability" && it.slot !== "shield" && (it.price === 0 || u.inv.includes(slot + ":" + id)); };
+const owns = (u, slot, id) => { const it = item(slot, id); return !!it && it.slot !== "ability" && it.slot !== "shield" && it.slot !== "rewind" && (it.price === 0 || u.inv.includes(slot + ":" + id)); };
 // Add minutes to a player's Shield: shields/<uid> { until, name }
 async function grantShield(u, minutes) {
     if (!fdb || !Timestamp) throw new Error("Shields can't be bought right now (the server isn't connected to Firebase).");
@@ -162,7 +181,8 @@ async function user(req) {
 // What other players see: name and flair only
 function pub(u) {
     const v = s => (item(s, u.eq[s]) || {}).v || "";
-    const o = { name: u.name, avatar: v("avatar"), namecolor: v("namecolor"), badge: v("badge"), title: v("title"), chip: v("chip") };
+    const o = { name: u.name, avatar: v("avatar"), namecolor: v("namecolor"), badge: v("badge"), title: v("title"), chip: v("chip"),
+                picon: v("picon"), frame: v("frame"), banner: v("banner") };
     if (u.inv.includes("site:vip")) o.vip = true;
     return o;
 }
@@ -172,7 +192,8 @@ function me(u) {
     return { name: u.name, bal: Math.floor(u.bal), held: Object.values(u.held).reduce((a, b) => a + b, 0), eq: u.eq, inv: u.inv, stats: u.stats,
              canRefill: u.bal < REFILL_BELOW && !Object.keys(u.held).length, look: pub(u),
              gifts: (u.gifts || []).filter(g => !g.seen).map(g => ({ by: g.by, amount: g.amount, note: g.note, at: g.at })),
-             shieldUntil: u.shieldUntil > Date.now() ? u.shieldUntil : 0 };
+             shieldUntil: u.shieldUntil > Date.now() ? u.shieldUntil : 0,
+             rewindUntil: u.rewindUntil > Date.now() ? u.rewindUntil : 0, showcase: u.showcase || [], showSlots: showSlots(u) };
 }
 // Take a bet: whole tokens, at least 1, no more than the balance
 function take(u, amount) {
@@ -220,6 +241,13 @@ api("post", "buy", async (u, b) => {
     if (!it) throw new Error("That isn't in the shop.");
     if (owns(u, it.slot, it.id)) throw new Error("You already have it.");
     if (u.bal < it.price) throw new Error("You need " + it.price.toLocaleString() + " tokens for that.");
+    if (it.id === "show-3" && !owns(u, "showcase", "show-2")) throw new Error("Get the 2nd showcase slot first.");
+    if (it.slot === "rewind") {
+        u.bal -= it.price;
+        u.rewindUntil = Math.min(Math.max(u.rewindUntil || 0, Date.now()) + Number(it.v) * 86400000, Date.now() + 400 * 86400000);
+        save();
+        return { ok: true, rewindUntil: u.rewindUntil };
+    }
     if (it.slot === "shield") {
         u.bal -= it.price; save();
         try { return { ok: true, shieldUntil: await grantShield(u, Number(it.v)) }; }
@@ -312,7 +340,7 @@ app.get("/api/gz/flair", (req, res) => {
         const u = data.users[uid];
         if (!u) continue;
         const p = pub(u);
-        if (p.namecolor || p.badge || p.title || p.vip) out[uid] = { namecolor: p.namecolor, badge: p.badge, title: p.title, vip: !!p.vip };
+        if (p.namecolor || p.badge || p.title || p.vip || p.picon || p.frame) out[uid] = { namecolor: p.namecolor, badge: p.badge, title: p.title, vip: !!p.vip, picon: p.picon, frame: p.frame };
     }
     res.json(out);
 });
@@ -1094,8 +1122,119 @@ api("post", "diamonds", (u, b) => {
     return result(u, "Diamonds", bet, DIA_PAY[kind] || 0, { gems, kind });
 });
 
+
+// ── GN 2.0 profiles, gifts, idea boosts, priority requests ───────────────────
+const showSlots = u => 1 + (u.inv.includes("showcase:show-2") ? 1 : 0) + (u.inv.includes("showcase:show-3") ? 1 : 0);
+// Public: one player's profile card (click a name on GN 2.0)
+app.get("/api/gz/profile/:uid", (req, res) => {
+    res.set("Cache-Control", "public, max-age=30");
+    const u = data.users[String(req.params.uid)];
+    if (!u) return res.json({ exists: false });
+    const rich = Object.values(data.users).filter(x => x.stats.bets > 0).sort((a, b) => b.bal - a.bal);
+    const rank = rich.findIndex(x => x.uid === u.uid);
+    res.json(Object.assign({ exists: true }, pub(u), {
+        showcase: (u.showcase || []).slice(0, showSlots(u)), bal: Math.floor(u.bal), rank: rank >= 0 && rank < 100 ? rank + 1 : 0,
+        best: Math.floor(u.stats.best || 0), bets: u.stats.bets || 0, since: u.created || 0
+    }));
+});
+// Games on your profile card: up to your number of showcase slots
+api("post", "profile/showcase", (u, b) => {
+    const games = (Array.isArray(b.games) ? b.games : []).map(String).filter(g => /^[A-Za-z0-9_-]{1,40}$/.test(g));
+    u.showcase = [...new Set(games)].slice(0, showSlots(u));
+    save();
+    return { ok: true, showcase: u.showcase };
+});
+
+// Gifts: send tokens to another player by username. To keep alt accounts from
+// feeding one account: the sender needs 25 bets and an account at least 3 days
+// old in Gamble Zone; at most 250,000 sent and 500,000 received a day.
+const GIFT = { minBets: 25, minAgeMs: 3 * 86400000, sendPerDay: 250000, getPerDay: 500000 };
+const dayKey = () => new Date().toISOString().slice(0, 10);
+const dayUsed = (u, k) => (u.giftDay && u.giftDay.d === dayKey() ? u.giftDay[k] || 0 : 0);
+function addDay(u, k, n) { if (!u.giftDay || u.giftDay.d !== dayKey()) u.giftDay = { d: dayKey() }; u.giftDay[k] = (u.giftDay[k] || 0) + n; }
+async function uidForName(name) {
+    if (!fdb) throw new Error("Gifts aren't working right now.");
+    const n = String(name || "").trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(n)) throw new Error("That isn't a username.");
+    const d = await fdb.collection("usernames").doc(n).get();
+    if (d.exists && d.data().uid) return d.data().uid;
+    const q = await fdb.collection("profiles").where("username", "==", n).limit(1).get();
+    if (!q.empty) return q.docs[0].id;
+    throw new Error(`There's no player called "${n}".`);
+}
+api("post", "gift", async (u, b) => {
+    const amount = Math.floor(Number(b.amount));
+    if (!Number.isFinite(amount) || amount < 100) throw new Error("Gifts start at 100 tokens.");
+    if ((u.stats.bets || 0) < GIFT.minBets) throw new Error(`You can send gifts after ${GIFT.minBets} bets in Gamble Zone.`);
+    if (u.created && Date.now() - u.created < GIFT.minAgeMs) throw new Error("You can send gifts 3 days after you first play Gamble Zone.");
+    const left = GIFT.sendPerDay - dayUsed(u, "sent");
+    if (amount > left) throw new Error(left > 0 ? `You can send ${left.toLocaleString()} more tokens today.` : "You've sent all you can today. Try again tomorrow.");
+    if (u.bal < amount) throw new Error("You don't have that many tokens.");
+    const to = await uidForName(b.to);
+    if (to === u.uid) throw new Error("You can't send tokens to yourself.");
+    const r = await playerFor(to);
+    const room = GIFT.getPerDay - dayUsed(r, "got");
+    if (amount > room) throw new Error(room > 0 ? `${r.name} can only get ${room.toLocaleString()} more tokens in gifts today.` : `${r.name} has had all the gifts they can get today.`);
+    u.bal -= amount; addDay(u, "sent", amount);
+    r.bal = Math.min(MAX_BAL, r.bal + amount); addDay(r, "got", amount);
+    const note = String(b.note || "").trim().slice(0, 80);
+    r.gifts = [{ by: u.name, amount, note, at: Date.now(), kind: "gift" }, ...(r.gifts || [])].slice(0, 20);
+    data.grants = [{ uid: to, name: r.name, byUid: u.uid, by: u.name, amount, note, at: Date.now(), kind: "gift" }, ...(data.grants || [])].slice(0, 300);
+    save();
+    log("Gamble Zone gift:", u.name, "→", r.name, amount);
+    return { ok: true, to: r.name, sentToday: dayUsed(u, "sent"), sendLeft: GIFT.sendPerDay - dayUsed(u, "sent") };
+});
+api("get", "gift/limits", u => ({ sendLeft: GIFT.sendPerDay - dayUsed(u, "sent"), minBets: GIFT.minBets, bets: u.stats.bets || 0,
+    canSend: (u.stats.bets || 0) >= GIFT.minBets && !(u.created && Date.now() - u.created < GIFT.minAgeMs), readyAt: u.created ? u.created + GIFT.minAgeMs : 0 }));
+
+// Boost an idea on the ideas board: 5,000 tokens a vote; at most 20 of yours on
+// one idea and 100 boosted votes on any idea. Only approved ideas.
+const BOOST = { price: 5000, perPlayer: 20, perIdea: 100 };
+api("post", "boost", async (u, b) => {
+    if (!fdb || !FieldValue) throw new Error("Boosts aren't working right now.");
+    const fid = String(b.fid || ""), n = Math.floor(Number(b.votes) || 1);
+    if (!/^[A-Za-z0-9]{10,40}$/.test(fid)) throw new Error("That isn't an idea.");
+    if (n < 1 || n > 10) throw new Error("Boost 1 to 10 votes at a time.");
+    u.boosts = u.boosts || {};
+    if ((u.boosts[fid] || 0) + n > BOOST.perPlayer) throw new Error(`You can boost an idea by ${BOOST.perPlayer} votes at most (you've done ${u.boosts[fid] || 0}).`);
+    if (u.bal < n * BOOST.price) throw new Error(`You need ${(n * BOOST.price).toLocaleString()} tokens for that.`);
+    const ref = fdb.collection("feedback").doc(fid);
+    let total = 0;
+    await fdb.runTransaction(async tx => {
+        const d = await tx.get(ref);
+        if (!d.exists) throw new Error("That idea isn't there any more.");
+        const f = d.data();
+        if (f.type !== "feature" || f.status !== "approved") throw new Error("Only ideas on the ideas board can be boosted.");
+        total = (Number(f.boost) || 0) + n;
+        if (total > BOOST.perIdea) throw new Error(`That idea is already boosted as much as it can be.`);
+        tx.update(ref, { boost: total });
+    });
+    u.bal -= n * BOOST.price; u.boosts[fid] = (u.boosts[fid] || 0) + n; save();
+    return { ok: true, boost: total, mine: u.boosts[fid] };
+});
+
+// Priority request: put your own game submission at the top of the staff's list
+const PRIORITY_PRICE = 25000;
+api("post", "priority", async (u, b) => {
+    if (!fdb) throw new Error("That isn't working right now.");
+    const sid = String(b.sid || "");
+    if (!/^[A-Za-z0-9]{10,40}$/.test(sid)) throw new Error("That isn't a submission.");
+    if (u.bal < PRIORITY_PRICE) throw new Error(`You need ${PRIORITY_PRICE.toLocaleString()} tokens for that.`);
+    const ref = fdb.collection("submissions").doc(sid);
+    const d = await ref.get();
+    if (!d.exists || d.data().uid !== u.uid) throw new Error("That isn't one of your submissions.");
+    if (d.data().status !== "pending") throw new Error("Staff have already looked at that one.");
+    if (d.data().priority) throw new Error("It's already a priority request.");
+    u.bal -= PRIORITY_PRICE; save();
+    try { await ref.update({ priority: true, priorityAt: Timestamp.now() }); }
+    catch (e) { u.bal += PRIORITY_PRICE; save(); throw new Error("Couldn't do that. Your tokens are back; try again in a moment."); }
+    return { ok: true };
+});
+
 // On shutdown, write everything (held amounts come back on the next start)
 for (const sig of ["SIGINT", "SIGTERM"]) process.once(sig, () => { for (const t of tables.values()) syncHeld(t); flushNow(); });
 log("Gamble Zone ready:", Object.keys(data.users).length, "players");
-return { flush: flushNow };
+// How long a player's Save Rewind snapshots are kept (server.js asks)
+const rewindKeepMs = uid => { const u = data.users[uid]; return u && u.rewindUntil > Date.now() ? 7 * 86400000 : 0; };
+return { flush: flushNow, rewindKeepMs };
 };

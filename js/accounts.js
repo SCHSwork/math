@@ -1898,7 +1898,7 @@ async function openEarlierCloudSaves() {
             <div class="backup-buttons"><button class="settings-button" type="button" onclick="confirmLoadEarlierCloudSave('${escapeHtml(k.gen)}')">Go back to this</button></div></li>`).join("")}</ul>`
             : `<p class="backup-empty">No earlier cloud saves from the last 7 days.</p>`) +
         `<h3 style="margin:1.25rem 0 .25rem;font-size:16px;">Save Rewind</h3>
-        <p style="margin-top:0;color:var(--text-muted);font-size:14px;">While Live Save is on, your progress from every hour of the last 2 days is kept too. If a game breaks or wipes its save, go back to an hour before it happened.</p>
+        <p style="margin-top:0;color:var(--text-muted);font-size:14px;">While Live Save is on, your progress from every hour of the last 2 days is kept too (7 days with longer Save Rewind from the <a href="#" onclick="openTokenShop('more'); return false;">token shop</a>). If a game breaks or wipes its save, go back to an hour before it happened.</p>
         <div id="rewindList"><p class="backup-empty">Loading…</p></div>` +
         `<button class="settings-button" type="button" style="margin-top:1rem;background:var(--surface-hover);" onclick="openAccountPanel()">Back</button>`;
     document.getElementById("popupOverlay").style.display = "flex";
@@ -2256,6 +2256,10 @@ async function showGambleFlair() {
         // What this account unlocked for the site (js/gz-perks.js)
         try { localStorage.setItem("gnmath-gz-site", JSON.stringify({ uid: cloudUser.uid, list: Array.isArray(l.site) ? l.site.slice(0, 50) : [] })); } catch {}
         if (!document.body.contains(box)) return;
+        // Their profile picture and frame (js/gz-perks.js)
+        const av = document.getElementById("acct-av");
+        if (av && l.picon && typeof gzAvatar === "function") av.outerHTML = gzAvatar(l.picon, l.frame, 58);
+        if (typeof gzShowBalance === "function" && typeof l.bal === "number") gzShowBalance(Math.floor(l.bal));
         if (l.vip) name.insertAdjacentHTML("afterend", ` <span class="gz-vip" title="VIP (Gamble Zone)">${gnIcon("crown")}</span>`);
         if (l.namecolor === "rainbow") { name.style.background = "linear-gradient(90deg,#f87171,#fbbf24,#4ade80,#60a5fa,#c084fc)"; name.style.webkitBackgroundClip = name.style.backgroundClip = "text"; name.style.color = "transparent"; }
         else if (l.namecolor) name.style.color = l.namecolor;
@@ -2309,7 +2313,7 @@ function openAccountPanel(mode) {
         body.innerHTML = `
             <div class="acc">
             <div class="acc-hero">
-                <span class="acc-av" style="--h:${hue}">${escapeHtml(me[0] || "?").toUpperCase()}</span>
+                <button type="button" class="acc-av-btn" title="See your profile card" onclick="openProfileCard(cloudUser.uid, currentUsername())"><span class="acc-av" id="acct-av" style="--h:${hue}">${escapeHtml(me[0] || "?").toUpperCase()}</span></button>
                 <div class="acc-id">
                     <div class="acc-name"><b id="acct-name">${escapeHtml(me)}</b></div>
                     <small>${lvl ? `Level ${lvl.n}${lvl.t ? " · " + escapeHtml(lvl.t) : ""}` : ""}${!isLegacyAccount() && cloudUser.email ? `${lvl ? " · " : ""}${escapeHtml(cloudUser.email)}` : ""}</small>
@@ -2321,7 +2325,7 @@ function openAccountPanel(mode) {
                 ${tile("chat", "Messages", unread ? `${unread} new from the mods` : "Your reports and ideas", "openInbox()", unread ? "hot" : "")}
                 ${typeof myPerks === "function" && myPerks() ? tile("bolt", "Abilities", "Jumpscares and pranks", "openAbilitiesPanel()") : ""}
                 ${typeof isSiteMod === "function" && isSiteMod() ? tile("shield", isSiteAdmin() ? "Admin Panel" : "Mod Panel", "Accounts, reports, games", "openAdminPanel()") : ""}
-                ${tile("dice", "Gamble Zone", "Tokens, shop and perks", "window.open('play/gamblezone/','_blank')")}
+                ${tile("dice", "Shop", "Spend your tokens", "openTokenShop()")}
             </div>
             <nav class="acc-tabs" role="tablist">
                 <button type="button" role="tab" data-acc="saves" aria-selected="true">Saves</button>

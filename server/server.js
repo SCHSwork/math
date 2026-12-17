@@ -1597,11 +1597,14 @@ const pendingLive = new Set();
 // back to it (when a game breaks or wipes its own save). The game data the
 // snapshots point at is kept here even after newer saves stop using it.
 const REWIND_EVERY_MS = 60 * 60000, REWIND_KEEP_MS = 48 * 3600000;
+// Players who bought longer Save Rewind in Gamble Zone keep 7 days (casino.js)
+let casinoApi = null;
+const rewindKeep = uid => Math.max(REWIND_KEEP_MS, (casinoApi && casinoApi.rewindKeepMs && casinoApi.rewindKeepMs(uid)) || 0);
 const rewindBlobCache = new Map();   // uid -> Set of blob part names snapshots need
 async function rewindIndex(uid) { return readJson(path.join(SAVES_DIR, uid, "rewind", "index.json"), []); }
 async function rewindSnapshot(uid, live, body) {
     const dir = path.join(SAVES_DIR, uid, "rewind");
-    let index = (await rewindIndex(uid)).filter(x => Date.now() - x.at < REWIND_KEEP_MS);
+    let index = (await rewindIndex(uid)).filter(x => Date.now() - x.at < rewindKeep(uid));
     for (const f of await fsp.readdir(dir).catch(() => [])) {
         const at = Number(f.replace(/\.json$/, ""));
         if (/^\d+\.json$/.test(f) && !index.some(x => x.at === at)) await fsp.unlink(path.join(dir, f)).catch(() => {});
@@ -1628,7 +1631,7 @@ app.get(/^\/api\/saves\/([A-Za-z0-9]{1,128})\/rewind(?:\/(\d{10,16}))?$/, async 
         const uid = req.params[0], at = req.params[1];
         const bad = await authed(req, uid);
         if (bad) return res.sendStatus(bad);
-        if (!at) return res.json((await rewindIndex(uid)).filter(x => Date.now() - x.at < REWIND_KEEP_MS).map(({ at, sum, size }) => ({ at, sum, size })).reverse());
+        if (!at) return res.json((await rewindIndex(uid)).filter(x => Date.now() - x.at < rewindKeep(uid)).map(({ at, sum, size }) => ({ at, sum, size })).reverse());
         const file = path.join(SAVES_DIR, uid, "rewind", at + ".json");
         if (!(await exists(file))) return res.sendStatus(404);
         res.type("application/json").send(await fsp.readFile(file, "utf8"));
@@ -3419,7 +3422,7 @@ async function isSiteAdminUid(uid) {
     if (!db) return false;
     try { return (await db.collection("admins").doc(uid).get()).exists; } catch { return false; }
 }
-try { require("./casino.js")({ app, verifyToken, gnUsername, isAdmin: isSiteAdminUid, fdb: db, Timestamp: admin.firestore.Timestamp, STATE_DIR, log }); }
+try { casinoApi = require("./casino.js")({ app, verifyToken, gnUsername, isAdmin: isSiteAdminUid, fdb: db, Timestamp: admin.firestore.Timestamp, FieldValue: admin.firestore.FieldValue, STATE_DIR, log }); }
 catch (e) { log("Gamble Zone didn't load:", e.message); app.use("/api/gz", (req, res) => res.status(503).json({ error: "Gamble Zone is down for a moment." })); }
 
 // The site itself is NOT served from here (home upload is only ~20 Mbps):

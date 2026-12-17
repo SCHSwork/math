@@ -2,6 +2,16 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 16, 2026 — Spend Gamble Zone tokens on GN 2.0
+
+### Added
+- **Token shop.** Your token balance shows in the top bar; click it to spend tokens without going to Gamble Zone. Tabs: Profile, Site look, Abilities, Gifts and More.
+- **Profile cards.** Click a player's name around GN 2.0 to see their card: banner, profile picture in a frame, name color, title, VIP crown, rank among the richest players, biggest win, and up to three showcase games you can click to play. Profile pictures (25 icons), frames (up to an animated rainbow one), banners and extra showcase slots are in the shop. Your picture also shows next to your name on the site and in your Account panel; click it to see your own card.
+- **Gifts.** Send tokens to a friend by username, with a note. After 25 bets and 3 days of Gamble Zone, up to 250,000 a day; each player can get up to 500,000 a day in gifts.
+- **Boost an idea.** Approved ideas on the ideas board have a Boost button: 5,000 tokens a vote, up to 20 of yours per idea and 100 boosted votes per idea.
+- **Priority game requests.** For 25,000 tokens a submitted game goes to the top of the staff's list, with a "Priority request" tag. Staff still decide.
+- **Longer Save Rewind.** 100,000 tokens keeps your hourly save snapshots 7 days instead of 2, for 30 days (buying again adds 30 days).
+
 ## December 16, 2026 — Unity saves when a Chromebook is closed
 
 ### Fixed

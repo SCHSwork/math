@@ -46,6 +46,7 @@ function openSubmitGame() {
             ${submitField("Genre", `<select id="sub-genre"><option value="">Pick one (optional)</option>${genres}</select>`)}
             ${submitField("What's the game about?", `<textarea id="sub-desc" maxlength="500" rows="3" placeholder="A sentence or two. What do you do in it?"></textarea>`)}
             <label class="random-check"><input type="checkbox" id="sub-ok"> The details above are true, and it's okay for GN 2.0 to host this game.</label>
+            <label class="random-check"><input type="checkbox" id="sub-priority"> Make it a <b>priority request</b> for 25,000 Gamble Zone tokens: staff see it first (they still decide).</label>
             <p id="sub-error" class="submit-error" role="alert" hidden></p>
             <button type="submit" class="settings-button" id="sub-send">Send submission</button>
         </form>
@@ -83,7 +84,7 @@ async function sendSubmission() {
     btn.disabled = true;
     btn.textContent = "Sending…";
     try {
-        await cloudDb.collection("submissions").add({
+        const ref = await cloudDb.collection("submissions").add({
             uid: cloudUser.uid,
             username: currentUsername().slice(0, 40),
             name: name.slice(0, 80),
@@ -97,6 +98,11 @@ async function sendSubmission() {
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
         notify(`Thanks! "${name}" was sent for review.`, { type: "success" });
+        // Priority request: paid with tokens on the GN 2.0 Server (server/casino.js)
+        if (document.getElementById("sub-priority")?.checked && typeof gzApi === "function") {
+            try { await gzApi("post", "priority", { sid: ref.id }); notify("It's a priority request now: staff will see it first.", { type: "success" }); }
+            catch (e) { notify("It was sent, but couldn't be made a priority request: " + (e.message || e) + " You can try again from Your submissions.", { type: "error", duration: 9000 }); }
+        }
         document.getElementById("submit-form").reset();
         document.getElementById("sub-license-wrap").hidden = true;
         renderMySubmissions();
@@ -131,9 +137,22 @@ async function renderMySubmissions() {
             const b = document.createElement("b");
             b.textContent = s.name;
             const meta = document.createElement("small");
-            meta.textContent = `${SUBMIT_STATUS[s.status] || s.status}${submissionTime(s) ? " · " + submissionTime(s) : ""}${s.note ? " · " + s.note : ""}`;
+            meta.textContent = `${SUBMIT_STATUS[s.status] || s.status}${s.priority ? " · priority request" : ""}${submissionTime(s) ? " · " + submissionTime(s) : ""}${s.note ? " · " + s.note : ""}`;
             left.append(b, meta);
             row.appendChild(left);
+            if (s.status === "pending" && !s.priority && typeof gzApi === "function") {
+                const pri = document.createElement("button");
+                pri.type = "button";
+                pri.className = "finder-chip";
+                pri.textContent = "Make priority (25K tokens)";
+                pri.title = "Staff see priority requests first";
+                pri.onclick = async () => {
+                    if (!(await askConfirm(`Make "${s.name}" a priority request for 25,000 tokens? Staff will see it first, but they still decide whether to add it.`, { title: "Priority request?", confirmText: "Make priority" }))) return;
+                    try { await gzApi("post", "priority", { sid: s.id }); notify("It's a priority request now.", { type: "success" }); renderMySubmissions(); }
+                    catch (e) { notify(e.message || String(e), { type: "error", duration: 8000 }); }
+                };
+                row.appendChild(pri);
+            }
             if (s.status === "pending") {
                 const del = document.createElement("button");
                 del.type = "button";
@@ -183,7 +202,7 @@ async function renderOwnerSubmissions() {
     }
     if (!list.length) { box.innerHTML = `<p style="margin:0.25rem;color:var(--text-muted);font-size:13px;">No submissions yet.</p>`; return; }
     const order = { pending: 0, approved: 1, added: 2, rejected: 3 };
-    list.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || (submissionTime(b) > submissionTime(a) ? 1 : -1));
+    list.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || (a.status === "pending" ? !!b.priority - !!a.priority : 0) || (submissionTime(b) > submissionTime(a) ? 1 : -1));
     box.innerHTML = "";
     for (const s of list) {
         const row = document.createElement("div");
@@ -195,6 +214,7 @@ async function renderOwnerSubmissions() {
         const safe = (() => { try { const u = new URL(s.url); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } })();
         if (safe) { link.href = safe; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = " ↗ open link"; }
         head.append(b, link);
+        if (s.priority && s.status === "pending") { const t = document.createElement("span"); t.className = "admin-badge sub-priority"; t.textContent = "Priority request"; t.title = "Paid for with Gamble Zone tokens"; head.appendChild(t); }
         const info = document.createElement("small");
         info.textContent = `by ${s.author} · sent by ${s.username || "?"}${submissionTime(s) ? " on " + submissionTime(s) : ""} · ${SUBMIT_RELATIONS[s.relation] || s.relation}${s.license ? " (" + s.license + ")" : ""}${s.genre ? " · " + (GENRES.find(g => g.id === s.genre)?.label || s.genre) : ""}`;
         const desc = document.createElement("p");

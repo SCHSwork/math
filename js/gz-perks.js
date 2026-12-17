@@ -91,6 +91,51 @@ function gzPerksSettingsHtml() {
         <div class="gz-perks" id="gz-perks"></div></div>`;
 }
 
+
+// ── Tokens on GN 2.0: the balance in the top bar, profile icons, clickable names ──
+// Profile icons (Tabler Icons, MIT licence): what's bought in the shop's Profile tab
+const GZ_PICONS = {"user":"<path d=\"M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0\" /> <path d=\"M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2\" />","star":"<path d=\"M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245\" />","bolt":"<path d=\"M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11\" />","heart":"<path d=\"M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572\" />","device-gamepad-2":"<path d=\"M12 5h3.5a5 5 0 0 1 0 10h-5.5l-4.015 4.227a2.3 2.3 0 0 1 -3.923 -2.035l1.634 -8.173a5 5 0 0 1 4.904 -4.019h3.4\" /> <path d=\"M14 15l4.07 4.284a2.3 2.3 0 0 0 3.925 -2.023l-1.6 -8.232\" /> <path d=\"M8 9v2\" /> <path d=\"M7 10h2\" /> <path d=\"M14 10h2\" />","rocket":"<path d=\"M4 13a8 8 0 0 1 7 7a6 6 0 0 0 3 -5a9 9 0 0 0 6 -8a3 3 0 0 0 -3 -3a9 9 0 0 0 -8 6a6 6 0 0 0 -5 3\" /> <path d=\"M7 14a6 6 0 0 0 -3 6a6 6 0 0 0 6 -3\" /> <path d=\"M14 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />","music":"<path d=\"M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0\" /> <path d=\"M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0\" /> <path d=\"M9 17v-13h10v13\" /> <path d=\"M9 8h10\" />","pizza":"<path d=\"M12 21.5c-3.04 0 -5.952 -.714 -8.5 -1.983l8.5 -16.517l8.5 16.517a19.09 19.09 0 0 1 -8.5 1.983\" /> <path d=\"M5.38 15.866a14.94 14.94 0 0 0 6.815 1.634a14.944 14.944 0 0 0 6.502 -1.479\" /> <path d=\"M13 11.01v-.01\" /> <path d=\"M11 14v-.01\" />","leaf":"<path d=\"M5 21c.5 -4.5 2.5 -8 7 -10\" /> <path d=\"M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3l.014 0\" />","moon":"<path d=\"M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008\" />","sun":"<path d=\"M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0\" /> <path d=\"M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7\" />","snowflake":"<path d=\"M10 4l2 1l2 -1\" /> <path d=\"M12 2v6.5l3 1.72\" /> <path d=\"M17.928 6.268l.134 2.232l1.866 1.232\" /> <path d=\"M20.66 7l-5.629 3.25l.01 3.458\" /> <path d=\"M19.928 14.268l-1.866 1.232l-.134 2.232\" /> <path d=\"M20.66 17l-5.629 -3.25l-2.99 1.738\" /> <path d=\"M14 20l-2 -1l-2 1\" /> <path d=\"M12 22v-6.5l-3 -1.72\" /> <path d=\"M6.072 17.732l-.134 -2.232l-1.866 -1.232\" /> <path d=\"M3.34 17l5.629 -3.25l-.01 -3.458\" /> <path d=\"M4.072 9.732l1.866 -1.232l.134 -2.232\" /> <path d=\"M3.34 7l5.629 3.25l2.99 -1.738\" />","planet":"<path d=\"M18.816 13.58c2.292 2.138 3.546 4 3.092 4.9c-.745 1.46 -5.783 -.259 -11.255 -3.838c-5.47 -3.579 -9.304 -7.664 -8.56 -9.123c.464 -.91 2.926 -.444 5.803 .805\" /> <path d=\"M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\" />","cat":"<path d=\"M20 3v10a8 8 0 1 1 -16 0v-10l3.432 3.432a7.963 7.963 0 0 1 4.568 -1.432c1.769 0 3.403 .574 4.728 1.546l3.272 -3.546\" /> <path d=\"M2 16h5l-4 4\" /> <path d=\"M22 16h-5l4 4\" /> <path d=\"M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /> <path d=\"M9 11v.01\" /> <path d=\"M15 11v.01\" />","dog":"<path d=\"M11 5h2\" /> <path d=\"M19 12c-.667 5.333 -2.333 8 -5 8h-4c-2.667 0 -4.333 -2.667 -5 -8\" /> <path d=\"M11 16c0 .667 .333 1 1 1s1 -.333 1 -1h-2\" /> <path d=\"M12 18v2\" /> <path d=\"M10 11v.01\" /> <path d=\"M14 11v.01\" /> <path d=\"M5 4l6 .97l-6.238 6.688a1.021 1.021 0 0 1 -1.41 .111a.953 .953 0 0 1 -.327 -.954l1.975 -6.815\" /> <path d=\"M19 4l-6 .97l6.238 6.688c.358 .408 .989 .458 1.41 .111a.953 .953 0 0 0 .327 -.954l-1.975 -6.815\" />","ghost-2":"<path d=\"M10 9h.01\" /> <path d=\"M14 9h.01\" /> <path d=\"M12 3a7 7 0 0 1 7 7v1l1 0a2 2 0 1 1 0 4l-1 0v3l2 3h-10a6 6 0 0 1 -6 -5.775l0 -.226l-1 0a2 2 0 0 1 0 -4l1 0v-1a7 7 0 0 1 7 -7l0 .001\" /> <path d=\"M11 14h2a1 1 0 0 0 -2 0\" />","flame":"<path d=\"M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.294 -2.333 5.588c0 3.704 3.134 6.706 7 6.706c3.866 0 7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235\" />","skull":"<path d=\"M12 4c4.418 0 8 3.358 8 7.5c0 1.901 -.755 3.637 -2 4.96l0 2.54a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1v-2.54c-1.245 -1.322 -2 -3.058 -2 -4.96c0 -4.142 3.582 -7.5 8 -7.5\" /> <path d=\"M10 17v3\" /> <path d=\"M14 17v3\" /> <path d=\"M8 11a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /> <path d=\"M14 11a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />","alien":"<path d=\"M11 17a2.5 2.5 0 0 0 2 0\" /> <path d=\"M12 3c-4.664 0 -7.396 2.331 -7.862 5.595a11.816 11.816 0 0 0 2 8.592a10.777 10.777 0 0 0 3.199 3.064c1.666 1 3.664 1 5.33 0a10.777 10.777 0 0 0 3.199 -3.064a11.89 11.89 0 0 0 2 -8.592c-.466 -3.265 -3.198 -5.595 -7.862 -5.595l-.004 0\" /> <path d=\"M8 11l2 2\" /> <path d=\"M16 11l-2 2\" />","robot":"<path d=\"M6 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -4\" /> <path d=\"M12 2v2\" /> <path d=\"M9 12v9\" /> <path d=\"M15 12v9\" /> <path d=\"M5 16l4 -2\" /> <path d=\"M15 14l4 2\" /> <path d=\"M9 18h6\" /> <path d=\"M10 8v.01\" /> <path d=\"M14 8v.01\" />","sword":"<path d=\"M20 4v5l-9 7l-4 4l-3 -3l4 -4l7 -9l5 0\" /> <path d=\"M6.5 11.5l6 6\" />","diamond":"<path d=\"M6 5h12l3 5l-8.5 9.5a.7 .7 0 0 1 -1 0l-8.5 -9.5l3 -5\" /> <path d=\"M10 12l-2 -2.2l.6 -1\" />","trophy":"<path d=\"M8 21l8 0\" /> <path d=\"M12 17l0 4\" /> <path d=\"M7 4l10 0\" /> <path d=\"M17 4v8a5 5 0 0 1 -10 0v-8\" /> <path d=\"M3 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M17 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" />","crown":"<path d=\"M12 6l4 6l5 -4l-2 10h-14l-2 -10l5 4l4 -6\" />","dragon":"<path d=\"M10.706 8.849l-5.706 -3.301l-2 6.452l3.5 -1.973l.5 2.973l3.555 -1.385\" /> <path d=\"M15 9c0 3.5 4 3 4 7c0 3 -3 5 -5.5 5s-6 -.5 -6.5 -5c2 2 6.592 3.043 7.5 1c1.094 -2.461 -4 -3.459 -4 -6.5c0 -2.062 .5 -2.5 1.8 -3.2\" /> <path d=\"M18 6a3 3 270 1 0 -3 3h5l1 -3h-3\" /> <path d=\"M15 3h-8l5 3\" />","coins":"<path d=\"M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3\" /> <path d=\"M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4\" /> <path d=\"M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598\" /> <path d=\"M3 6v10c0 .888 .772 1.45 2 2\" /> <path d=\"M3 11c0 .888 .772 1.45 2 2\" />"};
+const gzIco = (n, px = 18, color = "currentColor") => `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GZ_PICONS[n] || ""}</svg>`;
+// A profile picture: the icon in its frame (frame: none/silver/ocean/gold/neon/fire/rainbow)
+function gzAvatar(picon, frame, px = 40, fallback = "?") {
+    const inner = picon && GZ_PICONS[picon] ? gzIco(picon, Math.round(px * 0.55)) : `<b>${escapeHtmlText(String(fallback || "?")[0].toUpperCase())}</b>`;
+    return `<span class="gz-pav fr-${/^[a-z]+$/.test(frame || "") ? frame : "none"}" style="--s:${px}px">${inner}</span>`;
+}
+// A call to Gamble Zone on the GN 2.0 Server, signed in as this account
+async function gzApi(method, route, body) {
+    if (typeof cloudUser === "undefined" || !cloudUser) throw new Error("Sign in first.");
+    const r = await fetch(GZ_API + route, { method: method.toUpperCase(), headers: { Authorization: "Bearer " + await cloudUser.getIdToken(), ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const d = await r.json().catch(() => ({}));
+    if (d && d.me && typeof d.me.bal === "number") gzShowBalance(Math.floor(d.me.bal));
+    if (!r.ok) throw new Error(d.error || "The GN 2.0 Server didn't answer (" + r.status + ").");
+    return d;
+}
+let gzBal = null;
+function gzShowBalance(n) {
+    gzBal = typeof n === "number" ? n : gzBal;
+    const b = document.getElementById("tokenButton");
+    if (!b) return;
+    const on = typeof cloudUser !== "undefined" && cloudUser && typeof gzBal === "number";
+    b.hidden = !on;
+    if (!on) return;
+    const t = gzBal >= 1e9 ? (gzBal / 1e9).toFixed(gzBal >= 1e10 ? 0 : 1) + "B" : gzBal >= 1e6 ? (gzBal / 1e6).toFixed(gzBal >= 1e7 ? 0 : 1) + "M" : gzBal >= 1e4 ? Math.floor(gzBal / 1e3) + "K" : gzBal.toLocaleString();
+    b.querySelector(".tok-n").textContent = t;
+    b.title = `${gzBal.toLocaleString()} tokens. Open the shop`;
+}
+// Ask the server for the balance (and what's unlocked) now and when the page comes back into view
+(function gzBalanceLoop() {
+    let last = 0, uid = "";
+    const tick = async () => {
+        const u = typeof cloudUser !== "undefined" ? cloudUser : null;
+        if (!u) { if (uid) { uid = ""; gzBal = null; gzShowBalance(); } return; }
+        if (u.uid === uid && Date.now() - last < 60000) return;
+        uid = u.uid; last = Date.now();
+        const d = await gzRefresh();
+        if (d && typeof d.bal === "number") gzShowBalance(Math.floor(d.bal));
+    };
+    setInterval(() => { if (!document.hidden) tick(); }, 5000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { last = 0; tick(); } });
+})();
 // ── Flair next to names on the site ─────────────────────────────────────────
 const gzFlairCache = new Map();   // uid → { at, f }
 async function gzFlairFor(uids) {
@@ -111,8 +156,17 @@ async function gzDecorate(root = document) {
     const flair = await gzFlairFor(els.map(e => e.dataset.gzUid));
     for (const el of els) {
         el.dataset.gzDone = "1";
+        // Click a name: their profile card (js/gz-shop.js)
+        el.classList.add("gz-name");
+        el.tabIndex = 0;
+        el.setAttribute("role", "button");
+        el.title = "See " + (el.textContent || "their") + "'s profile";
+        const open = e => { e.preventDefault(); e.stopPropagation(); openProfileCard(el.dataset.gzUid, el.textContent); };
+        el.addEventListener("click", open);
+        el.addEventListener("keydown", e => { if (e.key === "Enter") open(e); });
         const f = flair.get(el.dataset.gzUid);
         if (!f) continue;
+        if (f.picon && GZ_PICONS[f.picon]) el.insertAdjacentHTML("beforebegin", gzAvatar(f.picon, f.frame, 20));
         if (f.namecolor === "rainbow") el.classList.add("gz-rainbow-name");
         else if (/^#[0-9a-f]{3,8}$/i.test(f.namecolor || "")) el.style.color = f.namecolor;
         const after = [];
