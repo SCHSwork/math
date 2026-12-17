@@ -15,6 +15,10 @@ on:
         description: "Or: one account's cloud save history (username)"
         required: false
         default: ""
+      watch:
+        description: "With username: databases whose big game files to read text from (e.g. /idbfs)"
+        required: false
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -35,6 +39,7 @@ jobs:
           PUBKEY: ${{ github.event.inputs.pubkey }}
           STATUS: ${{ github.event.inputs.status }}
           USERNAME: ${{ github.event.inputs.username }}
+          WATCH: ${{ github.event.inputs.watch }}
           OUT: ${{ runner.temp }}/feedback.bin
         run: |
           npm i --no-save --silent firebase-admin@12

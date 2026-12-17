@@ -56,6 +56,29 @@ if (out.uid) {
         if (p && p.exists) out[c] = conv(p.data());
     }
 }
+// Readable text inside the game data each save points to (blobs), to tell which
+// game it is and compare versions: only for blobs named in WATCH (comma list of
+// database paths, e.g. "/idbfs"), at most 12, first 3000 characters of text.
+if (out.uid && process.env.WATCH) {
+    const ref = db.collection("saves").doc(out.uid);
+    const ids = new Map();
+    const scan = (label, m) => { for (const d of (m && m.indexedDB) || []) if (process.env.WATCH.split(",").includes(d.name)) for (const st of d.stores) for (const k of st.keys) { const r = /^ref (\w+) x(\d+)/.exec(k); if (r && !ids.has(r[1])) ids.set(r[1], { n: +r[2], in: label }); } };
+    if (out.current && typeof out.current === "object") scan("current", out.current);
+    for (const k of out.keptContents || []) if (k.contents && typeof k.contents === "object") scan(k.gen, k.contents);
+    out.blobText = [];
+    for (const [id, info] of [...ids].slice(0, 12)) {
+        try {
+            const parts = await Promise.all(Array.from({ length: info.n }, (_, j) => ref.collection("blobs").doc(`${id}_${j}`).get()));
+            if (!parts.every(p => p.exists)) { out.blobText.push({ id, in: info.in, missing: true }); continue; }
+            const e = unpack(parts.map(p => p.data().d).join(""));
+            const v = e[1], raw = v && v.__b64 !== undefined ? Buffer.from(v.__b64, "base64") : v && v.d ? Buffer.from(v.d, "base64") : Buffer.from(JSON.stringify(v));
+            const findB = o => { if (!o || typeof o !== "object") return null; for (const [k, x] of Object.entries(o)) { if (typeof x === "string" && x.length > 200 && /^[A-Za-z0-9+/=]+$/.test(x)) return Buffer.from(x, "base64"); const r = findB(x); if (r) return r; } return null; };
+            const bytes = findB(v) || raw;
+            out.blobText.push({ id, in: info.in, key: JSON.stringify(e[0]).slice(0, 120), bytes: bytes.length, sha: crypto.createHash("sha1").update(bytes).digest("hex").slice(0, 12),
+                text: (bytes.toString("latin1").match(/[\x20-\x7e]{4,}/g) || []).join(" | ").slice(0, 3000) });
+        } catch (err) { out.blobText.push({ id, in: info.in, error: String(err.message || err) }); }
+    }
+}
 const since = new Date(Date.now() - 5 * 86400000);
 const errs = await db.collection("errorLogs").where("lastAt", ">", since).get();
 out.saveErrors = errs.docs.map(d => conv(d.data())).filter(e => /save|cloud|live|indexeddb|quota/i.test(String(e.message) + String(e.where || "")))
