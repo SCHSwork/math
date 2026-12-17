@@ -75,7 +75,7 @@ if (out.uid && process.env.WATCH) {
             const findB = o => { if (!o || typeof o !== "object") return null; for (const [k, x] of Object.entries(o)) { if (typeof x === "string" && x.length > 200 && /^[A-Za-z0-9+/=]+$/.test(x)) return Buffer.from(x, "base64"); const r = findB(x); if (r) return r; } return null; };
             const bytes = findB(v) || raw;
             out.blobText.push({ id, in: info.in, key: JSON.stringify(e[0]).slice(0, 120), bytes: bytes.length, sha: crypto.createHash("sha1").update(bytes).digest("hex").slice(0, 12),
-                text: (bytes.toString("latin1").match(/[\x20-\x7e]{4,}/g) || []).join(" | ").slice(0, 3000) });
+                text: (bytes.toString("latin1").match(/[\x20-\x7e]{4,}/g) || []).filter(t => !/^D_Player\d|^None$/.test(t)).join(" | ").slice(0, 20000) });
         } catch (err) { out.blobText.push({ id, in: info.in, error: String(err.message || err) }); }
     }
 }
