@@ -2843,6 +2843,10 @@ function retireGameFrame(frame) {
     let win = null;
     try { win = frame.contentWindow; } catch {}
     try { if (win && win.__gnSetMuted) win.__gnSetMuted(true); } catch {}
+    // A closed game stops reporting errors: its unfinished downloads fail as it goes
+    // (FNF reported every chart file it was still preloading, 10 at once, under the
+    // name of the game opened next)
+    try { if (win) win.__gnRetired = true; } catch {}
     try { win && win.document.querySelectorAll("audio,video").forEach(m => { try { m.pause(); } catch {} }); } catch {}
     // Out of sight at the size it had, so the game doesn't see a resize
     try {

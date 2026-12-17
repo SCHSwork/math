@@ -33,6 +33,9 @@ function errorHash(s) {
 // Same error, different details (numbers, ids, file versions, blob URLs) → same group
 function errorShape(msg) {
     return String(msg || "")
+        // One game's files that didn't load are one kind of error, not one per file
+        // (FNF: 'Error loading asset "assets/data/bopeebo/bopeebo-hard.json"')
+        .replace(/(loading asset|load asset|Failed to load|Could not load|Error loading) "[^"]*"/gi, '$1 "…"')
         .replace(/blob:[^\s)"']+/g, "blob:…")
         .replace(/https?:\/\/[^\s)"']+/g, u => u.replace(/[?#].*$/, "").replace(/@[0-9a-f]{7,40}/g, "@…"))
         .replace(/\b[0-9a-f]{12,}\b/gi, "…")
@@ -287,7 +290,7 @@ function gameErrorHook() {
         // "[object Event]": a file (usually a font) that didn't load, with nothing else
         // to go on; the game carries on without it (Subway Surfers: Beijing and Monaco)
         var harmless = /ServiceWorker|^Permissions check failed$|user gesture is required to request Pointer Lock|^\[object Event\]$|Wake Lock permission request denied/i.test(String(message || ""));
-        if (harmless) return;
+        if (harmless || window.__gnRetired) return;
         lastErr = { at: Date.now(), message: String(message || "") }; checkAfterError();
         if (sent >= 5) return;
         sent++;

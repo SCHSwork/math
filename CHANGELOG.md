@@ -12,6 +12,7 @@ All the changes to GN 2.0, newest first.
 - Three site errors: typing in search before the site finished loading, the game-size label running too early, and signing out while a cloud save was uploading.
 
 ### Changed
+- **A closed game stops reporting errors.** Closing or switching games cancels the old game's unfinished downloads, and it reported each one (FNF vs Sky and vs Soft: 10 at once, filed under the game opened next). One game's files that didn't load also count as one kind of error now, not one per file.
 - **Fewer false error reports.** No longer reported: a game asking for something the browser refuses (mouse lock, a service worker, keeping the screen on, keyboard lock), ad scripts the site removed from games, page animations the browser skipped, permissions a player didn't give, and cloud saves that timed out on a slow connection (they're tried again anyway).
 
 ## December 17, 2026 — Admin Panel draws properly on phones
