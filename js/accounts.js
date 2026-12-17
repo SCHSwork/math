@@ -81,7 +81,12 @@ async function packCloudBundle(bundle) {
     let raw = json.length, k = 0;
     for (let tries = 0; tries < 6 && packed.length > CLOUD.maxChars && k < all.length; tries++) {
         do { raw -= all[k].n; drop.add(key(all[k])); k++; } while (k < all.length && raw * ratio > CLOUD.maxChars * 0.85);
-        const slim = { ...bundle, indexedDB: bundle.indexedDB.map((db, di) => ({ ...db, stores: db.stores.map((st, si) => ({ ...st, entries: st.entries.filter((e, ei) => !drop.has(`${di}/${si}/${ei}`)) })) })) };
+        // keepLocal: something in this store was left out, so loading this save
+        // keeps this device's own copy of what isn't in it (writeIndexedDb)
+        const slim = { ...bundle, indexedDB: bundle.indexedDB.map((db, di) => ({ ...db, stores: db.stores.map((st, si) => {
+            const entries = st.entries.filter((e, ei) => !drop.has(`${di}/${si}/${ei}`));
+            return { ...st, entries, ...(entries.length < st.entries.length || st.keepLocal ? { keepLocal: true } : {}) };
+        }) })) };
         json = JSON.stringify(slim);
         packed = await gzipToB64(json);
     }
@@ -188,7 +193,11 @@ async function prepareCloudSave(bundle) {
     }
     if (!out.size) return { packed, left, blobs, total };
     // Pack again without the left-out pointers
-    main.indexedDB.forEach(db => db.stores.forEach(st => { st.entries = st.entries.filter(e => !(e && e.__ref && out.has(e.__ref))); }));
+    main.indexedDB.forEach(db => db.stores.forEach(st => {
+        const n = st.entries.length;
+        st.entries = st.entries.filter(e => !(e && e.__ref && out.has(e.__ref)));
+        if (st.entries.length < n) st.keepLocal = true;
+    }));
     for (const [k, v] of Object.entries(main.localStorage || {})) if (v && v.__ref && out.has(v.__ref)) delete main.localStorage[k];
     const again = await packCloudBundle(main);
     const more = [...by.values()].map(b => ({ name: b.name, files: b.files, mb: Math.max(0.1, Math.round(b.bytes / 1e5) / 10) }));
@@ -402,6 +411,13 @@ async function collectCloudBundle() {
     return bundle;
 }
 async function writeIndexedDb(dbData) {
+    // Game data that was too big for the cloud stays on this device (packCloudBundle):
+    // read it before the database is replaced, and put back whatever the save doesn't
+    // have. This used to be wiped, so a game's biggest save files vanished on load.
+    let mine = null;
+    if (dbData.stores.some(s => s.keepLocal)) {
+        try { mine = await readIndexedDb(dbData.name); } catch { mine = null; }
+    }
     await new Promise(resolve => {
         const del = indexedDB.deleteDatabase(dbData.name);
         del.onsuccess = del.onerror = del.onblocked = () => resolve();
@@ -431,6 +447,15 @@ async function writeIndexedDb(dbData) {
             for (const [k, v] of s.entries) {
                 if (inline) store.put(decodeValue(v));
                 else store.put(decodeValue(v), decodeValue(k));
+            }
+            const own = s.keepLocal && mine ? mine.stores.find(x => x.name === s.name) : null;
+            if (own) {
+                const have = new Set(s.entries.map(e => JSON.stringify(e[0])));
+                for (const [k, v] of own.entries) {
+                    if (have.has(JSON.stringify(k))) continue;
+                    if (inline) store.put(decodeValue(v));
+                    else store.put(decodeValue(v), decodeValue(k));
+                }
             }
         }
         await new Promise((resolve, reject) => {

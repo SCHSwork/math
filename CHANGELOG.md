@@ -2,6 +2,12 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 16, 2026 — Big game saves survive a cloud load, and Orbiting Asteroids gets its graphics back
+
+### Fixed
+- **Cloud saves:** when a save is too big for the cloud, the biggest pieces of game data are left out and stay on the device. But loading a cloud save replaced each game's whole database, so those pieces were deleted anyway. Now that the cloud save has the rest, a load keeps this device's copy of what's missing. This only works for saves made from now on.
+- **404 Orbiting Asteroids** went black for good when a low-memory Chromebook dropped its graphics (WebGL). It now asks for them back and restarts itself.
+
 ## December 16, 2026 — Dumb Ways to Die's moose level works with a mouse
 
 ### Fixed
