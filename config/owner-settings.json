@@ -51,20 +51,7 @@
     "warnBeforeUnload": false,
     "reducedMotion": false
   },
-  "trustedReporters": [
-    {
-      "uid": "qka6JaQ3xNM1OTQH91KsYZMjZxb2",
-      "name": "poopmaster"
-    },
-    {
-      "uid": "8xHCDF2Lz3cV0v1FZj9xWvl7ouw2",
-      "name": "zae115"
-    },
-    {
-      "uid": "AKOZ92Fya7dXqNDcSFl8T6nLHwn2",
-      "name": "lsp"
-    }
-  ],
+  "trustedReporters": [],
   "siteAccess": {
     "allowed": [
       {
@@ -87,5 +74,5 @@
     "pass": null
   },
   "ownerUid": "AKOZ92Fya7dXqNDcSFl8T6nLHwn2",
-  "updatedAt": "2026-12-16T20:16:07.227Z"
+  "updatedAt": "2026-12-17T19:47:22.613Z"
 }
