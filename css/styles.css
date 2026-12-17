@@ -4023,7 +4023,15 @@ body:not(#z):not(#z) .gz-perks .gz-perk.gz-prev-vip:not(.active) { background: l
 .adm-shell .adm-nav button[aria-selected="true"] { background: var(--primary-light); color: var(--text); box-shadow: inset 3px 0 0 var(--primary); }
 .adm-shell .adm-nav button[aria-selected="true"] svg { color: var(--primary); }
 .adm-shell .adm-nav .admin-tab-count { margin-left: auto; }
-.adm-main { overflow-y: auto; padding: 18px 24px 28px; min-width: 0; scroll-padding-top: 70px; }
+.adm-main { overflow-y: auto; overflow-x: hidden; padding: 18px 24px 28px; min-width: 0; scroll-padding-top: 70px; }
+/* Long unbroken text (an error like "Aborted(both async and sync fetching…") wraps
+   instead of pushing the panel sideways; sideways scrolling broke the panel on phones */
+.adm-main .admin-row, .adm-main .admin-row :is(summary, b, small, p, span, pre, code, div) { overflow-wrap: anywhere; min-width: 0; }
+.adm-main .admin-row pre { white-space: pre-wrap; }
+/* Phones (Chrome on Android) sometimes skip drawing a huge scrolling panel: keep what
+   it has to draw to the visible part */
+.adm-main { contain: paint; }
+.adm-main .admin-list > .admin-row { content-visibility: auto; contain-intrinsic-size: auto 72px; }
 .adm-head { margin-bottom: 14px; }
 .adm-head h3 { margin: 0; font-size: 21px; letter-spacing: -0.01em; }
 .adm-head p { margin: 3px 0 0; color: var(--text-muted); font-size: 13.5px; }

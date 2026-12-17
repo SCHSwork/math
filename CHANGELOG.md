@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 17, 2026 — Admin Panel draws properly on phones
+
+### Fixed
+- **Admin Panel on phones:** the Errors tab could show up half-drawn over the home page (no background, side tabs missing, a sideways scrollbar). Long unbroken error text now wraps instead of widening the panel, the panel can't scroll sideways, and long lists only draw the rows on screen, so Chrome on Android has much less to draw.
+
 ## December 17, 2026 — Message a player from their account
 
 ### Added
