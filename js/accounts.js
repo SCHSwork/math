@@ -2259,11 +2259,9 @@ async function showGambleFlair() {
         if (l.vip) name.insertAdjacentHTML("afterend", ` <span class="gz-vip" title="VIP (Gamble Zone)">${gnIcon("crown")}</span>`);
         if (l.namecolor === "rainbow") { name.style.background = "linear-gradient(90deg,#f87171,#fbbf24,#4ade80,#60a5fa,#c084fc)"; name.style.webkitBackgroundClip = name.style.backgroundClip = "text"; name.style.color = "transparent"; }
         else if (l.namecolor) name.style.color = l.namecolor;
-        if (l.avatar) name.insertAdjacentText("beforebegin", l.avatar + " ");
-        if (l.badge) name.insertAdjacentText("afterend", " " + l.badge);
-        box.innerHTML = (l.title ? `<span style="border:1px solid var(--text-muted);border-radius:6px;padding:1px 6px;margin-right:8px;">${escapeHtml(l.title)}</span>` : "") +
-            `<span style="color:var(--text-muted);">Gamble Zone: ${Math.floor(l.bal).toLocaleString()} tokens</span>` +
-            (l.shieldUntil > Date.now() ? `<span style="margin-left:8px;color:#22c55e;display:inline-flex;align-items:center;gap:4px;">${gnIcon("shield")} Shielded until ${new Date(l.shieldUntil).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</span>` : "");
+        box.innerHTML = (l.title ? `<span class="acc-chip">${escapeHtml(l.title)}</span>` : "") +
+            `<span class="acc-chip">${gnIcon("dice")} ${Math.floor(l.bal).toLocaleString()} tokens</span>` +
+            (l.shieldUntil > Date.now() ? `<span class="acc-chip good">${gnIcon("shield")} Shielded until ${new Date(l.shieldUntil).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</span>` : "");
         box.style.display = "";
     } catch {}
 }
@@ -2302,19 +2300,59 @@ function openAccountPanel(mode) {
             document.getElementById("popupOverlay").style.display = "flex";
             return;
         }
+        // Profile header, shortcuts, then tabs (Saves / Profile / Sign-in & security / Gamble Zone).
+        // The forms inside are the same as before, so the sign-in code works as it did.
+        const lvl = typeof achSummary === "function" ? (() => { try { const a = achSummary(); return a && a.level ? { n: a.level, t: typeof achTitle === "function" ? achTitle(a.level) : "" } : null; } catch { return null; } })() : null;
+        const me = currentUsername(), unread = window.gnInboxState && window.gnInboxState.n || 0;
+        const hue = [...me].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+        const tile = (icon, label, sub, on, extra = "") => `<button type="button" class="acc-tile ${extra}" onclick="${on}">${gnIcon(icon)}<span><b>${label}</b><small>${sub}</small></span></button>`;
         body.innerHTML = `
-            <p style="margin-top:0;">Signed in as <b id="acct-name">${escapeHtml(currentUsername())}</b>${isLegacyAccount() ? "" : ` <span style="color:var(--text-muted);font-size:14px;">(${escapeHtml(cloudUser.email)})</span>`}</p>
-            <p id="acct-gz" style="display:none;font-size:14px;margin-top:-0.5rem;"></p>
-            <p style="color:var(--text-muted);font-size:14px;">Game progress saves to the cloud every 2 minutes, when you close a game, and when you sign out.</p>
-            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin:1rem 0;">
-                <button class="settings-button" onclick="confirmUploadCloudSave()">Save now</button>
-                <button class="settings-button" onclick="confirmDownloadCloudSave()">Load cloud save</button>
-                <button class="settings-button" onclick="openEarlierCloudSaves()" title="Cloud saves that were replaced in the last 7 days">Earlier cloud saves</button>
-                <button class="settings-button" id="acct-signout" onclick="cloudSignOut()">Sign out</button>
+            <div class="acc">
+            <div class="acc-hero">
+                <span class="acc-av" style="--h:${hue}">${escapeHtml(me[0] || "?").toUpperCase()}</span>
+                <div class="acc-id">
+                    <div class="acc-name"><b id="acct-name">${escapeHtml(me)}</b></div>
+                    <small>${lvl ? `Level ${lvl.n}${lvl.t ? " · " + escapeHtml(lvl.t) : ""}` : ""}${!isLegacyAccount() && cloudUser.email ? `${lvl ? " · " : ""}${escapeHtml(cloudUser.email)}` : ""}</small>
+                    <div id="acct-gz" class="acc-gz" style="display:none"></div>
+                </div>
+                <button type="button" class="finder-chip acc-signout" id="acct-signout" onclick="cloudSignOut()">${gnIcon("logout") || ""}Sign out</button>
             </div>
-            ${window.gnInboxState && window.gnInboxState.n && window.gnInboxState.fid ? `<button class="settings-button acct-msg-btn" style="margin-bottom:1rem;" onclick="openReportChat(window.gnInboxState.fid)">${gnIcon("chat")} ${window.gnInboxState.n} new message${window.gnInboxState.n === 1 ? "" : "s"} from the mods</button>` : ""}
-            ${typeof isSiteMod === "function" && isSiteMod() ? `<button class="settings-button" style="margin-bottom:1rem;" onclick="openAdminPanel()">${gnIcon("shield")} ${isSiteAdmin() ? "Admin" : "Mod"} Panel</button>` : ""}
-            ${typeof myPerks === "function" && myPerks() ? `<button class="settings-button" style="margin-bottom:1rem;" onclick="openAbilitiesPanel()">${gnIcon("bolt")} Abilities</button>` : ""}
+            <div class="acc-tiles">
+                ${tile("chat", "Messages", unread ? `${unread} new from the mods` : "Your reports and ideas", "openInbox()", unread ? "hot" : "")}
+                ${typeof myPerks === "function" && myPerks() ? tile("bolt", "Abilities", "Jumpscares and pranks", "openAbilitiesPanel()") : ""}
+                ${typeof isSiteMod === "function" && isSiteMod() ? tile("shield", isSiteAdmin() ? "Admin Panel" : "Mod Panel", "Accounts, reports, games", "openAdminPanel()") : ""}
+                ${tile("dice", "Gamble Zone", "Tokens, shop and perks", "window.open('play/gamblezone/','_blank')")}
+            </div>
+            <nav class="acc-tabs" role="tablist">
+                <button type="button" role="tab" data-acc="saves" aria-selected="true">Saves</button>
+                <button type="button" role="tab" data-acc="profile" aria-selected="false">Profile</button>
+                <button type="button" role="tab" data-acc="security" aria-selected="false">Sign-in & security</button>
+            </nav>
+            <section class="acc-pane" data-pane="saves">
+                <p class="acct-hint" style="margin-top:0">Game progress saves to the cloud every 2 minutes, when you close a game, and when you sign out.</p>
+                <div class="acc-actions">
+                    <button class="settings-button" onclick="confirmUploadCloudSave()">${gnIcon("upload")} Save now</button>
+                    <button class="settings-button" onclick="confirmDownloadCloudSave()">${gnIcon("download") || ""} Load cloud save</button>
+                    <button class="settings-button" onclick="openEarlierCloudSaves()" title="Cloud saves that were replaced in the last 7 days">${gnIcon("history")} Earlier cloud saves</button>
+                </div>
+                <p id="acct-status" class="acc-status"></p>
+            </section>
+            <section class="acc-pane" data-pane="profile" hidden>
+            <details class="acct-section" id="acct-rename-section" open>
+                <summary>Change username</summary>
+                ${isLegacyAccount()
+                    ? `<p class="acct-hint">Your username is how you sign in, so add an email first (below). After that you can change your username here.</p>`
+                    : `<p class="acct-hint">Pick a new username: 3–20 letters, numbers or _. Your saves and progress stay the same. You can change it once every ${USERNAME_CHANGE_DAYS} days, and your old one is saved for you for ${USERNAME_HOLD_DAYS} days in case you want it back.</p>
+                <div id="acct-rename-held"></div>
+                <label for="acct-rename">New username</label>
+                <input id="acct-rename" maxlength="20" autocomplete="off" spellcheck="false" value="">
+                ${hasPassword() ? `<label for="acct-rename-pw">Your password</label>
+                <input type="password" id="acct-rename-pw" autocomplete="current-password">` : ""}
+                <button class="settings-button" onclick="cloudChangeUsername()">Change username</button>
+                <p id="acct-rename-msg" class="acct-msg" role="status"></p>`}
+            </details>
+            </section>
+            <section class="acc-pane" data-pane="security" hidden>
             <details class="acct-section">
                 <summary>Google sign-in${hasGoogle() ? " (linked)" : ""}</summary>
                 ${hasGoogle()
@@ -2333,19 +2371,6 @@ function openAccountPanel(mode) {
                 <button class="settings-button" onclick="cloudChangePassword()">Change password</button>
                 <p id="acct-pw-msg" class="acct-msg" role="status"></p>
             </details>` : ""}
-            <details class="acct-section" id="acct-rename-section" ontoggle="if (this.open) loadRenameInfo()">
-                <summary>Change username</summary>
-                ${isLegacyAccount()
-                    ? `<p class="acct-hint">Your username is how you sign in, so add an email first (below). After that you can change your username here.</p>`
-                    : `<p class="acct-hint">Pick a new username: 3–20 letters, numbers or _. Your saves and progress stay the same. You can change it once every ${USERNAME_CHANGE_DAYS} days, and your old one is saved for you for ${USERNAME_HOLD_DAYS} days in case you want it back.</p>
-                <div id="acct-rename-held"></div>
-                <label for="acct-rename">New username</label>
-                <input id="acct-rename" maxlength="20" autocomplete="off" spellcheck="false" value="">
-                ${hasPassword() ? `<label for="acct-rename-pw">Your password</label>
-                <input type="password" id="acct-rename-pw" autocomplete="current-password">` : ""}
-                <button class="settings-button" onclick="cloudChangeUsername()">Change username</button>
-                <p id="acct-rename-msg" class="acct-msg" role="status"></p>`}
-            </details>
             ${!isLegacyAccount() && hasPassword() ? `<details class="acct-section" id="acct-chemail-section">
                 <summary>Change email</summary>
                 <p class="acct-hint">Your email is <b>${escapeHtml(cloudUser.email || "")}</b>. We'll send a link to the new one; it changes when you click it, and you sign in with the new email after that.</p>
@@ -2366,14 +2391,22 @@ function openAccountPanel(mode) {
                 <button class="settings-button" onclick="cloudAddEmail()">Send link</button>
                 <p id="acct-email-msg" class="acct-msg" role="status"></p>
             </details>` : ""}
-            <details class="acct-section">
+            <details class="acct-section acc-danger">
                 <summary>Delete account</summary>
                 <p class="acct-hint">This permanently deletes your account, its cloud save, and its ratings and reports. Game progress saved in this browser isn't touched.</p>
                 ${hasPassword() ? `<label for="acct-delete-password">Confirm your password</label>
                 <input type="password" id="acct-delete-password" autocomplete="current-password">` : `<p class="acct-hint">You'll confirm with Google.</p>`}
                 <button class="settings-button" style="background:#b91c1c;" onclick="cloudDeleteAccount()">Delete my account</button>
             </details>
-            <p id="acct-status" style="font-size:14px;color:var(--text-muted);"></p>`;
+            </section>
+            </div>`;
+        body.querySelectorAll(".acc-tabs button").forEach(t => t.onclick = () => {
+            body.querySelectorAll(".acc-tabs button").forEach(x => x.setAttribute("aria-selected", String(x === t)));
+            body.querySelectorAll(".acc-pane").forEach(p => { p.hidden = p.dataset.pane !== t.dataset.acc; });
+            if (t.dataset.acc === "profile" && typeof loadRenameInfo === "function") loadRenameInfo();
+        });
+        // The popup focuses the first button (Sign out), which just draws a ring
+        for (const ms of [0, 80, 300]) setTimeout(() => { const a = document.activeElement; if (a && a.id === "acct-signout" && !a.matches(":hover")) a.blur(); }, ms);
         showGambleFlair();
     } else {
         const create = mode === "create";

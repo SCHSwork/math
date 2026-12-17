@@ -26,6 +26,14 @@ All the changes to GN 2.0, newest first.
 - **Make a SuperBoat** didn't load where githack is blocked: its files moved to jsDelivr, which blocks that repo's owner ("User genizy is blocked"). Files from repos jsDelivr refuses now go to the GN 2.0 Server (or GitHub) instead. AndreajnRcm4's repos are on that list now too.
 - **Royal Towers: Medieval TD** showed only its coin counter on a white screen. The page pins its 124×55 `<body>` in place with the full-size game hanging out of it, and the player hides what hangs out. Any pinned box much smaller than the game inside it now gets the whole window (it already did for empty ones).
 
+## December 16, 2026 — New Account panel, Messages inbox, and Gamble Zone without emojis
+
+### Changed
+- **Account panel**: a profile header (your initial, name, level and title, email, Gamble Zone title, tokens and Shield), big shortcuts (Messages, Abilities, Admin/Mod Panel, Gamble Zone) and tabs: **Saves** (save now, load, earlier saves), **Profile** (change username) and **Sign-in & security** (Google, password, email, delete account). Everything it did before is still there.
+- **Messages inbox** (Report a problem, Suggest a feature, and the Messages shortcut): your reports, ideas and conversations a mod started are listed on the left, unread first with a red count; the open one is on the right with its status, game, details, the mod's note and the chat. New reports and ideas are written on the right too, and open as a conversation once sent. On a phone it shows one side at a time with a back button.
+- **Gamble Zone draws icons instead of emojis**: the game menu, avatars, emotes, badges, slot and scratch-card symbols, Mines and Towers tiles, and the Rocket crash. Owned items and saves don't change (the server still stores them the same way). Icons are from Tabler Icons (MIT licence); the frog, fox, panda, lion, monkey, cowboy, unicorn and goat were drawn to match.
+- **Gamble Zone look**: a soft felt-green glow behind the page, gold for the game you're on, panels with a bit of depth, and shop cards that lift when you point at them.
+
 ## December 16, 2026 — New Admin and Mod Panel layout
 
 ### Changed

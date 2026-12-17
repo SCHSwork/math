@@ -77,25 +77,25 @@ function feedbackContext() {
 }
 
 // type: "bug" or "feature"; zone: the game it's about (optional)
+// "Report a problem" and "Suggest a feature" open the Messages inbox with the
+// form on the right (openInbox below).
 function openFeedback(type = "bug", { zone = null } = {}) {
     if (!feedbackReady(type === "feature" ? "suggest a feature" : "report a problem")) return;
     if (!zone && type === "bug" && typeof zoneViewer !== "undefined" && zoneViewer.style.display === "flex" && typeof currentGameId !== "undefined") {
         zone = (typeof zones !== "undefined" ? zones : []).find(z => String(z.id) === String(currentGameId)) || null;
     }
+    openInbox({ compose: type, zone });
+}
+// The form for a new report or idea, drawn into `root`
+function drawFeedbackForm(root, type, zone) {
     const isBug = type === "bug";
-    document.getElementById("popupTitle").textContent = isBug ? "Report a problem" : "Suggest a feature";
-    const body = document.getElementById("popupBody");
-    body.contentEditable = false;
     const field = (label, html, hint) => `<label class="submit-field"><span>${label}</span>${html}${hint ? `<small>${hint}</small>` : ""}</label>`;
-    body.innerHTML = `
-        <div class="admin-tabs fb-switch" role="tablist">
-            <button type="button" role="tab" data-type="bug" aria-selected="${isBug}">${gnIcon("warning")} Report a problem</button>
-            <button type="button" role="tab" data-type="feature" aria-selected="${!isBug}">${gnIcon("bulb")} Suggest a feature</button>
-            <button type="button" role="tab" data-type="ideas" aria-selected="false">${gnIcon("vote")} Ideas board</button>
-        </div>
-        <p style="margin:0 0 1rem;color:var(--text-muted);font-size:14px;">${isBug
+    root.innerHTML = `
+        <div class="ibx-head"><button type="button" class="finder-chip ibx-back" aria-label="Back to your conversations">${gnIcon("back") || "&larr;"}</button>
+            <div><h3>${isBug ? "Report a problem" : "Suggest a feature"}</h3>
+            <p>${isBug
             ? "Tell the mods what went wrong. They can see your report and reply to it here."
-            : "Got an idea to make GN 2.0 better? Mods review every idea, and approved ones go on the ideas board where everyone can vote."}</p>
+            : "Got an idea to make GN 2.0 better? Mods review every idea, and approved ones go on the ideas board where everyone can vote."}</p></div></div>
         <form id="fb-form" class="submit-form" autocomplete="off" novalidate>
             ${isBug ? field("What kind of problem? *", `<select id="fb-cat">${Object.entries(FEEDBACK_CATEGORIES).map(([k, v]) => `<option value="${k}" ${zone && k === "game" ? "selected" : ""}>${escapeHtmlText(v)}</option>`).join("")}</select>`) : ""}
             ${isBug ? `<div id="fb-game-wrap">${field("Which game?", `<input id="fb-game" maxlength="80" list="fb-game-list" placeholder="Game name (if it's about a game)" value="${zone ? escapeHtmlText(zone.name) : ""}"><datalist id="fb-game-list"></datalist>`)}</div>` : ""}
@@ -104,26 +104,167 @@ function openFeedback(type = "bug", { zone = null } = {}) {
             ${isBug ? `<label class="random-check"><input type="checkbox" id="fb-ctx" checked> Include my browser and screen size (helps fix bugs): <span class="fb-ctx-text"></span></label>` : ""}
             <p id="fb-error" class="submit-error" role="alert" hidden></p>
             <button type="submit" class="settings-button" id="fb-send">${isBug ? "Send report" : "Send idea"}</button>
-        </form>
-        <div id="fb-mine" class="submit-mine"></div>`;
-    body.querySelectorAll(".fb-switch button").forEach(b => b.onclick = () => {
-        if (b.dataset.type === "ideas") openIdeasBoard();
-        else if (b.dataset.type !== type) openFeedback(b.dataset.type, { zone });
-    });
-    const ctx = body.querySelector(".fb-ctx-text");
+        </form>`;
+    const ctx = root.querySelector(".fb-ctx-text");
     if (ctx) ctx.textContent = feedbackContext();
-    const list = body.querySelector("#fb-game-list");
+    const list = root.querySelector("#fb-game-list");
     if (list && typeof zones !== "undefined") {
         const recent = (typeof getRecent === "function" ? getRecent() : []).map(id => zones.find(z => String(z.id) === String(id))).filter(Boolean);
         list.innerHTML = recent.slice(0, 20).map(z => `<option value="${escapeHtmlText(z.name)}">`).join("");
     }
-    const cat = body.querySelector("#fb-cat");
-    const syncCat = () => { const w = body.querySelector("#fb-game-wrap"); if (w) w.hidden = !["game", "ads", "content"].includes(cat.value); };
+    const cat = root.querySelector("#fb-cat");
+    const syncCat = () => { const w = root.querySelector("#fb-game-wrap"); if (w) w.hidden = !["game", "ads", "content"].includes(cat.value); };
     if (cat) { cat.addEventListener("change", syncCat); syncCat(); }
-    body.querySelector("#fb-form").onsubmit = e => { e.preventDefault(); sendFeedback(type, zone); };
+    root.querySelector("#fb-form").onsubmit = e => { e.preventDefault(); sendFeedback(type, zone); };
+    setTimeout(() => root.querySelector(zone ? "#fb-title" : (cat ? "#fb-cat" : "#fb-title"))?.focus(), 50);
+}
+
+// ── Messages inbox ──────────────────────────────────────────────────────────
+// Left: buttons for a new report, a new idea and the ideas board, then every
+// report and idea you sent (and conversations a mod started), unread ones first.
+// Right: the open conversation (report, mod note and the chat), or a form.
+// On a narrow screen only one side shows at a time.
+let ibxItems = [], ibxActive = "";
+const ibxIcon = f => f.byMod ? "chat" : f.type === "feature" ? "bulb" : "warning";
+async function openInbox({ compose = "", zone = null, select = "" } = {}) {
+    if (!feedbackReady(compose === "feature" ? "suggest a feature" : compose ? "report a problem" : "see your messages")) return;
+    document.getElementById("popupTitle").textContent = "Messages";
+    const body = document.getElementById("popupBody");
+    body.contentEditable = false;
+    body.innerHTML = `<div class="ibx">
+        <aside class="ibx-side">
+            <div class="ibx-new">
+                <button type="button" class="settings-button" data-new="bug">${gnIcon("warning")} Report a problem</button>
+                <div class="ibx-new-row">
+                    <button type="button" class="finder-chip" data-new="feature">${gnIcon("bulb")} Suggest a feature</button>
+                    <button type="button" class="finder-chip" data-ideas>${gnIcon("vote")} Ideas board</button>
+                </div>
+            </div>
+            <h4>Your conversations</h4>
+            <div class="ibx-list" id="ibx-list"><p class="ibx-empty">Loading…</p></div>
+        </aside>
+        <section class="ibx-main" id="ibx-main"></section>
+    </div>`;
+    body.querySelectorAll("[data-new]").forEach(b => b.onclick = () => ibxCompose(b.dataset.new, null));
+    body.querySelector("[data-ideas]").onclick = () => openIdeasBoard();
     document.getElementById("popupOverlay").style.display = "flex";
-    setTimeout(() => body.querySelector(zone ? "#fb-title" : (cat ? "#fb-cat" : "#fb-title"))?.focus(), 50);
-    renderMyFeedback();
+    ibxActive = "";
+    if (compose) ibxCompose(compose, zone);
+    await ibxLoad();
+    if (select) ibxOpen(select);
+    else if (!compose) {
+        const first = ibxItems.find(f => Number(f.unreadP) > 0) || ibxItems[0];
+        if (first) ibxOpen(first.id); else ibxCompose("bug", null);
+    }
+}
+async function ibxLoad() {
+    try {
+        const snap = await cloudDb.collection("feedback").where("uid", "==", cloudUser.uid).get();
+        fbTally(Math.max(1, snap.size), 0);
+        const last = f => Math.max(feedbackTime(f) || 0, f.lastMsgAt && f.lastMsgAt.toMillis ? f.lastMsgAt.toMillis() : 0);
+        ibxItems = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (Number(b.unreadP) > 0) - (Number(a.unreadP) > 0) || last(b) - last(a)).slice(0, 60);
+    } catch (e) {
+        console.warn("Couldn't load your reports", e);
+        const l = document.getElementById("ibx-list");
+        if (l) l.innerHTML = `<p class="ibx-empty">Couldn't load your conversations. Try again in a moment.</p>`;
+        return;
+    }
+    ibxDrawList();
+}
+function ibxDrawList() {
+    const box = document.getElementById("ibx-list");
+    if (!box) return;
+    box.innerHTML = "";
+    if (!ibxItems.length) { box.innerHTML = `<p class="ibx-empty">Nothing yet. Reports and ideas you send show up here, with any replies from the mods.</p>`; return; }
+    for (const f of ibxItems) {
+        const unread = Number(f.unreadP) || 0;
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "ibx-item" + (f.id === ibxActive ? " active" : "") + (unread ? " unread" : "");
+        b.dataset.id = f.id;
+        const ic = gnIconEl(ibxIcon(f));
+        ic.classList.add("ibx-ic", "t-" + (f.byMod ? "mod" : f.type));
+        const txt = document.createElement("span");
+        txt.className = "ibx-txt";
+        const t = document.createElement("b");
+        t.textContent = f.title;
+        const sub = document.createElement("small");
+        sub.textContent = [f.byMod ? "From the mods" : FEEDBACK_STATUS[f.type]?.[f.status] || f.status, feedbackDate(f)].filter(Boolean).join(" · ");
+        txt.append(t, sub);
+        b.append(ic, txt);
+        if (unread) { const n = document.createElement("span"); n.className = "ibx-badge"; n.textContent = unread; b.appendChild(n); }
+        else if (f.msgN) { const n = document.createElement("span"); n.className = "ibx-count"; n.textContent = f.msgN; n.title = `${f.msgN} message${f.msgN === 1 ? "" : "s"}`; b.appendChild(n); }
+        b.onclick = () => ibxOpen(f.id);
+        box.appendChild(b);
+    }
+}
+function ibxShowMain(on) { document.querySelector(".ibx")?.classList.toggle("show-main", on); }
+function ibxCompose(type, zone) {
+    const main = document.getElementById("ibx-main");
+    if (!main) return;
+    ibxActive = "";
+    ibxDrawList();
+    drawFeedbackForm(main, type, zone);
+    main.querySelector(".ibx-back").onclick = () => ibxShowMain(false);
+    ibxShowMain(true);
+}
+async function ibxOpen(fid) {
+    const main = document.getElementById("ibx-main");
+    if (!main) return;
+    let f = ibxItems.find(x => x.id === fid);
+    if (!f) {
+        try { const d = await cloudDb.collection("feedback").doc(fid).get(); fbTally(1, 0); if (d.exists) { f = { id: d.id, ...d.data() }; ibxItems.unshift(f); } } catch {}
+        if (!f) { notify("That report isn't there any more.", { type: "error" }); return; }
+    }
+    ibxActive = f.id;
+    ibxDrawList();
+    const isBug = f.type === "bug";
+    main.innerHTML = "";
+    const head = document.createElement("div");
+    head.className = "ibx-head";
+    head.innerHTML = `<button type="button" class="finder-chip ibx-back" aria-label="Back to your conversations">${gnIcon("back") || "&larr;"}</button>`;
+    const hb = document.createElement("div");
+    const h = document.createElement("h3");
+    h.replaceChildren(gnIconEl(ibxIcon(f)), " " + f.title);
+    const chips = document.createElement("div");
+    chips.className = "ibx-chips";
+    const chip = (text, cls = "") => { if (!text) return; const c = document.createElement("span"); c.className = "ibx-chip " + cls; c.textContent = text; chips.appendChild(c); };
+    chip(f.byMod ? "From the mods" : FEEDBACK_STATUS[f.type]?.[f.status] || f.status, "st-" + (f.byMod ? "mod" : f.status));
+    if (isBug && !f.byMod) chip(FEEDBACK_CATEGORIES[f.category] || "");
+    chip(f.gameName ? "Game: " + f.gameName : "");
+    chip(feedbackDate(f));
+    hb.append(h, chips);
+    head.appendChild(hb);
+    head.querySelector(".ibx-back").onclick = () => ibxShowMain(false);
+    main.appendChild(head);
+    if (f.details) { const p = document.createElement("p"); p.className = "ibx-details"; p.textContent = f.details; main.appendChild(p); }
+    if (f.note) { const n = document.createElement("div"); n.className = "ibx-note"; n.replaceChildren(gnIconEl("shield"), Object.assign(document.createElement("span"), { textContent: "Mod note: " + f.note })); main.appendChild(n); }
+    const chat = document.createElement("div");
+    chat.className = "ibx-chat";
+    main.appendChild(chat);
+    mountReportChat(chat, f, { asMod: false });
+    if (f.status === "open" && !f.byMod) {
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "finder-chip ibx-withdraw";
+        del.textContent = "Withdraw this " + (isBug ? "report" : "idea");
+        del.onclick = async () => {
+            if (!(await askConfirm(`Withdraw "${f.title}"?`, { confirmText: "Withdraw", danger: true }))) return;
+            try {
+                if (f.msgN) await deleteChatMessages(f.id);
+                await cloudDb.collection("feedback").doc(f.id).delete(); fbTally(0, 1);
+                ibxItems = ibxItems.filter(x => x.id !== f.id);
+                const next = ibxItems[0];
+                if (next) ibxOpen(next.id); else ibxCompose("bug", null);
+            } catch { notify("Couldn't withdraw it. Try again in a moment.", { type: "error" }); }
+        };
+        main.appendChild(del);
+    }
+    ibxShowMain(true);
+    // Opening it marks the mods' messages read (mountReportChat); update the list after
+    setTimeout(() => { if (ibxActive === f.id) ibxDrawList(); }, 1500);
+    setTimeout(() => chat.querySelector("textarea")?.focus(), 80);
 }
 
 function feedbackError(msg) {
@@ -149,7 +290,7 @@ async function sendFeedback(type, zone) {
     btn.disabled = true;
     btn.textContent = "Sending…";
     try {
-        await cloudDb.collection("feedback").add({
+        const ref = await cloudDb.collection("feedback").add({
             uid: cloudUser.uid,
             username: currentUsername().slice(0, 40),
             type,
@@ -165,10 +306,8 @@ async function sendFeedback(type, zone) {
         fbTally(0, 1);
         feedbackNoteSent();
         notify(isBug ? "Thanks! Your report was sent to the mods." : "Thanks! Your idea was sent to the mods.", { type: "success" });
-        document.getElementById("fb-form").reset();
-        const ctx = document.querySelector(".fb-ctx-text");
-        if (ctx) ctx.textContent = feedbackContext();
-        renderMyFeedback();
+        if (document.getElementById("ibx-list")) { await ibxLoad(); ibxOpen(ref.id); }
+        else { document.getElementById("fb-form")?.reset(); renderMyFeedback(); }
     } catch (e) {
         console.error(e);
         feedbackError("Couldn't send it: " + (typeof statsErrorText === "function" ? statsErrorText(e) : e.message || e));
@@ -668,7 +807,8 @@ async function openReportChat(fid) {
         f = { id: d.id, ...d.data() };
     } catch (e) { notify("Couldn't open the conversation: " + (e.message || e), { type: "error" }); return; }
     const asMod = f.uid !== cloudUser.uid;
-    if (asMod && !chatIsStaff()) return;
+    if (!asMod) { openInbox({ select: f.id }); return; }
+    if (!chatIsStaff()) return;
     document.getElementById("popupTitle").textContent = f.byMod ? "Message from the mods" : "Your report";
     const body = document.getElementById("popupBody");
     body.contentEditable = false;

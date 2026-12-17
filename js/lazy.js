@@ -38,6 +38,7 @@ gnLazy("feedback", "openFeedback", "the report form");
 gnLazy("feedback", "openIdeasBoard", "the ideas list");
 // Messages about reports (js/feedback.js; notices come from js/realtime.js)
 gnLazy("feedback", "openReportChat", "the conversation");
+gnLazy("feedback", "openInbox", "your messages");
 gnLazy("feedback", "openModChatById", "the conversation");
 gnLazy("feedback", "messagePlayerAbout", "the message box");
 gnLazy("submit", "openSubmitGame", "the submit form");
