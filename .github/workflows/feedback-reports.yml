@@ -1,0 +1,44 @@
+# Reads the bug reports players sent (Reports & ideas) and saves them encrypted to
+# the given public key, as a run artifact. Nothing readable goes in the (public) log.
+name: Read player reports (encrypted)
+on:
+  workflow_dispatch:
+    inputs:
+      pubkey:
+        description: "RSA public key (PEM) to encrypt to"
+        required: true
+      status:
+        description: "Statuses (confirmed, open, fixed, rejected, all)"
+        required: false
+        default: "confirmed"
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Write the Firebase key
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+      - name: Read the reports
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          PUBKEY: ${{ github.event.inputs.pubkey }}
+          STATUS: ${{ github.event.inputs.status }}
+          OUT: ${{ runner.temp }}/feedback.bin
+        run: |
+          npm i --no-save --silent firebase-admin@12
+          node tools/feedback_reports.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: feedback
+          path: ${{ runner.temp }}/feedback.bin
+          retention-days: 1
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"
