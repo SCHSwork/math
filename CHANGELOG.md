@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## December 17, 2026 — Saving a note on a report
+
+### Fixed
+- **Admin → Reports:** the "Note for the sender" only saved when you changed the report's status, so a note typed on a report that was already Fixed (or confirmed, or rejected) was never saved and the player never saw it. Typing a note now shows a **Save note** button (Enter works too) that keeps the status as it is.
+
 ## December 17, 2026 — Player info readable again in the Admin Panel
 
 ### Fixed

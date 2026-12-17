@@ -581,6 +581,18 @@ function drawModFeedback() {
         const choices = isBug
             ? [["Confirm", "confirmed"], ["Mark fixed", "fixed"], ["Reject", "rejected"], ["Reopen", "open"]]
             : [["Approve", "approved"], ["Mark done", "done"], ["Reject", "rejected"], ["Reopen", "open"]];
+        // Save just the note, keeping the status (a report that's already Fixed had no
+        // button left that saved it, so the note was lost and the player never saw it)
+        const saveNote = document.createElement("button");
+        saveNote.type = "button";
+        saveNote.className = "finder-chip fb-primary";
+        saveNote.textContent = "Save note";
+        const noteChanged = () => note.value.trim() !== String(f.note || "").trim();
+        saveNote.hidden = !noteChanged();
+        note.addEventListener("input", () => { saveNote.hidden = !noteChanged(); });
+        note.addEventListener("keydown", e => { if (e.key === "Enter" && noteChanged()) { e.preventDefault(); setStatus(f.status || "open"); } });
+        saveNote.onclick = () => setStatus(f.status || "open");
+        actions.appendChild(saveNote);
         for (const [label, st] of choices) {
             if (f.status === st || (st === "open" && f.status === "open")) continue;
             const btn = document.createElement("button");
