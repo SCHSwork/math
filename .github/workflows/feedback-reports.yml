@@ -11,6 +11,10 @@ on:
         description: "Statuses (confirmed, open, fixed, rejected, all)"
         required: false
         default: "confirmed"
+      username:
+        description: "Or: one account's cloud save history (username)"
+        required: false
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -30,10 +34,11 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           PUBKEY: ${{ github.event.inputs.pubkey }}
           STATUS: ${{ github.event.inputs.status }}
+          USERNAME: ${{ github.event.inputs.username }}
           OUT: ${{ runner.temp }}/feedback.bin
         run: |
           npm i --no-save --silent firebase-admin@12
-          node tools/feedback_reports.mjs
+          if [ -n "$USERNAME" ]; then node tools/save_history.mjs; else node tools/feedback_reports.mjs; fi
       - uses: actions/upload-artifact@v4
         with:
           name: feedback
