@@ -2,6 +2,9 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-17 — Fewer Firebase reads for ratings
+- Ratings and broken reports now come from the GN 2.0 Server, which keeps one live copy. Before, every open browser read all 16 ratings documents from Firebase about every 10 minutes, roughly half of the free daily reads on a busy school day. Browsers only read Firebase themselves if the server can't be reached, and those reads are now counted by the usage pacer.
+
 ## 2026-12-17 — Abilities for a while, owner fix
 - Admin Panel: the site owner is now recognized on every device (it no longer depended on a saved setting), so the Abilities editor shows again on player cards.
 - Abilities can be given for 1 hour, 3 hours, 1 day, 3 days, 1 week, or until taken away. They stop working on their own when the time runs out (the database rules check it too), and the card shows when they end.

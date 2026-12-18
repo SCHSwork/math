@@ -226,6 +226,55 @@ function startLiveListeners() {
 }
 startLiveListeners();
 
+// ── Ratings + broken reports (gameStats/s0 … s15), handed out from here ─────
+// Every browser used to read all 16 docs from Firebase every ~10 minutes,
+// which on a busy school day was about half of Firebase's free daily reads.
+// The server keeps one live copy instead: 16 reads when it starts, then one
+// per vote or report. Browsers get it from /api/game-stats (and only go to
+// Firebase themselves when this server can't be reached).
+// (kept on disk too, so a restart has it even if Firebase is at its limit)
+const GAME_STATS_FILE = path.join(STATE_DIR, "game-stats.json");
+let { raw: gameStatsRaw = null, at: gameStatsAt = 0 } = readJson(GAME_STATS_FILE, {});
+const plainStats = data => {
+    const out = {};
+    for (const [zk, entry] of Object.entries(data || {})) {
+        if (!/^z-?\d+$/.test(zk) || !entry || typeof entry !== "object") continue;
+        const r = {};
+        for (const [uid, ts] of Object.entries(entry.r || {})) r[uid] = tsMs(ts) || Number(ts) || 0;
+        out[zk] = { v: entry.v || {}, r, ...(entry.fixed ? { fixed: tsMs(entry.fixed) || Number(entry.fixed) || 0 } : {}) };
+    }
+    return out;
+};
+function watchGameStats() {
+    if (!db) return;
+    const docs = new Map();
+    db.collection("gameStats").onSnapshot(snap => {
+        for (const ch of snap.docChanges()) {
+            if (ch.type === "removed") docs.delete(ch.doc.id); else docs.set(ch.doc.id, plainStats(ch.doc.data()));
+        }
+        // Same merge the site does: a game's votes and reports can be in more than one doc
+        const raw = {};
+        for (const d of docs.values()) for (const [zk, e] of Object.entries(d)) {
+            const dest = raw[zk] || (raw[zk] = { v: {}, r: {} });
+            Object.assign(dest.v, e.v);
+            for (const [uid, ms] of Object.entries(e.r)) dest.r[uid] = Math.max(dest.r[uid] || 0, ms);
+            if (e.fixed) dest.fixed = Math.max(dest.fixed || 0, e.fixed);
+        }
+        gameStatsRaw = raw; gameStatsAt = Date.now();
+        writeJson(GAME_STATS_FILE, { raw, at: gameStatsAt }).catch(() => {});
+    }, e => {
+        log("game stats listener", e.message);
+        // Firebase's daily limit: wait a while (the copy we have keeps being served)
+        setTimeout(watchGameStats, /RESOURCE_EXHAUSTED|quota/i.test(e.message) ? 30 * 60000 : 60000);
+    });
+}
+watchGameStats();
+app.get("/api/game-stats", (req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (!gameStatsRaw) return res.status(503).json({ error: "not ready" });
+    res.json({ at: gameStatsAt, raw: gameStatsRaw });
+});
+
 // ── Backup game-file source: /gh/owner/repo@ref/path ────────────────────────
 const TYPES = { ".wasm": "application/wasm", ".js": "text/javascript", ".mjs": "text/javascript", ".gz": "application/octet-stream", ".br": "application/octet-stream",
     ".unityweb": "application/octet-stream", ".data": "application/octet-stream", ".pck": "application/octet-stream", ".mem": "application/octet-stream" };

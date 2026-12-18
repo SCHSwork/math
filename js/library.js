@@ -619,6 +619,14 @@ function summarizeStats(raw) {
     }
     return out;
 }
+function applyGameStatsRaw(raw) {
+    writeJson(LIB_KEYS.statsCache, { t: Date.now(), raw });
+    gameStats = summarizeStats(raw);
+    setTimeout(checkFixedReports, 3000);
+    scheduleFullRefresh();
+    const open = document.getElementById("zoneId")?.textContent;
+    if (open && zoneViewer.style.display === "flex") updateRatingBar(open);
+}
 async function loadGameStats({ force = false } = {}) {
     const cached = readJson(LIB_KEYS.statsCache, null);
     if (cached && cached.raw) gameStats = summarizeStats(cached.raw);
@@ -627,8 +635,18 @@ async function loadGameStats({ force = false } = {}) {
     if (!force && cached && Date.now() - cached.t < maxAge) return;
     if (typeof cloudDb === "undefined" || !cloudDb) return;
     if (!force && typeof fbBackgroundPaused === "function" && fbBackgroundPaused()) return;
+    // The GN 2.0 Server keeps a live copy (no Firebase reads for this browser)
+    try {
+        if (typeof HOME_SERVER !== "undefined" && HOME_SERVER && !((window.gnHomeDownUntil || 0) > Date.now())) {
+            const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 6000);
+            const res = await fetch(HOME_SERVER + "/api/game-stats", { cache: "no-store", signal: ctrl.signal }).finally(() => clearTimeout(timer));
+            const j = res.ok ? await res.json() : null;
+            if (j && j.raw && typeof j.raw === "object") { applyGameStatsRaw(j.raw); return; }
+        }
+    } catch {}
     try {
         const snap = await cloudDb.collection("gameStats").get();
+        if (typeof fbCount === "function") fbCount(Math.max(1, snap.size), 0);
         if (typeof noteFbOk === "function") noteFbOk();
         const raw = {};
         snap.docs.forEach(doc => {
@@ -648,12 +666,7 @@ async function loadGameStats({ force = false } = {}) {
                 }
             }
         });
-        writeJson(LIB_KEYS.statsCache, { t: Date.now(), raw });
-        gameStats = summarizeStats(raw);
-        setTimeout(checkFixedReports, 3000);
-        scheduleFullRefresh();
-        const open = document.getElementById("zoneId")?.textContent;
-        if (open && zoneViewer.style.display === "flex") updateRatingBar(open);
+        applyGameStatsRaw(raw);
     } catch (e) {
         if (typeof noteFbError === "function") noteFbError(e);
         console.warn("Couldn't load ratings/reports", e);
