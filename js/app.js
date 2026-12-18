@@ -3918,7 +3918,7 @@ const SCENE_THEMES = {
     arcade: "Retro arcade", synthwave: "Retro sunset", neoncity: "Neon city", coderain: "Code rain", lava: "Lava", halloween: "Halloween",
     aura: "Spirit aura", custom: "Your own picture",
     // Gamble Zone exclusives (js/gz-perks.js): not in the free picker below
-    goldrush: "Gold Rush", highroller: "High Roller", diamond: "Diamond Vault", jackpot: "Jackpot"
+    goldrush: "Gold Rush", highroller: "High Roller", diamond: "Diamond Vault", jackpot: "Jackpot", midnight: "Midnight Lounge"
 };
 // How the scene picker groups them, and which scenes are bright (dark text on light panels)
 const SCENE_GROUPS = { "Space": ["space", "starry", "andromeda", "blackhole", "saturn", "nebula"],
@@ -3927,7 +3927,7 @@ const SCENE_GROUPS = { "Space": ["space", "starry", "andromeda", "blackhole", "s
     "Fun": ["aura", "arcade", "synthwave", "neoncity", "coderain", "lava", "halloween"] };
 const LIGHT_SCENES = new Set(["clouds", "autumn", "pastel", "confetti", "waves"]);
 // Gamble Zone exclusive colors (js/gz-perks.js)
-const GZ_COLOR_THEMES = ["gold", "rainbow"];
+const GZ_COLOR_THEMES = ["gold", "rainbow", "emerald", "ruby", "ice", "neon"];
 const AVAILABLE_THEMES = [...COLOR_THEMES, ...GZ_COLOR_THEMES, ...Object.keys(SCENE_THEMES)];
 function themeLabel(t) { return SCENE_THEMES[t] || (t[0].toUpperCase() + t.slice(1)); }
 const TAB_CLOAK_STORAGE_KEYS = {

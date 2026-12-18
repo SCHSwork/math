@@ -138,7 +138,7 @@ function ensureStatusPill() {
         <button type="button" class="status-pill" aria-expanded="false" aria-controls="statusPanel">
             <span class="status-dot" aria-hidden="true"></span>
             <span class="status-text"></span>
-            <span class="status-online" hidden></span>
+            <span class="status-online" title="See who's on" hidden></span>
         </button>
         <div class="status-panel" id="statusPanel" role="dialog" aria-label="Site status" hidden>
             <div class="status-panel-head">
@@ -305,3 +305,11 @@ function onlineGraph(hist) {
     plot.addEventListener("pointerleave", hide);
     return li;
 }
+
+// "N online" opens the Players list (who's on, anyone's profile) instead of the status panel
+document.addEventListener("click", e => {
+    const oc = e.target && e.target.closest ? e.target.closest("#siteStatus .status-online") : null;
+    if (!oc || typeof openPlayers !== "function") return;
+    e.preventDefault(); e.stopPropagation();
+    openPlayers();
+}, true);

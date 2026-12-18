@@ -2354,6 +2354,7 @@ function openAccountPanel(mode) {
                 ${typeof myPerks === "function" && myPerks() ? tile("bolt", "Abilities", "Jumpscares and pranks", "openAbilitiesPanel()", "", "abilities") : ""}
                 ${typeof isSiteMod === "function" && isSiteMod() ? tile("shield", isSiteAdmin() ? "Admin Panel" : "Mod Panel", "Accounts, reports, games", "openAdminPanel()") : ""}
                 ${tile("dice", "Shop", "Spend your tokens", "openTokenShop()")}
+                ${tile("players", "Players", "See who's on and anyone's profile", "openPlayers()")}
             </div>
             <nav class="acc-tabs" role="tablist">
                 <button type="button" role="tab" data-acc="saves" aria-selected="true">Saves</button>

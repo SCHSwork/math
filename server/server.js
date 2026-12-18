@@ -420,6 +420,7 @@ app.get("/api/fs/stream", async (req, res) => {
     if (sid && !/^[A-Za-z0-9]{20}$/.test(sid)) return res.sendStatus(400);
     if (streamCount >= LIVE_MAX) return res.sendStatus(503);
     const uid = await tokenUid(req);
+    if (uid) playerOnline(uid, sid);
     const keys = ["site/mode"];
     if (sid) keys.push("boots/" + sid, "identify/" + sid);
     // Abilities too, so one bought (here or in Gamble Zone) shows up in every open tab at once
@@ -438,9 +439,102 @@ app.get("/api/fs/stream", async (req, res) => {
     req.on("close", () => {
         clearInterval(ping);
         streamCount--;
+        if (uid) playerOffline(uid, sid);
         for (const key of keys) { const set = fsMirrorSubs.get(key); if (set) { set.delete(res); if (!set.size) fsMirrorSubs.delete(key); } }
     });
 });
+// ── Players: who's on GN 2.0, and finding anyone's profile ─────────────────
+// Every signed-in tab keeps a live stream open (above), so the accounts with one
+// open are the ones online now, at no Firebase cost. Usernames are looked up once
+// (gnUsername: a few Firebase reads) and kept in players.json with when each was
+// last on, so the Players list can search everyone who has been on since.
+const PLAYERS_FILE = path.join(STATE_DIR, "players.json");
+const players = readJson(PLAYERS_FILE, {});      // uid -> { n: username, seen, at: when n was checked }
+const playersOn = new Map();                     // uid -> Map(sid -> streams open)
+let playersDirty = false;
+const NAME_RECHECK_MS = 3 * 86400000;            // usernames can change (with a cooldown)
+const nameLookups = new Map();
+function playerName(uid) {
+    const p = players[uid];
+    if (p && p.n && Date.now() - (p.at || 0) < NAME_RECHECK_MS) return Promise.resolve(p.n);
+    if (nameLookups.has(uid)) return nameLookups.get(uid);
+    const job = gnUsername(uid).catch(() => "").then(n => {
+        const q = players[uid] = players[uid] || { seen: Date.now() };
+        if (n) q.n = n;
+        q.at = Date.now();
+        playersDirty = true;
+        return q.n || "";
+    }).finally(() => nameLookups.delete(uid));
+    nameLookups.set(uid, job);
+    return job;
+}
+function playerOnline(uid, sid) {
+    let m = playersOn.get(uid);
+    if (!m) playersOn.set(uid, m = new Map());
+    m.set(sid || "", (m.get(sid || "") || 0) + 1);
+    const p = players[uid] = players[uid] || {};
+    p.seen = Date.now(); playersDirty = true;
+    playerName(uid).catch(() => {});
+}
+function playerOffline(uid, sid) {
+    const m = playersOn.get(uid);
+    if (!m) return;
+    const k = sid || "", n = (m.get(k) || 1) - 1;
+    if (n > 0) m.set(k, n); else m.delete(k);
+    if (!m.size) playersOn.delete(uid);
+    if (players[uid]) { players[uid].seen = Date.now(); playersDirty = true; }
+}
+setInterval(() => {
+    if (!playersDirty) return;
+    playersDirty = false;
+    writeJson(PLAYERS_FILE, players).catch(() => {});
+}, 60000).unref();
+// The game an online player has open (from their tabs' "still here" check-ins)
+function playerGame(uid) {
+    const m = playersOn.get(uid);
+    if (!m) return "";
+    let best = null;
+    for (const sid of m.keys()) { const p = presence.get(sid); if (p && p.g && p.t > Date.now() - ONLINE_MS && (!best || p.t > best.t)) best = p; }
+    return best ? best.g : "";
+}
+const playerRow = uid => ({ uid, name: players[uid].n, on: playersOn.has(uid), g: playerGame(uid), seen: playersOn.has(uid) ? Date.now() : players[uid].seen || 0 });
+// GET /api/players            online now (and the last day's), newest first
+// GET /api/players?q=name     anyone who has been on whose username has that in it
+// The site owner isn't listed (same as the Abilities list), only found by name.
+app.get("/api/players", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const q = String(req.query.q || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20);
+    const named = Object.keys(players).filter(uid => players[uid] && players[uid].n);
+    if (q) {
+        const hits = named.filter(uid => players[uid].n.includes(q))
+            .sort((a, b) => (players[b].n === q) - (players[a].n === q) || (players[b].n.startsWith(q)) - (players[a].n.startsWith(q)) || (playersOn.has(b) - playersOn.has(a)) || (players[b].seen || 0) - (players[a].seen || 0))
+            .slice(0, 30).map(playerRow);
+        return res.json({ results: hits });
+    }
+    const day = Date.now() - 86400000;
+    const online = [...playersOn.keys()].filter(uid => uid !== OWNER_UID && players[uid] && players[uid].n).map(playerRow).sort((a, b) => a.name.localeCompare(b.name));
+    const recent = named.filter(uid => uid !== OWNER_UID && !playersOn.has(uid) && (players[uid].seen || 0) > day)
+        .sort((a, b) => players[b].seen - players[a].seen).slice(0, 40).map(playerRow);
+    // Bought a Spotlight in the shop: at the top, online or not
+    let spotlight = [];
+    try {
+        spotlight = (casinoApi && casinoApi.spotlights ? casinoApi.spotlights() : [])
+            .filter(([uid, n]) => uid !== OWNER_UID && (players[uid] && players[uid].n || n))
+            .sort((a, b) => b[2] - a[2]).slice(0, 12)
+            .map(([uid, n, until]) => Object.assign(players[uid] && players[uid].n ? playerRow(uid) : { uid, name: n, on: playersOn.has(uid), g: playerGame(uid), seen: 0 }, { spot: until }));
+    } catch {}
+    res.json({ spotlight, online, recent, total: named.length });
+});
+// One player's name and whether they're on (the profile card)
+app.get("/api/players/:uid", (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const uid = String(req.params.uid || "");
+    if (!players[uid] || !players[uid].n) return res.json({ exists: false });
+    const r = playerRow(uid);
+    if (uid === OWNER_UID) { r.on = false; r.g = ""; r.seen = 0; }
+    res.json(Object.assign({ exists: true }, r));
+});
+
 app.get("/api/game-stats", (req, res) => {
     res.set("Cache-Control", "no-store");
     if (!gameStatsRaw) return res.status(503).json({ error: "not ready" });
@@ -3672,6 +3766,14 @@ async function isSiteAdminUid(uid) {
 }
 try { casinoApi = require("./casino.js")({ app, verifyToken, gnUsername, isAdmin: isSiteAdminUid, fdb: db, Timestamp: admin.firestore.Timestamp, FieldValue: admin.firestore.FieldValue, STATE_DIR, log, mirrorSet: fsMirrorSet }); }
 catch (e) { log("Gamble Zone didn't load:", e.message); app.use("/api/gz", (req, res) => res.status(503).json({ error: "Gamble Zone is down for a moment." })); }
+// Players list: start with everyone Gamble Zone has a username for (no Firebase reads)
+try {
+    for (const [uid, n, seen] of (casinoApi && casinoApi.knownNames ? casinoApi.knownNames() : [])) {
+        if (players[uid] && players[uid].n) continue;
+        players[uid] = Object.assign(players[uid] || {}, { n, seen: (players[uid] && players[uid].seen) || seen || 0, at: 0 });
+        playersDirty = true;
+    }
+} catch (e) { log("players from Gamble Zone", e.message); }
 
 // The site itself is NOT served from here (home upload is only ~20 Mbps):
 // learnresearch.org is hosted by Cloudflare Pages. Clear out the copy an

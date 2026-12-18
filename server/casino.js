@@ -55,14 +55,19 @@ const add = (slot, id, name, price, v) => SHOP.push({ slot, id, name, price, v }
 // profile flair: name colour, badge, title (also shown on GN 2.0 in the account panel)
 [["none", "Plain", 0, ""], ["red", "Red Name", 3000, "#f87171"], ["orange", "Orange Name", 3000, "#fb923c"], ["green", "Green Name", 3000, "#4ade80"],
  ["blue", "Blue Name", 3000, "#60a5fa"], ["purple", "Purple Name", 5000, "#c084fc"], ["pink", "Pink Name", 5000, "#f472b6"], ["gold", "Gold Name", 25000, "#facc15"],
- ["rainbow", "Rainbow Name", 75000, "rainbow"]]
+ ["rainbow", "Rainbow Name", 75000, "rainbow"],
+ ["teal", "Teal Name", 3000, "#2dd4bf"], ["lime", "Lime Name", 3000, "#a3e635"], ["silver", "Silver Name", 10000, "#cbd5e1"],
+ ["ice", "Ice Name", 15000, "#a5f3fc"], ["ruby", "Ruby Name", 30000, "#fb7185"], ["emerald", "Emerald Name", 30000, "#34d399"]]
   .forEach(([id, n, p, v]) => add("namecolor", id, n, p, v));
 [["none", "No badge", 0, ""], ["dice", "Dice", 2000, "🎲"], ["clover", "Lucky", 4000, "🍀"], ["star", "Star", 6000, "⭐"], ["diamond", "Diamond", 20000, "💎"],
  ["fire", "On Fire", 10000, "🔥"], ["crown", "Crown", 60000, "👑"], ["trophy", "Trophy", 40000, "🏆"], ["moneybag", "Money Bag", 30000, "💰"]]
   .forEach(([id, n, p, v]) => add("badge", id, n, p, v));
 [["none", "No title", 0, ""], ["rookie", "Rookie", 1000, "Rookie"], ["gambler", "Gambler", 5000, "Gambler"], ["lucky", "Lucky", 10000, "Lucky"],
  ["shark", "Card Shark", 20000, "Card Shark"], ["highroller", "High Roller", 50000, "High Roller"], ["whale", "Whale", 150000, "Whale"],
- ["legend", "Legend", 500000, "Legend"], ["broke", "Always Broke", 2500, "Always Broke"]]
+ ["legend", "Legend", 500000, "Legend"], ["broke", "Always Broke", 2500, "Always Broke"],
+ ["tryhard", "Tryhard", 2500, "Tryhard"], ["nightowl", "Night Owl", 5000, "Night Owl"], ["speedrunner", "Speedrunner", 15000, "Speedrunner"],
+ ["progamer", "Pro Gamer", 30000, "Pro Gamer"], ["champion", "Champion", 250000, "Champion"], ["untouchable", "Untouchable", 1000000, "Untouchable"],
+ ["royalty", "GN Royalty", 5000000, "GN Royalty"]]
   .forEach(([id, n, p, v]) => add("title", id, n, p, v));
 // GN 2.0 perks: things for the website itself. "site" items are unlocked for good
 // (the site reads them from /api/gz/look); v is what the site turns on.
@@ -70,7 +75,12 @@ const add = (slot, id, name, price, v) => SHOP.push({ slot, id, name, price, v }
  ["scene-diamond", "Diamond Vault scene", 1000000, "scene:diamond"], ["scene-jackpot", "Jackpot scene", 2500000, "scene:jackpot"],
  ["color-gold", "Gold site color", 150000, "theme:gold"], ["color-rainbow", "Rainbow site color", 5000000, "theme:rainbow"],
  ["cursor-gold", "Gold cursor", 200000, "cursor:gold"], ["cursor-diamond", "Diamond cursor", 750000, "cursor:diamond"],
- ["cards-gold", "Golden game cards", 1000000, "cards:gold"], ["vip", "VIP crown on GN 2.0", 10000000, "vip"]]
+ ["cards-gold", "Golden game cards", 1000000, "cards:gold"], ["vip", "VIP crown on GN 2.0", 10000000, "vip"],
+ ["color-emerald", "Emerald site color", 60000, "theme:emerald"], ["color-ruby", "Ruby site color", 60000, "theme:ruby"],
+ ["color-ice", "Ice site color", 100000, "theme:ice"], ["color-neon", "Neon site color", 400000, "theme:neon"],
+ ["scene-midnight", "Midnight Lounge scene", 400000, "scene:midnight"],
+ ["cursor-silver", "Silver cursor", 25000, "cursor:silver"], ["cursor-neon", "Neon cursor", 120000, "cursor:neon"], ["cursor-ruby", "Ruby cursor", 250000, "cursor:ruby"],
+ ["cards-silver", "Silver game cards", 40000, "cards:silver"], ["cards-neon", "Neon game cards", 300000, "cards:neon"], ["cards-rainbow", "Rainbow game cards", 3000000, "cards:rainbow"]]
   .forEach(([id, n, p, v]) => add("site", id, n, p, v));
 // Abilities on GN 2.0 (Account → Abilities): one use, or 24 hours with a wait between uses.
 // v: ability | "1" (one use) or "day". Kept in Firebase (perkRent/<uid>), where the
@@ -89,21 +99,34 @@ const add = (slot, id, name, price, v) => SHOP.push({ slot, id, name, price, v }
  ["device-gamepad-2", "Gamepad", 5000], ["rocket", "Rocket", 5000], ["music", "Music", 5000], ["pizza", "Pizza", 5000], ["leaf", "Leaf", 5000],
  ["moon", "Moon", 10000], ["sun", "Sun", 10000], ["snowflake", "Snowflake", 10000], ["planet", "Planet", 15000], ["cat", "Cat", 15000], ["dog", "Dog", 15000],
  ["ghost-2", "Ghost", 25000], ["flame", "Flame", 25000], ["skull", "Skull", 30000], ["alien", "Alien", 40000], ["robot", "Robot", 40000],
- ["sword", "Sword", 100000], ["diamond", "Diamond", 150000], ["trophy", "Trophy", 200000], ["crown", "Crown", 250000], ["dragon", "Dragon", 400000]]
+ ["sword", "Sword", 100000], ["diamond", "Diamond", 150000], ["trophy", "Trophy", 200000], ["crown", "Crown", 250000], ["dragon", "Dragon", 400000],
+ ["mushroom", "Mushroom", 5000], ["cactus", "Cactus", 5000], ["fish", "Fish", 5000], ["cookie", "Cookie", 5000], ["feather", "Feather", 8000],
+ ["ice-cream", "Ice cream", 10000], ["anchor", "Anchor", 10000], ["bat", "Bat", 15000], ["ufo", "UFO", 15000], ["butterfly", "Butterfly", 20000],
+ ["spider", "Spider", 25000], ["bomb", "Bomb", 30000], ["wand", "Magic wand", 40000], ["chess-knight", "Knight", 50000], ["meteor", "Meteor", 75000],
+ ["brain", "Big brain", 100000], ["sparkles", "Sparkles", 300000], ["infinity", "Infinity", 1000000]]
   .forEach(([v, n, p]) => add("picon", v, n, p, v));
 [["none", "No frame", 0, "none"], ["silver", "Silver", 10000, "silver"], ["ocean", "Ocean", 30000, "ocean"], ["gold", "Gold", 75000, "gold"],
- ["neon", "Neon", 150000, "neon"], ["fire", "Fire", 300000, "fire"], ["rainbow", "Rainbow", 750000, "rainbow"]]
+ ["neon", "Neon", 150000, "neon"], ["fire", "Fire", 300000, "fire"], ["rainbow", "Rainbow", 750000, "rainbow"],
+ ["mint", "Mint", 15000, "mint"], ["ice", "Ice", 40000, "ice"], ["ruby", "Ruby", 60000, "ruby"], ["toxic", "Toxic", 120000, "toxic"],
+ ["galaxy", "Galaxy", 1500000, "galaxy"], ["royal", "Royal", 3000000, "royal"]]
   .forEach(([id, n, p, v]) => add("frame", id, n, p, v));
 [["default", "Plain", 0, "default"], ["sunset", "Sunset", 15000, "sunset"], ["ocean", "Ocean", 15000, "ocean"], ["forest", "Forest", 15000, "forest"],
  ["candy", "Candy", 25000, "candy"], ["midnight", "Midnight", 25000, "midnight"], ["gold", "Gold", 150000, "gold"], ["casino", "Casino", 250000, "casino"],
- ["aurora", "Aurora", 300000, "aurora"], ["galaxy", "Galaxy", 500000, "galaxy"]]
+ ["aurora", "Aurora", 300000, "aurora"], ["galaxy", "Galaxy", 500000, "galaxy"],
+ ["sky", "Sky", 10000, "sky"], ["lava", "Lava", 20000, "lava"], ["arcade", "Arcade", 40000, "arcade"], ["neon", "Neon", 100000, "neon"],
+ ["synthwave", "Synthwave", 200000, "synthwave"], ["space", "Deep Space", 400000, "space"], ["royal", "Royal", 2000000, "royal"]]
   .forEach(([id, n, p, v]) => add("banner", id, n, p, v));
 [["show-2", "2nd showcase slot", 25000, "2"], ["show-3", "3rd showcase slot", 100000, "3"]].forEach(([id, n, p, v]) => add("showcase", id, n, p, v));
+// One-time buys that last a while (buying more adds time): a glow on your name
+// wherever it shows on GN 2.0, and the Spotlight (top of the Players list).
+// v: kind|minutes
+[["glow-day", "Name glow for 24 hours", 20000, "glow|1440"], ["spot-1h", "Spotlight for 1 hour", 50000, "spot|60"]]
+  .forEach(([id, n, p, v]) => add("boost", id, n, p, v));
 // Save Rewind: hourly save snapshots kept 7 days instead of 2, for 30 days (adds time)
 add("rewind", "rewind-30", "7-day Save Rewind for 30 days", 100000, "30");
 const SLOTS = ["avatar", "rocket", "cardback", "felt", "chip", "namecolor", "badge", "title", "picon", "frame", "banner"];
 const item = (slot, id) => SHOP.find(i => i.slot === slot && i.id === id);
-const owns = (u, slot, id) => { const it = item(slot, id); return !!it && it.slot !== "ability" && it.slot !== "shield" && it.slot !== "rewind" && (it.price === 0 || u.inv.includes(slot + ":" + id)); };
+const owns = (u, slot, id) => { const it = item(slot, id); return !!it && it.slot !== "ability" && it.slot !== "shield" && it.slot !== "rewind" && it.slot !== "boost" && (it.price === 0 || u.inv.includes(slot + ":" + id)); };
 // Add minutes to a player's Shield: shields/<uid> { until, name }
 async function grantShield(u, minutes) {
     if (!fdb || !Timestamp) throw new Error("Shields can't be bought right now (the server isn't connected to Firebase).");
@@ -188,6 +211,8 @@ function pub(u) {
     const o = { name: u.name, avatar: v("avatar"), namecolor: v("namecolor"), badge: v("badge"), title: v("title"), chip: v("chip"),
                 picon: v("picon"), frame: v("frame"), banner: v("banner") };
     if (u.inv.includes("site:vip")) o.vip = true;
+    if (u.glowUntil > Date.now()) o.glow = true;
+    if (u.spotUntil > Date.now()) o.spot = true;
     return o;
 }
 // GN 2.0 perks this player has unlocked (the "site" shop items)
@@ -197,7 +222,8 @@ function me(u) {
              canRefill: u.bal < REFILL_BELOW && !Object.keys(u.held).length, look: pub(u),
              gifts: (u.gifts || []).filter(g => !g.seen).map(g => ({ by: g.by, amount: g.amount, note: g.note, at: g.at })),
              shieldUntil: u.shieldUntil > Date.now() ? u.shieldUntil : 0,
-             rewindUntil: u.rewindUntil > Date.now() ? u.rewindUntil : 0, showcase: u.showcase || [], showSlots: showSlots(u) };
+             rewindUntil: u.rewindUntil > Date.now() ? u.rewindUntil : 0,
+             glowUntil: u.glowUntil > Date.now() ? u.glowUntil : 0, spotUntil: u.spotUntil > Date.now() ? u.spotUntil : 0, showcase: u.showcase || [], showSlots: showSlots(u) };
 }
 // Take a bet: whole tokens, at least 1, no more than the balance
 function take(u, amount) {
@@ -251,6 +277,16 @@ api("post", "buy", async (u, b) => {
         u.rewindUntil = Math.min(Math.max(u.rewindUntil || 0, Date.now()) + Number(it.v) * 86400000, Date.now() + 400 * 86400000);
         save();
         return { ok: true, rewindUntil: u.rewindUntil };
+    }
+    if (it.slot === "boost") {
+        const [kind, mins] = it.v.split("|"), key = kind === "glow" ? "glowUntil" : "spotUntil";
+        const cap = kind === "glow" ? 30 * 86400000 : 86400000;   // at most 30 days of glow, a day of Spotlight
+        const cur = Math.max(u[key] || 0, Date.now());
+        if (cur + Number(mins) * 60000 > Date.now() + cap) throw new Error(kind === "glow" ? "You already have 30 days of glow." : "You already have a day of Spotlight.");
+        u.bal -= it.price;
+        u[key] = cur + Number(mins) * 60000;
+        save();
+        return { ok: true, boost: { kind, until: u[key] } };
     }
     if (it.slot === "shield") {
         u.bal -= it.price; save();
@@ -344,7 +380,7 @@ app.get("/api/gz/flair", (req, res) => {
         const u = data.users[uid];
         if (!u) continue;
         const p = pub(u);
-        if (p.namecolor || p.badge || p.title || p.vip || p.picon || p.frame) out[uid] = { namecolor: p.namecolor, badge: p.badge, title: p.title, vip: !!p.vip, picon: p.picon, frame: p.frame };
+        if (p.namecolor || p.badge || p.title || p.vip || p.picon || p.frame || p.glow) out[uid] = { namecolor: p.namecolor, badge: p.badge, title: p.title, vip: !!p.vip, picon: p.picon, frame: p.frame, glow: !!p.glow };
     }
     res.json(out);
 });
@@ -1240,5 +1276,9 @@ for (const sig of ["SIGINT", "SIGTERM"]) process.once(sig, () => { for (const t 
 log("Gamble Zone ready:", Object.keys(data.users).length, "players");
 // How long a player's Save Rewind snapshots are kept (server.js asks)
 const rewindKeepMs = uid => { const u = data.users[uid]; return u && u.rewindUntil > Date.now() ? 7 * 86400000 : 0; };
-return { flush: flushNow, rewindKeepMs };
+// Usernames Gamble Zone already knows (server.js's Players list starts with these)
+const knownNames = () => Object.values(data.users).filter(u => u.uid && /^[a-z0-9_]{3,20}$/.test(u.name || "")).map(u => [u.uid, u.name, 0]);   // when they were last on isn't known here
+// Who's in the Spotlight right now (server.js's Players list): [[uid, name, until]]
+const spotlights = () => Object.values(data.users).filter(u => u.spotUntil > Date.now()).map(u => [u.uid, u.name || "", u.spotUntil]);
+return { flush: flushNow, rewindKeepMs, knownNames, spotlights };
 };

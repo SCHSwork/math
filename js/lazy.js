@@ -42,6 +42,7 @@ gnLazy("feedback", "openInbox", "your messages");
 // The token shop and profile cards (js/gz-shop.js)
 gnLazy("gz-shop", "openTokenShop", "the shop");
 gnLazy("gz-shop", "openProfileCard", "the profile");
+gnLazy("gz-shop", "openPlayers", "the players list");
 gnLazy("feedback", "openModChatById", "the conversation");
 gnLazy("feedback", "messagePlayerAbout", "the message box");
 gnLazy("submit", "openSubmitGame", "the submit form");

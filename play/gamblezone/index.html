@@ -174,6 +174,7 @@ function setMe(m) {
 }
 // Small line icons (for the gift box and the GN 2.0 perks in the shop)
 const ICONS = {
+  star: '<path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245"/>',
   gift: '<rect x="3" y="8" width="18" height="13" rx="1.5"/><path d="M3 12h18M12 8v13M12 8c-2-4-7-4-6-1 .5 1.5 3 1 6 1zM12 8c2-4 7-4 6-1-.5 1.5-3 1-6 1z"/>',
   shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
   ghost: '<path d="M5 21V10a7 7 0 0 1 14 0v11l-2.3-2-2.3 2-2.4-2-2.3 2-2.4-2z"/><path d="M9.5 10h.01M14.5 10h.01"/>',
@@ -638,12 +639,16 @@ function tableView(m, kind, id) {
 
 // ── Shop ─────────────────────────────────────────────────────────────────────
 VIEWS.shop = m => {
-  const NAMES = { site: "GN 2.0 perks", ability: "Abilities on GN 2.0", shield: "Shield", avatar: "Avatars", emote: "Emotes", namecolor: "Name colors", badge: "Badges", title: "Titles", rocket: "Rocket skins", cardback: "Card backs", felt: "Table felt", chip: "Chips" };
-  const SITE_ICON = { "scene-goldrush": ["coins", "#facc15"], "scene-highroller": ["chip", "#22c55e"], "scene-diamond": ["diamond", "#67e8f9"], "scene-jackpot": ["lights", "#f43f5e"], "color-gold": ["palette", "#facc15"], "color-rainbow": ["palette", "rainbow"], "cursor-gold": ["cursor", "#facc15"], "cursor-diamond": ["cursor", "#67e8f9"], "cards-gold": ["cards", "#facc15"], vip: ["crown", "#facc15"] };
+  const NAMES = { site: "GN 2.0 perks", ability: "Abilities on GN 2.0", shield: "Shield", boost: "Fun extras on GN 2.0", avatar: "Avatars", emote: "Emotes", namecolor: "Name colors", badge: "Badges", title: "Titles", rocket: "Rocket skins", cardback: "Card backs", felt: "Table felt", chip: "Chips" };
+  const SITE_ICON = { "scene-goldrush": ["coins", "#facc15"], "scene-highroller": ["chip", "#22c55e"], "scene-diamond": ["diamond", "#67e8f9"], "scene-jackpot": ["lights", "#f43f5e"], "color-gold": ["palette", "#facc15"], "color-rainbow": ["palette", "rainbow"], "cursor-gold": ["cursor", "#facc15"], "cursor-diamond": ["cursor", "#67e8f9"], "cards-gold": ["cards", "#facc15"], vip: ["crown", "#facc15"],
+    "color-emerald": ["palette", "#34d399"], "color-ruby": ["palette", "#fb7185"], "color-ice": ["palette", "#a5f3fc"], "color-neon": ["palette", "#e879f9"],
+    "scene-midnight": ["lights", "#a78bfa"], "cursor-silver": ["cursor", "#e2e8f0"], "cursor-neon": ["cursor", "#e879f9"], "cursor-ruby": ["cursor", "#fb7185"],
+    "cards-silver": ["cards", "#e2e8f0"], "cards-neon": ["cards", "#e879f9"], "cards-rainbow": ["cards", "rainbow"] };
   const siteIco = id => { const [n, c] = SITE_ICON[id] || ["palette", "#fff"]; return `<span style="font-size:34px;${c === "rainbow" ? "color:#c084fc" : "color:" + c}">${ico(n)}</span>`; };
   const DESC = { site: "Unlocked for good. Turn them on in GN 2.0 → Settings → Colors → Gamble Zone exclusives.", ability: "Use them on other players in GN 2.0 → Account → Abilities. One use is used up (at least 2 minutes apart); a 24-hour pass works again after a wait (30 min for Jumpscares, 15 for Pranks). Someone who just got hit can't be hit again for 5 minutes.",
+    boost: "A glow on your name wherever it shows on GN 2.0, or the Spotlight: the top of GN 2.0's Players list for everyone to see. Buying more adds time.",
     shield: "While it lasts, other players' Jumpscares and Pranks can't reach you (admins still can). Buying more adds to the time." };
-  const pv = i => i.slot === "shield" ? `<span style="font-size:32px;color:#38bdf8">${ico("shield")}</span><span style="font-size:13px;font-weight:800;margin-left:4px">${({ 60: "1h", 1440: "24h", 10080: "7d" })[i.v] || ""}</span>` : i.slot === "site" ? siteIco(i.id) : i.slot === "ability" ? `<span style="font-size:32px;color:${i.v.startsWith("scare") ? "#f87171" : "#c084fc"}">${ico(i.v.startsWith("scare") ? "ghost" : "prank")}</span><span style="font-size:13px;font-weight:800;margin-left:4px">${i.v.endsWith("day") ? "24h" : "×1"}</span>` : i.slot === "avatar" || i.slot === "badge" ? (i.v ? art(i.v, 40) : "—") : i.slot === "emote" ? art(i.v, 36) : i.slot === "emote" ? `<span style="font-weight:900;font-size:${i.v.length > 3 ? 18 : 34}px">${esc(i.v)}</span>`
+  const pv = i => i.slot === "boost" ? (i.v.startsWith("glow") ? `<span style="font-weight:800;font-size:17px;text-shadow:0 0 6px #fde047,0 0 14px #fde04799;color:#fef9c3">${esc(ME.name)}</span>` : `<span style="font-size:30px;color:#f59e0b">${ico("star")}</span>`) : i.slot === "shield" ? `<span style="font-size:32px;color:#38bdf8">${ico("shield")}</span><span style="font-size:13px;font-weight:800;margin-left:4px">${({ 60: "1h", 1440: "24h", 10080: "7d" })[i.v] || ""}</span>` : i.slot === "site" ? siteIco(i.id) : i.slot === "ability" ? `<span style="font-size:32px;color:${i.v.startsWith("scare") ? "#f87171" : "#c084fc"}">${ico(i.v.startsWith("scare") ? "ghost" : "prank")}</span><span style="font-size:13px;font-weight:800;margin-left:4px">${i.v.endsWith("day") ? "24h" : "×1"}</span>` : i.slot === "avatar" || i.slot === "badge" ? (i.v ? art(i.v, 40) : "—") : i.slot === "emote" ? art(i.v, 36) : i.slot === "emote" ? `<span style="font-weight:900;font-size:${i.v.length > 3 ? 18 : 34}px">${esc(i.v)}</span>`
     : i.slot === "namecolor" ? (i.v === "rainbow" ? `<span class="rainbow" style="font-size:18px">${esc(ME.name)}</span>` : `<span style="color:${i.v || "#e8ecf5"};font-weight:700;font-size:18px">${esc(ME.name)}</span>`)
     : i.slot === "title" ? (i.v ? `<span class="tag" style="font-size:14px">${esc(i.v)}</span>` : "—")
     : i.slot === "rocket" ? `<span style="filter:drop-shadow(0 0 6px ${i.v.split("|")[1]})">${artSvg("rocket", "#fff", 34)}</span><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:${i.v.split("|")[0] === "rainbow" ? "linear-gradient(90deg,red,orange,yellow,green,blue,violet)" : i.v.split("|")[0]}"></span>`
@@ -654,7 +659,7 @@ VIEWS.shop = m => {
       <div class="note">Your look shows at the tables, in Rocket, on the leaderboard, and next to your name on GN 2.0. Items are bought with free tokens only.</div></div>
       ${ME.shieldUntil > Date.now() ? `<div class="note" style="font-size:14px;color:#86efac;margin-bottom:10px">${ico("shield")} You're shielded until ${new Date(ME.shieldUntil).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.</div>` : ""}
       ${Object.keys(NAMES).map(slot => `<h3>${NAMES[slot]}</h3>${DESC[slot] ? `<div class="note" style="margin:-6px 0 10px">${DESC[slot]}</div>` : ""}<div class="shopgrid">${SHOP.filter(i => i.slot === slot).map(i => { const own = i.price === 0 || ME.inv.includes(slot + ":" + i.id), eq = ME.eq[slot] === i.id;
-        return `<div class="item ${eq ? "eq" : ""}"><div class="pv">${pv(i)}</div><b>${esc(i.name)}</b>${slot === "ability" || slot === "shield" ? `<button class="go" data-buy="${slot}|${i.id}" ${ME.bal < i.price ? "disabled" : ""}>● ${fmt(i.price)}</button>`
+        return `<div class="item ${eq ? "eq" : ""}"><div class="pv">${pv(i)}</div><b>${esc(i.name)}</b>${slot === "ability" || slot === "shield" || slot === "boost" ? `<button class="go" data-buy="${slot}|${i.id}" ${ME.bal < i.price ? "disabled" : ""}>● ${fmt(i.price)}</button>`
           : slot === "site" ? (own ? `<span class="win">Owned</span>` : `<button class="go" data-buy="${slot}|${i.id}" ${ME.bal < i.price ? "disabled" : ""}>● ${fmt(i.price)}</button>`)
           : slot === "emote" ? (own ? `<span class="dim">Owned</span>` : `<button class="go" data-buy="${slot}|${i.id}">● ${fmt(i.price)}</button>`)
           : eq ? `<span class="win">Equipped</span>` : own ? `<button data-eq="${slot}|${i.id}">Equip</button>` : `<button class="go" data-buy="${slot}|${i.id}" ${ME.bal < i.price ? "disabled" : ""}>● ${fmt(i.price)}</button>`}</div>`; }).join("")}</div>`).join("")}</div>`;
@@ -662,7 +667,8 @@ VIEWS.shop = m => {
       const it = SHOP.find(x => x.slot === slot && x.id === id);
       if (it && it.price >= 100000 && !confirm(`Buy ${it.name} for ${fmt(it.price)} tokens?`)) return;
       const d = await post("buy", { slot, id });
-      if (d.shieldUntil) toast(`Shielded until ${new Date(d.shieldUntil).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.`, "win");
+      if (d.boost) toast(d.boost.kind === "glow" ? `Your name glows on GN 2.0 until ${new Date(d.boost.until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.` : `You're in GN 2.0's Spotlight until ${new Date(d.boost.until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.`, "win");
+      else if (d.shieldUntil) toast(`Shielded until ${new Date(d.shieldUntil).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.`, "win");
       else if (d.ability) useNowToast(d.ability.kind === "1" ? `Bought! You have ${d.ability.uses} to use.` : `Bought! Yours until ${new Date(d.ability.until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.`);
       else if (slot === "site") toast("Unlocked! Turn it on in GN 2.0 → Settings → Colors.", "win");
       else toast("Bought!", "win");

@@ -9,10 +9,12 @@
 //   Gifts      send tokens to a friend (daily limits on the server)
 //   More       longer Save Rewind, boosting ideas, priority game requests
 // openProfileCard(uid) shows anyone's card (clicking a name on the site).
+// openPlayers() lists who's on now and finds anyone by username.
 // ════════════════════════════════════════════════════════════════════════════
 let tshState = null;   // { shop, me }
 const TSH_TABS = [["profile", "Profile", "user"], ["look", "Site look", "palette"], ["abilities", "Abilities", "bolt"], ["gifts", "Gifts", "gift"], ["more", "More", "sparkle"]];
 const tshFmt = n => Math.floor(n).toLocaleString();
+const tshWhen = t => new Date(t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
 const tshShort = n => n >= 1e6 ? (n / 1e6).toString().replace(/\.0$/, "") + "M" : n >= 1e3 ? (n / 1e3).toString().replace(/\.0$/, "") + "K" : String(n);
 
 async function openTokenShop(tab = "profile", opts = {}) {
@@ -47,10 +49,11 @@ function tshTab(tab, opts = {}) {
     ({ profile: tshProfile, look: tshLook, abilities: tshAbilities, gifts: tshGifts, more: tshMore })[tab](main, opts);
 }
 const tshItems = slot => tshState.shop.filter(i => i.slot === slot);
+const TSH_CONS = ["ability", "shield", "rewind", "boost"];   // bought again and again (adds uses or time)
 const tshOwns = i => i.price === 0 || tshMe().inv.includes(i.slot + ":" + i.id);
 // Buy (or switch to) an item, then redraw the tab
 async function tshBuy(i, tab) {
-    const owned = tshOwns(i) && !["ability", "shield", "rewind"].includes(i.slot);
+    const owned = tshOwns(i) && !TSH_CONS.includes(i.slot);
     try {
         if (owned) await gzApi("post", "equip", { slot: i.slot, id: i.id });
         else {
@@ -60,6 +63,8 @@ async function tshBuy(i, tab) {
             if (d.ability) notify(d.ability.kind === "1" ? `Bought! You have ${d.ability.uses} to use.` : `Bought! Yours until ${new Date(d.ability.until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.`,
                 { type: "success", duration: 9000, action: { label: "Use now", onClick: () => tshUseNow() } });
             else if (d.shieldUntil) notify(`Shielded until ${new Date(d.shieldUntil).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.`, { type: "success" });
+            else if (d.boost) notify(d.boost.kind === "glow" ? `Your name glows until ${tshWhen(d.boost.until)}.` : `You're in the Spotlight until ${tshWhen(d.boost.until)}.`,
+                d.boost.kind === "spot" ? { type: "success", duration: 9000, action: { label: "See it", onClick: () => openPlayers() } } : { type: "success" });
             else if (d.rewindUntil) notify(`Save Rewind keeps 7 days until ${new Date(d.rewindUntil).toLocaleDateString()}.`, { type: "success" });
             else notify(`Bought ${i.name}!`, { type: "success" });
             if (i.slot === "site" && typeof gzRefresh === "function") gzRefresh();
@@ -72,7 +77,7 @@ async function tshBuy(i, tab) {
     } catch (e) { notify("Couldn't do that: " + (e.message || e), { type: "error" }); }
 }
 function tshItemEl(i, tab, preview, { equipped = false, note = "" } = {}) {
-    const own = tshOwns(i), cons = ["ability", "shield", "rewind"].includes(i.slot);
+    const own = tshOwns(i), cons = TSH_CONS.includes(i.slot);
     const el = document.createElement("div");
     el.className = "tsh-item" + (equipped ? " on" : "") + (own && !cons ? " own" : "");
     const label = equipped ? "In use" : own && !cons ? (["site"].includes(i.slot) ? "Owned" : "Use") : i.price ? tshShort(i.price) : "Free";
@@ -112,6 +117,11 @@ function tshProfile(main) {
         tshItems("picon").map(i => tshItemEl(i, "profile", gzAvatar(i.v, "none", 44), { equipped: eq.picon === i.id || (!eq.picon && i.id === "user") })));
     tshSection(main, "Frame", "", tshItems("frame").map(i => tshItemEl(i, "profile", gzAvatar(look.picon || "user", i.v, 44), { equipped: (eq.frame || "none") === i.id })));
     tshSection(main, "Banner", "", tshItems("banner").map(i => tshItemEl(i, "profile", `<span class="gz-banner bn-${i.v}"></span>`, { equipped: (eq.banner || "default") === i.id })));
+    const nameIs = v => v === "rainbow" ? ` class="tsh-name gz-rainbow-name"` : ` class="tsh-name"` + (/^#[0-9a-f]{3,8}$/i.test(v || "") ? ` style="color:${v}"` : "");
+    tshSection(main, "Name color", "Your name's color on your card and next to your name around GN 2.0.",
+        tshItems("namecolor").map(i => tshItemEl(i, "profile", `<b${nameIs(i.v)}>${escapeHtmlText(me.name || "Name")}</b>`, { equipped: (eq.namecolor || "none") === i.id })));
+    tshSection(main, "Title", "A tag shown after your name.",
+        tshItems("title").map(i => tshItemEl(i, "profile", i.v ? `<span class="gz-title">${escapeHtmlText(i.v)}</span>` : `<span class="tsh-note" style="margin:0">None</span>`, { equipped: (eq.title || "none") === i.id })));
     tshSection(main, "Showcase slots", "Show off up to three favorite games on your card.", tshItems("showcase").map(i => tshItemEl(i, "profile", `<span class="tsh-slots">${Array.from({ length: Number(i.v) }, () => "<i></i>").join("")}</span>`)));
 }
 // Choose the games on your card: from your favorites and recent games
@@ -218,6 +228,13 @@ async function tshGifts(main, opts = {}) {
 // ── More: Save Rewind, boosting ideas, priority requests ─────────────────────
 function tshMore(main) {
     const me = tshMe();
+    tshSection(main, "Fun extras", [
+        me.glowUntil > Date.now() ? `Your name glows until <b>${tshWhen(me.glowUntil)}</b>.` : "Make your name glow everywhere it shows on GN 2.0.",
+        me.spotUntil > Date.now() ? `You're in the Spotlight until <b>${tshWhen(me.spotUntil)}</b>.` : "The Spotlight puts you at the top of the Players list for everyone to see.",
+        "Buying more adds time."].join(" "),
+        tshItems("boost").map(i => tshItemEl(i, "more", i.v.startsWith("glow")
+            ? `<b class="tsh-name gz-glow"${me.look && /^#/.test(me.look.namecolor || "") ? ` style="color:${me.look.namecolor}"` : ""}>${escapeHtmlText(me.name || "Name")}</b>`
+            : `<span class="gz-spot">${gnIcon("star")} Spotlight</span>`)));
     tshSection(main, "Save Rewind", me.rewindUntil > Date.now()
         ? `Your hourly save snapshots are kept <b>7 days</b> until ${new Date(me.rewindUntil).toLocaleDateString([], { month: "long", day: "numeric" })}. Buying more adds 30 days.`
         : "Save Rewind keeps an hourly snapshot of your game progress for 48 hours. This keeps them for 7 days, for 30 days.",
@@ -237,7 +254,8 @@ function tshMore(main) {
 // ── Profile cards ────────────────────────────────────────────────────────────
 // p: { name, namecolor, title, vip, picon, frame, banner, showcase, rank, best, bal }
 function gzCardHtml(p) {
-    const nc = p.namecolor === "rainbow" ? ` class="gz-rainbow-name"` : /^#[0-9a-f]{3,8}$/i.test(p.namecolor || "") ? ` style="color:${p.namecolor}"` : "";
+    const glow = p.glow ? " gz-glow" : "";
+    const nc = p.namecolor === "rainbow" ? ` class="gz-rainbow-name${glow}"` : (/^#[0-9a-f]{3,8}$/i.test(p.namecolor || "") ? ` style="color:${p.namecolor}"` : "") + (glow ? ` class="${glow.trim()}"` : "");
     const stats = [p.rank ? `#${p.rank} richest` : "", typeof p.bal === "number" ? `${tshFmt(p.bal)} tokens` : "", p.best ? `biggest win ${tshFmt(p.best)}` : ""].filter(Boolean);
     return `<div class="gz-card">
         <div class="gz-banner bn-${/^[a-z]+$/.test(p.banner || "") ? p.banner : "default"}"></div>
@@ -245,6 +263,7 @@ function gzCardHtml(p) {
             ${gzAvatar(p.picon || "", p.frame || "none", 76, p.name)}
             <div class="gz-card-name"><b${nc}>${escapeHtmlText(p.name || "Player")}</b>${p.vip ? `<span class="gz-vip" title="VIP">${gnIcon("crown")}</span>` : ""}</div>
             ${p.title ? `<span class="gz-title">${escapeHtmlText(p.title)}</span>` : ""}
+            ${p.spot ? `<span class="gz-spot">${gnIcon("star")} In the Spotlight</span>` : ""}
             ${stats.length ? `<small class="gz-card-stats">${stats.join(" · ")}</small>` : ""}
             <div class="gz-card-games" data-games="${escapeHtmlText((p.showcase || []).join(","))}"></div>
         </div></div>`;
@@ -272,19 +291,33 @@ function gzCardGames(root) {
         if (!box.children.length) box.remove();
     });
 }
-async function openProfileCard(uid, nameHint = "") {
+async function openProfileCard(uid, nameHint = "", opts = {}) {
     document.getElementById("popupTitle").textContent = "Profile";
     const body = document.getElementById("popupBody");
     body.contentEditable = false;
     body.innerHTML = `<div class="gz-card-pop"><p class="tsh-note">Loading…</p></div>`;
     document.getElementById("popupOverlay").style.display = "flex";
-    let p = null;
-    try { const r = await fetch(GZ_API + "profile/" + encodeURIComponent(uid)); p = await r.json(); } catch {}
+    let p = null, on = null;
+    await Promise.all([
+        fetch(GZ_API + "profile/" + encodeURIComponent(uid)).then(r => r.json()).then(j => { p = j; }).catch(() => {}),
+        fetch(PLAYERS_API + "/" + encodeURIComponent(uid), { cache: "no-store" }).then(r => r.json()).then(j => { on = j && j.exists ? j : null; }).catch(() => {})
+    ]);
+    if (!body.querySelector(".gz-card-pop")) return;   // closed or replaced meanwhile
     const mine = typeof cloudUser !== "undefined" && cloudUser && cloudUser.uid === uid;
-    const name = (p && p.name) || String(nameHint || "").trim() || "Player";
+    const name = (p && p.name) || (on && on.name) || String(nameHint || "").trim() || "Player";
     const box = body.querySelector(".gz-card-pop");
     box.innerHTML = gzCardHtml(p && p.exists ? p : { name });
     gzCardGames(box);
+    // Online now (and what they're playing), or when they were last on
+    const st = on ? plStatus(on) : "";
+    if (st) box.querySelector(".gz-card-name")?.insertAdjacentHTML("afterend", `<small class="pl-status${on.on ? " on" : ""}">${escapeHtmlText(st)}</small>`);
+    if (opts.back) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "finder-chip pl-back";
+        b.innerHTML = `${gnIcon("back")} All players`;
+        b.onclick = () => opts.back();
+        box.prepend(b);
+    }
     const row = document.createElement("div");
     row.className = "tsh-row";
     if (mine) row.innerHTML = `<button type="button" class="settings-button">${gnIcon("palette")} Edit my profile</button>`;
@@ -292,4 +325,105 @@ async function openProfileCard(uid, nameHint = "") {
     row.querySelector("button")?.addEventListener("click", () => mine ? openTokenShop("profile") : openTokenShop("gifts", { to: name }));
     if (row.children.length) box.appendChild(row);
     if (!(p && p.exists)) box.insertAdjacentHTML("beforeend", `<p class="tsh-note" style="text-align:center">${mine ? "Play Gamble Zone to win tokens and make your card your own." : "They haven't set up their card yet."}</p>`);
+}
+
+// ── Players ──────────────────────────────────────────────────────────────────
+// Who's on GN 2.0 now, who was on today, and a search for anyone by username.
+// From the GN 2.0 Server (/api/players): no Firebase reads.
+const PLAYERS_API = GZ_API.replace(/\/api\/gz\/$/, "/api/players");
+function plAgo(t) {
+    const m = Math.floor((Date.now() - t) / 60000);
+    if (m < 2) return "just now";
+    if (m < 60) return `${m} min ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h} hour${h === 1 ? "" : "s"} ago`;
+    const d = Math.floor(h / 24);
+    return d < 30 ? `${d} day${d === 1 ? "" : "s"} ago` : new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
+}
+function plGameName(g) {
+    const z = g && typeof zones !== "undefined" ? zones.find(x => String(x.id) === String(g)) : null;
+    return z ? z.name : "";
+}
+function plStatus(p) {
+    if (p.on) { const g = plGameName(p.g); return g ? `Playing ${g}` : "Online now"; }
+    return p.seen ? `Last on ${plAgo(p.seen)}` : "";
+}
+let plState = { q: "", timer: 0, seq: 0 };
+async function openPlayers(q = "") {
+    document.getElementById("popupTitle").textContent = "Players";
+    const body = document.getElementById("popupBody");
+    body.contentEditable = false;
+    body.innerHTML = `<div class="pl">
+        <label class="pl-search">${gnIcon("search")}<input id="pl-q" type="search" maxlength="20" placeholder="Find a player by username" spellcheck="false" autocomplete="off" data-lpignore="true"></label>
+        <div id="pl-list" class="pl-list"><p class="tsh-note">Loading…</p></div>
+    </div>`;
+    document.getElementById("popupOverlay").style.display = "flex";
+    const input = document.getElementById("pl-q");
+    input.value = q;
+    input.oninput = () => { clearTimeout(plState.timer); plState.timer = setTimeout(() => plLoad(input.value), 250); };
+    plLoad(q);
+    if (!q) setTimeout(() => input.focus({ preventScroll: true }), 50);
+}
+async function plLoad(q) {
+    q = String(q || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+    plState.q = q;
+    const seq = ++plState.seq, list = document.getElementById("pl-list");
+    if (!list) return;
+    let d;
+    try {
+        const r = await fetch(PLAYERS_API + (q ? "?q=" + encodeURIComponent(q) : ""), { cache: "no-store" });
+        if (!r.ok) throw new Error("status " + r.status);
+        d = await r.json();
+    } catch (e) {
+        if (seq === plState.seq) list.innerHTML = `<p class="tsh-note">Couldn't load players right now. Try again in a moment.</p>`;
+        return;
+    }
+    if (seq !== plState.seq || !document.getElementById("pl-list")) return;
+    list.innerHTML = "";
+    const me = typeof cloudUser !== "undefined" && cloudUser ? cloudUser.uid : "";
+    const section = (title, rows, empty) => {
+        const h = document.createElement("h4"); h.className = "tsh-h"; h.textContent = title; list.appendChild(h);
+        if (!rows.length) { const p = document.createElement("p"); p.className = "tsh-note"; p.textContent = empty; list.appendChild(p); return; }
+        const box = document.createElement("div"); box.className = "pl-rows";
+        for (const p of rows) box.appendChild(plRow(p, p.uid === me));
+        list.appendChild(box);
+    };
+    if (q) section("Results", d.results || [], `Nobody called "${q}" has been on GN 2.0 yet.`);
+    else {
+        if (d.spotlight && d.spotlight.length) {
+            section("In the Spotlight", d.spotlight, "");
+            list.querySelectorAll(".pl-rows:last-of-type .pl-row").forEach(r => r.classList.add("spot"));
+        }
+        section(`Online now${d.online && d.online.length ? ` (${d.online.length})` : ""}`, d.online || [], "Nobody signed in is on right now.");
+        section("On today", d.recent || [], "Nobody else has been on today.");
+    }
+    plFlair(list);
+}
+function plRow(p, mine) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pl-row" + (p.on ? " on" : "");
+    b.dataset.uid = p.uid;
+    b.innerHTML = `<span class="pl-av">${gzAvatar("", "none", 36, p.name)}</span>
+        <span class="pl-who"><b>${escapeHtmlText(p.name)}${mine ? " <small>(you)</small>" : ""}</b><small>${escapeHtmlText(plStatus(p) || "")}</small></span>
+        ${p.on ? `<span class="pl-dot" title="Online now"></span>` : ""}`;
+    b.onclick = () => openProfileCard(p.uid, p.name, { back: () => openPlayers(plState.q) });
+    return b;
+}
+// Their picture, frame, name color, VIP and title, the same as anywhere on the site
+async function plFlair(root) {
+    const rows = [...root.querySelectorAll(".pl-row")];
+    if (!rows.length || typeof gzFlairFor !== "function") return;
+    const flair = await gzFlairFor(rows.map(r => r.dataset.uid));
+    for (const r of rows) {
+        const f = flair.get(r.dataset.uid);
+        if (!f) continue;
+        const name = r.querySelector(".pl-who b");
+        if (f.picon && typeof GZ_PICONS !== "undefined" && GZ_PICONS[f.picon]) r.querySelector(".pl-av").innerHTML = gzAvatar(f.picon, f.frame, 36);
+        if (f.namecolor === "rainbow") name.classList.add("gz-rainbow-name");
+        else if (/^#[0-9a-f]{3,8}$/i.test(f.namecolor || "")) name.style.color = f.namecolor;
+        if (f.glow) name.classList.add("gz-glow");
+        if (f.vip) name.insertAdjacentHTML("beforeend", `<span class="gz-vip" title="VIP">${gnIcon("crown")}</span>`);
+        if (f.title) name.insertAdjacentHTML("afterend", `<span class="gz-title">${escapeHtmlText(f.title)}</span>`);
+    }
 }

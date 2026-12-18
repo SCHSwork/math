@@ -2,6 +2,13 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-18 — Players list and more to buy
+- **Players:** anyone can now see who's on GN 2.0 and look up anyone's profile. Open it from Account → Players or by clicking "N online" at the bottom of the page. It shows who's online now (and what they're playing), who was on today, and a search by username. Tapping a player opens their profile card, which now also says whether they're online or when they were last on. It all comes from the GN 2.0 Server (signed-in tabs already keep a live connection to it), so it costs no Firebase reads; each username is looked up once and kept in `players.json`. The owner isn't listed, only found by name.
+- **New site looks:** Emerald, Ruby, Ice and Neon site colors; the Midnight Lounge scene; Silver, Neon and Ruby cursors; Silver, Neon and Rainbow game cards.
+- **New profile stuff:** 18 more profile pictures, 6 frames (including an animated Galaxy and a Royal one), 7 banners, 6 name colors and 7 titles. Name colors and titles can now be bought in the shop on GN 2.0 too, not only in Gamble Zone.
+- **Fun extras** (Shop → More): a Name glow for 24 hours (20K tokens, up to 30 days) and the Spotlight for 1 hour (50K tokens, up to a day), which puts you at the top of the Players list.
+- Prices go from 2,500 tokens to 5 million, so there's something to buy soon and big goals to save for.
+
 ## 2026-12-18 — Bought abilities show up right away
 - A Jumpscare or Prank (one use or 24-hour pass) bought in the shop or in Gamble Zone didn't show in Account → Abilities until the page was reloaded: the site only checked for abilities when it opened. Reported by surron.
 - The site now watches the player's abilities live (through the GN 2.0 Server's stream, so no extra Firebase reads), so the Abilities button appears in every open tab the moment one is bought, including from Gamble Zone in another tab.
