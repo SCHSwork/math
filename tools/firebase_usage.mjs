@@ -2,9 +2,16 @@
 // free quota resets) from Cloud Monitoring, plus a test read. Counts only: no
 // player data, so it's safe in the public Actions log.
 import { GoogleAuth } from "google-auth-library";
-const sa = JSON.parse(await (await import("fs")).promises.readFile(process.env.GOOGLE_APPLICATION_CREDENTIALS, "utf8"));
+const keyText = (await import("fs")).readFileSync(process.env.GOOGLE_APPLICATION_CREDENTIALS, "utf8");
+let sa;
+try { sa = JSON.parse(keyText); }
+catch {
+    const field = name => { const m = new RegExp(`"${name}"\\s*:\\s*"([^"]*)"`).exec(keyText); return m ? m[1] : ""; };
+    sa = { project_id: field("project_id"), client_email: field("client_email"), private_key: field("private_key") };
+}
+sa.private_key = String(sa.private_key || "").replace(/\\n/g, "\n");
 const project = sa.project_id;
-const auth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/cloud-platform"] });
+const auth = new GoogleAuth({ credentials: { client_email: sa.client_email, private_key: sa.private_key }, projectId: project, scopes: ["https://www.googleapis.com/auth/cloud-platform"] });
 const client = await auth.getClient();
 const days = Number(process.env.DAYS || 2);
 const end = new Date(), start = new Date(end - days * 86400000);
@@ -40,7 +47,7 @@ for (const kind of ["read", "write", "delete"]) {
 }
 try {
     const admin = (await import("firebase-admin")).default;
-    admin.initializeApp({ credential: admin.credential.cert(sa) });
+    admin.initializeApp({ credential: admin.credential.cert({ projectId: sa.project_id, clientEmail: sa.client_email, privateKey: sa.private_key }) });
     await admin.firestore().collection("perks").limit(1).get();
     console.log("\nTest read: OK");
 } catch (e) { console.log("\nTest read failed:", e.code, String(e.message).slice(0, 200)); }
