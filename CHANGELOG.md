@@ -2,6 +2,14 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-18 — Earn tokens without gambling
+New **Earn** tab in the shop (also linked as "Earn more" next to the balance in Gamble Zone). Everything is paid by the GN 2.0 Server, so a browser can't award itself tokens:
+- **Playing games:** 100 tokens a minute, up to 6,000 a day. Counted from the tab's "still here" check-ins every 2 minutes, only while signed in with a game open and the tab in front and focused (`a: 1`); per account, so extra tabs don't pay more, and a long gap pays nothing extra.
+- **Trying new games:** 300 tokens the first time someone plays each game added in the last 2 weeks (the server checks `config/added-dates.json`).
+- **Reports that get fixed:** 2,000 tokens when a game you reported broken is marked fixed (the server sees it in game stats and pays everyone who reported it in the 2 weeks before), or a "Report a problem" bug report of yours is marked Fixed (checked with one Firebase read, paid once).
+- **Poly Track leaderboard:** a verified run in a track's top 10 pays 500, top 3 2,000, #1 5,000; moving up later pays the difference. Paid when the server's verifier verifies the run, so made-up times never pay. The site links the browser's Poly Track racer to the account when Poly Track is opened or closed (`/api/polytrack/link`, kept in `polytrack-links.json`).
+- Rewards the server pays on its own (fixed reports, Poly Track places) show a pop-up on GN 2.0; the Earn tab shows today's playing progress and recent earnings.
+
 ## 2026-12-18 — Scarier jumpscares
 - **Sound:** the scream is now a real recording instead of one made by the browser: five CC0 screams from OpenGameArt ("Screams of horror" and "Female Scream 1"), each mixed with an instant impact, a lower copy of the scream underneath and a deep hit from the CC0 "Horror Hit Soundpack 1", loud from the very first instant (`assets/scare/scream1-5.mp3`, about 27 KB each, plus `shriek.mp3` for the last flash). It loads during the fake crash; the browser-made sound is only the fallback.
 - The scream now starts the instant the face shows. Before, it had its own timer, so when the picture had to wait to load, the scream came first.

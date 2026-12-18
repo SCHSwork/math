@@ -2729,6 +2729,7 @@ function openZone(file) {
         currentGameId = String(file.id);
         rememberOpenGame(file.id);
         updateRatingBar(file.id);
+        gnEarnOnOpen(file);
         // Staff play-testing a held-back game: the "Works, add it" bar (admin.js)
         if (typeof startGameTestBar === "function") startGameTestBar(file);
         beginGameLoad(file);
@@ -2907,7 +2908,17 @@ function reopenGameAfterRefresh() {
     const zone = zones.find(z => String(z.id) === id);
     if (zone && !isZoneDisabled(zone.id) && (zone.inPlayer || !String(zone.url || "").startsWith("http"))) setTimeout(() => openZone(zone), 0);
 }
+// Gamble Zone tokens: trying a new game pays once (the server checks it's new);
+// Poly Track links this browser's racer to the account (for leaderboard prizes),
+// now and again when it's closed (a first-time racer only gets a key once playing)
+function gnEarnOnOpen(file) {
+    try {
+        if (typeof gzEarnTried === "function" && typeof isAddedWithinDays === "function" && isAddedWithinDays(file, 14)) gzEarnTried(file.id, file.name);
+        if (String(file.id) === "123" && typeof gzLinkPolyTrack === "function") { gzLinkPolyTrack(); setTimeout(gzLinkPolyTrack, 60000); }
+    } catch (e) {}
+}
 function closeZone() {
+    if (String(currentGameId) === "123" && typeof gzLinkPolyTrack === "function") gzLinkPolyTrack();
     try { sessionStorage.removeItem(OPEN_GAME_KEY); } catch {}
     if (typeof closeGameFatal === "function") closeGameFatal();
     if (typeof stopGameTestBar === "function") stopGameTestBar();

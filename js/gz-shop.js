@@ -12,7 +12,7 @@
 // openPlayers() lists who's on now and finds anyone by username.
 // ════════════════════════════════════════════════════════════════════════════
 let tshState = null;   // { shop, me }
-const TSH_TABS = [["profile", "Profile", "user"], ["look", "Site look", "palette"], ["abilities", "Abilities", "bolt"], ["gifts", "Gifts", "gift"], ["more", "More", "sparkle"]];
+const TSH_TABS = [["earn", "Earn", "trophy"], ["profile", "Profile", "user"], ["look", "Site look", "palette"], ["abilities", "Abilities", "bolt"], ["gifts", "Gifts", "gift"], ["more", "More", "sparkle"]];
 const tshFmt = n => Math.floor(n).toLocaleString();
 const tshWhen = t => new Date(t).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
 const tshShort = n => n >= 1e6 ? (n / 1e6).toString().replace(/\.0$/, "") + "M" : n >= 1e3 ? (n / 1e3).toString().replace(/\.0$/, "") + "K" : String(n);
@@ -25,7 +25,7 @@ async function openTokenShop(tab = "profile", opts = {}) {
     body.innerHTML = `<div class="tsh">
         <div class="tsh-top">
             <div class="tsh-bal">${gzIco("coins", 26)}<span><b id="tsh-bal">…</b><small>tokens</small></span></div>
-            <p>Win tokens in Gamble Zone, then spend them here. They're free and just for fun.</p>
+            <p>Earn tokens by playing games (see Earn) or win them in Gamble Zone, then spend them here. They're free and just for fun.</p>
             <a class="settings-button tsh-play" href="play/gamblezone/" target="_blank">${gnIcon("dice")} Play for tokens</a>
         </div>
         <nav class="tsh-tabs" role="tablist">${TSH_TABS.map(([k, l, i]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${gnIcon(i)}<span>${l}</span></button>`).join("")}</nav>
@@ -46,7 +46,7 @@ function tshTab(tab, opts = {}) {
     const main = document.getElementById("tsh-main");
     if (!main) return;
     main.innerHTML = "";
-    ({ profile: tshProfile, look: tshLook, abilities: tshAbilities, gifts: tshGifts, more: tshMore })[tab](main, opts);
+    ({ earn: tshEarn, profile: tshProfile, look: tshLook, abilities: tshAbilities, gifts: tshGifts, more: tshMore })[tab](main, opts);
 }
 const tshItems = slot => tshState.shop.filter(i => i.slot === slot);
 const TSH_CONS = ["ability", "shield", "rewind", "boost"];   // bought again and again (adds uses or time)
@@ -170,6 +170,35 @@ function tshLook(main) {
     tshSection(main, "Site look", "Unlocked for good. Owned ones are turned on in Settings → Colors → Gamble Zone exclusives (the button takes you there).",
         tshItems("site").map(i => { const pk = perk(i.id), k = String(i.v).split(":")[0];
             return tshItemEl(i, "look", `<span class="tsh-swatch sw-${k} sw-${String(i.v).replace(/[^a-z]/g, "-")}">${gnIcon({ scene: "palette", theme: "palette", cursor: "sparkle", cards: "star", vip: "crown" }[k] || "sparkle")}</span>`, { note: escapeHtmlText(pk.note || "") }); }));
+}
+
+// ── Earn: every way to get tokens besides Gamble Zone, and what came in ──────
+function tshEarn(main) {
+    const me = tshMe(), e = me.earn || {};
+    const perMin = e.perMin || 100, cap = e.playCap || 6000, today = Math.min(cap, e.playToday || 0);
+    const pt = Array.isArray(e.pt) ? e.pt : [[1, 5000], [3, 2000], [10, 500]];
+    const box = document.createElement("div");
+    box.className = "tsh-earn";
+    const way = (icon, title, pay, text) => `<div class="tsh-way">${gnIcon(icon)}<div><b>${title}</b> <span class="tsh-pay">${pay}</span><p>${text}</p></div></div>`;
+    box.innerHTML = `
+        <div class="tsh-play">
+            <div class="tsh-play-top"><b>Playing games today</b><span>${tshFmt(today)} / ${tshFmt(cap)}</span></div>
+            <div class="tsh-bar"><i style="width:${Math.round(today / cap * 100)}%"></i></div>
+            <p class="tsh-note">${today >= cap ? "That's all for playing today. It starts again tomorrow." : `${tshFmt(perMin)} tokens for every minute you play, while the game's tab is the one you're using.`}</p>
+        </div>
+        ${way("game", "Play games", `${tshFmt(perMin)} a minute`, `Up to ${tshFmt(cap)} tokens a day. Only counts while you're signed in and the game is open in front.`)}
+        ${way("sparkle", "Try new games", `${tshFmt(e.newGame || 300)} each`, "The first time you play a game added in the last 2 weeks (the New tab).")}
+        ${way("bug", "Report broken games", `${tshFmt(e.report || 2000)} each`, "When a game you reported as broken, or a problem you reported, gets fixed by staff.")}
+        ${way("trophy", "Poly Track leaderboard", `up to ${tshFmt(pt[0][1])}`, `A verified time in a track's top 10 on GN 2.0's leaderboard: ${pt.slice().reverse().map(([top, a]) => `${top === 1 ? "#1" : "top " + top} ${tshFmt(a)}`).join(", ")}. Moving up pays the difference.`)}
+        ${way("dice", "Gamble Zone", "it's a gamble", "Win (or lose) tokens on the games in Gamble Zone.")}`;
+    main.appendChild(box);
+    const log = (e.log || []).slice(0, 8);
+    if (log.length) {
+        const h = document.createElement("h4"); h.className = "tsh-h"; h.textContent = "Recently earned"; main.appendChild(h);
+        const ul = document.createElement("div"); ul.className = "tsh-log";
+        ul.innerHTML = log.map(l => `<div><span>${escapeHtmlText(l.note || "Earned")}</span><b>+${tshFmt(l.a)}</b><small>${typeof plAgo === "function" ? plAgo(l.at) : ""}</small></div>`).join("");
+        main.appendChild(ul);
+    }
 }
 
 // ── Abilities and Shields ────────────────────────────────────────────────────

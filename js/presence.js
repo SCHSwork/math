@@ -280,6 +280,9 @@ window.gnActiveUsers = { count: null, at: 0, error: null };
     async function beatServer() {
         if (typeof HOME_SERVER === "undefined" || (window.gnHomeDownUntil || 0) > Date.now()) return false;
         const body = { id: presenceId(), s: PRESENCE.site, g: presenceGameAllowed() ? currentGame() : "" };
+        // In use: this tab is in front and has the focus (the game's frame counts). The
+        // server pays Gamble Zone tokens for minutes played only then.
+        try { if (body.g && !document.hidden && document.hasFocus()) body.a = 1; } catch {}
         if (fbOn()) { const t = getFbTally(); body.u = { [t.day]: { r: Math.min(100000, t.r), w: Math.min(100000, t.w), by: t.by } }; }
         try {
             const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 8000);

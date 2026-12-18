@@ -188,3 +188,59 @@ async function gzDecorate(root = document) {
         el.after(...after);
     }
 }
+
+
+// ── Earning tokens (server/casino.js "Earning tokens without gambling") ──────
+// The server decides and pays; these only tell it when something happened.
+async function gzEarnPost(route, body) {
+    if (typeof cloudUser === "undefined" || !cloudUser || cloudUser.isAnonymous) return 0;
+    try {
+        const r = await fetch(GZ_API + route, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await cloudUser.getIdToken() }, body: JSON.stringify(body || {}) });
+        if (!r.ok) return 0;
+        const d = await r.json();
+        return Number(d && d.got) || 0;
+    } catch { return 0; }
+}
+const gzFmt = n => Math.floor(n).toLocaleString();
+// First time playing a game added in the last 2 weeks
+async function gzEarnTried(id, name) {
+    const got = await gzEarnPost("earn/tried", { id: String(id), name: String(name || "").slice(0, 60) });
+    if (got && typeof notify === "function") notify(`+${gzFmt(got)} tokens for trying a new game.`, { type: "success", duration: 5000 });
+}
+// A "Report a problem" bug report of mine that was marked Fixed
+async function gzEarnBug(id) { return gzEarnPost("earn/bug", { id: String(id) }); }
+// Tokens the server paid on its own (a fixed game report, a Poly Track place): a pop-up
+let gzNewsAt = 0;
+async function gzEarnNews() {
+    if (document.hidden || Date.now() - gzNewsAt < 5 * 60000) return;
+    gzNewsAt = Date.now();
+    const d = await gzRefresh();
+    const list = d && Array.isArray(d.earned) ? d.earned : [];
+    if (!list.length) return;
+    const total = list.reduce((a, n) => a + (Number(n.a) || 0), 0);
+    if (typeof notify === "function") notify(list.length === 1 ? `+${gzFmt(total)} tokens: ${list[0].note}.` : `+${gzFmt(total)} tokens: ${list.map(n => n.note).join("; ")}.`, { type: "success", duration: 9000 });
+    gzEarnPost("earn/seen", {});
+}
+setInterval(() => { if (typeof cloudUser !== "undefined" && cloudUser && !cloudUser.isAnonymous) gzEarnNews(); }, 60000);
+// Poly Track keeps its own player key in this browser (the game runs in a frame of
+// this page, so it shares localStorage): tell the server whose it is, so verified
+// leaderboard places can pay this account.
+let gzPtLinked = "";
+async function gzLinkPolyTrack() {
+    if (typeof cloudUser === "undefined" || !cloudUser || cloudUser.isAnonymous) return;
+    const tokens = [];
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!/^polytrack_v\d+_user_\d+$/.test(k || "")) continue;
+            const p = JSON.parse(localStorage.getItem(k) || "null");
+            if (p && typeof p.token === "string" && p.token && p.token.length <= 200) tokens.push(p.token);
+        }
+    } catch {}
+    const key = cloudUser.uid + "|" + tokens.join(",");
+    if (!tokens.length || key === gzPtLinked) return;
+    try {
+        const r = await fetch(HOME_SERVER + "/api/polytrack/link", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await cloudUser.getIdToken() }, body: JSON.stringify({ tokens: tokens.slice(0, 6) }) });
+        if (r.ok) gzPtLinked = key;
+    } catch {}
+}

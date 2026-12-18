@@ -223,8 +223,85 @@ function me(u) {
              gifts: (u.gifts || []).filter(g => !g.seen).map(g => ({ by: g.by, amount: g.amount, note: g.note, at: g.at })),
              shieldUntil: u.shieldUntil > Date.now() ? u.shieldUntil : 0,
              rewindUntil: u.rewindUntil > Date.now() ? u.rewindUntil : 0,
-             glowUntil: u.glowUntil > Date.now() ? u.glowUntil : 0, spotUntil: u.spotUntil > Date.now() ? u.spotUntil : 0, showcase: u.showcase || [], showSlots: showSlots(u) };
+             glowUntil: u.glowUntil > Date.now() ? u.glowUntil : 0, spotUntil: u.spotUntil > Date.now() ? u.spotUntil : 0, showcase: u.showcase || [], showSlots: showSlots(u),
+             earn: { playToday: earnDay(u).play, playCap: EARN.playCap, perMin: EARN.perMin, report: EARN.report, newGame: EARN.newGame, pt: EARN.pt, log: (u.earnLog || []).slice(0, 10) } };
 }
+// ── Earning tokens without gambling ─────────────────────────────────────────
+// Paid by the server only (nothing a browser can claim for itself):
+//  • playing: EARN.perMin a minute with a game open and the tab in use, up to
+//    EARN.playCap a day (server.js counts the minutes from "still here" check-ins)
+//  • a broken-game report that staff mark fixed (server.js notices), or a
+//    "Report a problem" bug report marked Fixed (checked in Firebase here)
+//  • the first time someone plays each game added in the last 14 days
+//  • Poly Track: a verified run in a track's top 10 / top 3 / #1 on GN 2.0's
+//    leaderboard (paid once a run is verified, so made-up times never pay; a
+//    better place later pays the difference)
+const EARN = { perMin: 100, playCap: 6000, report: 2000, newGame: 300, pt: [[1, 5000], [3, 2000], [10, 500]] };
+function earnDay(u) { const d = dayKey(); if (!u.earn || u.earn.day !== d) u.earn = { day: d, play: 0 }; return u.earn; }
+// Add tokens a player earned; news: also tell them with a pop-up on GN 2.0
+function credit(u, amount, kind, note, news = false) {
+    amount = Math.floor(amount);
+    if (!(amount > 0)) return 0;
+    const before = Math.floor(u.bal);
+    u.bal = Math.min(MAX_BAL, before + amount);
+    const got = Math.floor(u.bal) - before;
+    if (!got) return 0;
+    u.stats.earned = (u.stats.earned || 0) + got;
+    const log = u.earnLog = u.earnLog || [];
+    // playing adds up into one line a day instead of one a minute
+    if (kind === "play" && log[0] && log[0].k === "play" && new Date(log[0].at).toISOString().slice(0, 10) === dayKey()) { log[0].a += got; log[0].at = Date.now(); }
+    else log.unshift({ k: kind, a: got, note: String(note || "").slice(0, 80), at: Date.now() });
+    if (log.length > 20) log.length = 20;
+    if (news) u.earnNews = [{ a: got, note: String(note || "").slice(0, 80), at: Date.now() }, ...(u.earnNews || [])].slice(0, 10);
+    save();
+    return got;
+}
+const keepLast = (list, n) => { if (list.length > n) list.splice(0, list.length - n); return list; };
+const earnApi = {
+    async play(uid, minutes) {
+        const u = await playerFor(uid), e = earnDay(u);
+        const a = Math.min(Math.max(0, Math.floor(minutes)) * EARN.perMin, EARN.playCap - e.play);
+        if (a <= 0) return 0;
+        e.play += a;
+        return credit(u, a, "play", "Playing games");
+    },
+    async reportFixed(uid, key, name) {
+        const u = await playerFor(uid), done = u.earnedReports = u.earnedReports || [];
+        if (done.includes(key)) return 0;
+        done.push(key); keepLast(done, 400);
+        return credit(u, EARN.report, "report", name ? `Your report of "${name}" got it fixed` : "A report of yours got something fixed", true);
+    },
+    async tried(uid, gameId, name) {
+        const u = await playerFor(uid), done = u.tried = u.tried || [];
+        if (done.includes(gameId)) return 0;
+        done.push(gameId); keepLast(done, 500);
+        return credit(u, EARN.newGame, "new", `Trying a new game: ${name || "#" + gameId}`);
+    },
+    // place: the run's place among verified runs
+    async ptPlace(uid, trackId, place, trackName) {
+        const tier = EARN.pt.find(([top]) => place <= top);
+        if (!tier || place < 1) return 0;
+        const u = await playerFor(uid), paid = u.ptPaid = u.ptPaid || {};
+        const before = paid[trackId] || 0;
+        if (tier[1] <= before) return 0;
+        paid[trackId] = tier[1];
+        const ids = Object.keys(paid); if (ids.length > 600) for (const k of ids.slice(0, ids.length - 600)) delete paid[k];
+        return credit(u, tier[1] - before, "pt", `Poly Track: ${place === 1 ? "#1" : "top " + tier[0]}${trackName ? " on " + trackName : ""}`, true);
+    }
+};
+// GN 2.0 game ids added in the last 14 days (the site's config/added-dates.json, checked hourly)
+let addedDates = {}, addedAt = 0;
+async function loadAddedDates() {
+    if (Date.now() - addedAt < 3600000) return addedDates;
+    addedAt = Date.now();
+    try {
+        const r = await fetch("https://schswork.github.io/math/config/added-dates.json", { signal: AbortSignal.timeout(10000) });
+        if (r.ok) { const j = await r.json(); if (j && j.dates && typeof j.dates === "object") addedDates = j.dates; }
+    } catch (e) { log("gamblezone added dates", e.message); }
+    return addedDates;
+}
+const isNewGame = id => { const d = addedDates[id]; const t = d ? Date.parse(d + "T00:00:00Z") : 0; return t && Date.now() - t < 15 * 86400000; };
+
 // Take a bet: whole tokens, at least 1, no more than the balance
 function take(u, amount) {
     const a = Math.floor(Number(amount));
@@ -305,6 +382,27 @@ api("post", "buy", async (u, b) => {
     return { ok: true };
 });
 // Tokens an admin gave (or took): shown once in Gamble Zone, then marked seen
+// The first time a player opens a new game (the site calls this)
+api("post", "earn/tried", async (u, b) => {
+    const id = String(b.id || "");
+    if (!/^\d{1,7}$/.test(id)) throw new Error("That isn't a game.");
+    await loadAddedDates();
+    if (!isNewGame(id)) return { ok: true, got: 0 };
+    return { ok: true, got: await earnApi.tried(u.uid, id, String(b.name || "").slice(0, 60)) };
+});
+// A "Report a problem" bug report of theirs that staff marked Fixed (one Firebase read to check)
+api("post", "earn/bug", async (u, b) => {
+    const id = String(b.id || "");
+    if (!/^[A-Za-z0-9]{10,40}$/.test(id)) throw new Error("That isn't a report.");
+    const key = "f:" + id;
+    if ((u.earnedReports || []).includes(key)) return { ok: true, got: 0 };
+    if (!fdb) throw new Error("Can't check right now.");
+    const d = await fdb.collection("feedback").doc(id).get();
+    const f = d.exists ? d.data() : null;
+    if (!f || f.uid !== u.uid || f.type !== "bug" || f.status !== "fixed") return { ok: true, got: 0 };
+    return { ok: true, got: await earnApi.reportFixed(u.uid, key, String(f.title || "").slice(0, 60)) };
+});
+api("post", "earn/seen", u => { u.earnNews = []; save(); return { ok: true }; });
 api("post", "gifts/seen", u => { for (const g of u.gifts || []) g.seen = true; save(); return { ok: true }; });
 
 // ── admins: give players tokens (GN 2.0 Admin Panel → Accounts) ─────────────
@@ -369,7 +467,8 @@ app.get("/api/gz/look", async (req, res) => {
     res.set("Cache-Control", "no-store");
     const u = await user(req);
     if (!u) return res.status(401).json({ error: "not signed in" });
-    res.json(Object.assign(pub(u), { bal: Math.floor(u.bal), site: sitePerks(u), shieldUntil: u.shieldUntil > Date.now() ? u.shieldUntil : 0 }));
+    res.json(Object.assign(pub(u), { bal: Math.floor(u.bal), site: sitePerks(u), shieldUntil: u.shieldUntil > Date.now() ? u.shieldUntil : 0,
+        earned: (u.earnNews || []).map(n => ({ a: n.a, note: n.note, at: n.at })) }));
 });
 // Public: the flair of several accounts, for showing next to names on GN 2.0
 // (?u=uid1,uid2,…; only accounts with something to show)
@@ -1280,5 +1379,5 @@ const rewindKeepMs = uid => { const u = data.users[uid]; return u && u.rewindUnt
 const knownNames = () => Object.values(data.users).filter(u => u.uid && /^[a-z0-9_]{3,20}$/.test(u.name || "")).map(u => [u.uid, u.name, 0]);   // when they were last on isn't known here
 // Who's in the Spotlight right now (server.js's Players list): [[uid, name, until]]
 const spotlights = () => Object.values(data.users).filter(u => u.spotUntil > Date.now()).map(u => [u.uid, u.name || "", u.spotUntil]);
-return { flush: flushNow, rewindKeepMs, knownNames, spotlights };
+return { flush: flushNow, rewindKeepMs, knownNames, spotlights, earn: earnApi };
 };

@@ -72,6 +72,11 @@ async function syncMyProfileAndRoles(user) {
     // Opened with ?abilities (the "Use now" button in Gamble Zone): straight to Abilities
     try {
         const q = new URLSearchParams(location.search);
+        if (q.has("earn")) {
+            q.delete("earn");
+            history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+            if (typeof openTokenShop === "function") openTokenShop("earn");
+        }
         if (q.has("abilities")) {
             q.delete("abilities");
             history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);

@@ -468,7 +468,9 @@ function playerName(uid) {
     nameLookups.set(uid, job);
     return job;
 }
+const sidUid = new Map();                        // session id -> account (signed-in tabs)
 function playerOnline(uid, sid) {
+    if (sid) sidUid.set(sid, uid);
     let m = playersOn.get(uid);
     if (!m) playersOn.set(uid, m = new Map());
     m.set(sid || "", (m.get(sid || "") || 0) + 1);
@@ -480,7 +482,7 @@ function playerOffline(uid, sid) {
     const m = playersOn.get(uid);
     if (!m) return;
     const k = sid || "", n = (m.get(k) || 1) - 1;
-    if (n > 0) m.set(k, n); else m.delete(k);
+    if (n > 0) m.set(k, n); else { m.delete(k); if (k && sidUid.get(k) === uid) sidUid.delete(k); }
     if (!m.size) playersOn.delete(uid);
     if (players[uid]) { players[uid].seen = Date.now(); playersDirty = true; }
 }
@@ -2168,11 +2170,50 @@ app.post("/api/presence", express.text({ type: "*/*", limit: "4kb" }), (req, res
     const now = Date.now();
     if (g) markTrusted(req);   // someone playing a game: a real network (bot check)
     presence.set(id, { t: now, s: site, g, u });
+    if (g && b.a === 1) earnPlayMinute(id, now);
     const v = visitors[id];
     if (v) v[1] = now; else visitors[id] = [now, now, -1];
     visitorsDirty = true;
     res.json({ ok: true });
 });
+// ── Tokens for playing (casino.js earn.play) ────────────────────────────────
+// A signed-in tab with a game open, the tab in front and in use (a: 1), says
+// "still here" every 2 minutes; the minutes between two such check-ins in a row
+// are paid (up to 5 at a time, so a long gap pays nothing extra). Per account,
+// so several tabs don't pay more.
+const playPaid = new Map();                       // uid -> time paid up to
+function earnPlayMinute(sid, now) {
+    const uid = sidUid.get(sid);
+    if (!uid || !casinoApi || !casinoApi.earn) return;
+    const last = playPaid.get(uid) || 0;
+    if (!last || now - last > 5.5 * 60000) { playPaid.set(uid, now); return; }   // first check-in of a stretch: start counting
+    const mins = Math.min(5, Math.floor((now - last) / 60000));
+    if (mins < 1) return;
+    playPaid.set(uid, last + mins * 60000);
+    casinoApi.earn.play(uid, mins).catch(e => log("earn play", e.message));
+}
+setInterval(() => { const cut = Date.now() - 3600000; for (const [k, t] of playPaid) if (t < cut) playPaid.delete(k); }, 600000).unref();
+// ── Tokens for broken-game reports that got fixed ───────────────────────────
+// gameStats (watched above) has who reported each game and when staff marked
+// it fixed; everyone who reported it before the fix (in the 14 days before) is paid once.
+function payFixedReports() {
+    if (!gameStatsRaw || !casinoApi || !casinoApi.earn) return;
+    const recent = Date.now() - 14 * 86400000;
+    for (const [zk, e] of Object.entries(gameStatsRaw)) {
+        if (!e.fixed || e.fixed < recent) continue;
+        for (const [uid, at] of Object.entries(e.r || {})) {
+            if (!at || at >= e.fixed || at < e.fixed - 14 * 86400000 || !/^[A-Za-z0-9]{10,128}$/.test(uid)) continue;
+            casinoApi.earn.reportFixed(uid, `g:${zk}:${e.fixed}`, gameNameOf(zk.slice(1))).catch(() => {});
+        }
+    }
+}
+setInterval(payFixedReports, 5 * 60000).unref();
+setTimeout(payFixedReports, 60000).unref();
+// a game's name for messages (from the names browsers send with error reports, else none)
+function gameNameOf(id) {
+    try { for (const d of Object.values(errorsDaily || {})) if (d.games && d.games[id] && d.games[id].name) return d.games[id].name; } catch {}
+    return "";
+}
 let live = { online: 0, games: {}, at: 0, h: [] };
 let liveWeek = { id: "", p: {} };
 let fsSessions = [];                             // people still on Firestore presence
@@ -3433,6 +3474,38 @@ app.post("/polytrack/lb/leaderboard", async (req, res) => {
     const after = plbPosition(plbRanked(t, onlyVerified, false), h);
     res.json({ uploadId: id, previousPosition: before ? before.position : 0, newPosition: after ? after.position : 0 });
 });
+// Poly Track's own player key (kept by the game in the browser) -> GN 2.0 account,
+// sent by the site when Poly Track is opened while signed in (js/app.js), so a
+// verified run on this leaderboard can pay that account Gamble Zone tokens.
+const PT_LINKS_FILE = path.join(STATE_DIR, "polytrack-links.json");
+const ptLinks = readJson(PT_LINKS_FILE, {});     // token hash -> uid
+app.post("/api/polytrack/link", express.json({ limit: "4kb" }), async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const uid = await tokenUid(req);
+    if (!uid) return res.status(401).json({ error: "Sign in first." });
+    const tokens = Array.isArray(req.body && req.body.tokens) ? req.body.tokens.slice(0, 6) : [];
+    let n = 0;
+    for (const t of tokens) {
+        if (typeof t !== "string" || !t || t.length > 200) continue;
+        const h = plbHash(t);
+        if (plbVerifiers().has(h)) continue;     // never the server's verifier
+        if (ptLinks[h] !== uid) { ptLinks[h] = uid; n++; }
+    }
+    if (n) writeJson(PT_LINKS_FILE, ptLinks).catch(() => {});
+    res.json({ ok: true });
+});
+// A run just verified: its place among verified runs pays its player (casino.js earn.ptPlace)
+function ptPayVerified(trackId, t, entry) {
+    const uid = ptLinks[entry.u];
+    if (!uid || !casinoApi || !casinoApi.earn) return;
+    const pos = plbPosition(plbRanked(t, true, false), entry.u);
+    if (!pos || pos.id !== entry.id || pos.position > 10) return;
+    casinoApi.earn.ptPlace(uid, trackId, pos.position, ptTrackName(trackId)).catch(e => log("earn polytrack", e.message));
+}
+function ptTrackName(trackId) {
+    try { const m = readJson(path.join(PT_ARCHIVE, trackId, "meta.json"), null); if (m && m.name) return String(m.name).slice(0, 40); } catch {}
+    return "";
+}
 app.post("/polytrack/lb/verifyRecordings", async (req, res) => {
     plbCors(res); plbLoad();
     const b = await plbForm(req);
@@ -3443,7 +3516,11 @@ app.post("/polytrack/lb/verifyRecordings", async (req, res) => {
     for (const r of Array.isArray(results) ? results.slice(0, 500) : []) {
         if (!r || !Number.isSafeInteger(r.id) || !Number.isSafeInteger(r.verifiedState) || r.verifiedState < 0 || r.verifiedState > 4) continue;
         const trackId = PLB.meta.ids[r.id], t = trackId && plbTrack(trackId, false), e = t && t.entries.find(x => x.id === r.id);
-        if (e) { e.state = r.verifiedState; plbSaveSoon(trackId); }
+        if (e) {
+            const was = e.state;
+            e.state = r.verifiedState; plbSaveSoon(trackId);
+            if (was !== PLB_STATE.Verified && e.state === PLB_STATE.Verified) ptPayVerified(trackId, t, e);
+        }
     }
     const trackId = String(b.trackId || ""), maxFrames = parseInt(b.maxFrames, 10) || PLB_MAX_FRAMES;
     if (!plbHex64(trackId)) return res.json({ unverifiedRecordings: [], exhaustive: true, estimatedRemaining: null });

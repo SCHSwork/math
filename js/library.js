@@ -839,6 +839,8 @@ async function checkFixedReports() {
                     if (f.type !== "bug" || !at || at < cutoff || seen["f:" + d.id]) continue;
                     seen["f:" + d.id] = at;
                     items.push({ kind: "bug", name: String(f.title || "your report").slice(0, 80), note: String(f.note || "").slice(0, 200), key: "f:" + d.id, at });
+                    // Gamble Zone tokens for it (the server checks it's really fixed, and pays once)
+                    if (typeof gzEarnBug === "function") gzEarnBug(d.id).then(got => { if (got && typeof notify === "function") notify(`+${got.toLocaleString()} tokens for a report that got something fixed.`, { type: "success", duration: 7000 }); });
                 }
             } catch (e) { console.warn("Couldn't check for fixed bug reports", e); }
         }
