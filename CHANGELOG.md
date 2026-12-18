@@ -2,6 +2,12 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-18 — Scarier jumpscares
+- **Sound:** the scream is now a real recording instead of one made by the browser: five CC0 screams from OpenGameArt ("Screams of horror" and "Female Scream 1"), each mixed with an instant impact, a lower copy of the scream underneath and a deep hit from the CC0 "Horror Hit Soundpack 1", loud from the very first instant (`assets/scare/scream1-5.mp3`, about 27 KB each, plus `shriek.mp3` for the last flash). It loads during the fake crash; the browser-made sound is only the fallback.
+- The scream now starts the instant the face shows. Before, it had its own timer, so when the picture had to wait to load, the scream came first.
+- **Picture:** the old paintings looked like art, not a scare. They're replaced by three ghoul faces drawn for GN 2.0 (pale face out of the dark, hollow black eyes with pinpoint pupils, black streaks, a gaping mouth ringed with teeth), shown whole on black.
+- **Motion:** the face rushes at the screen from the dark (0.11 s), shakes hard the whole time and keeps creeping closer, instead of just appearing and sitting there.
+
 ## 2026-12-18 — Jumpscares show a picture again
 - Jumpscares showed only a black screen: the built-in pictures were linked from Wikimedia Commons at a size (1400 px) Wikimedia no longer serves, so every picture and its backup failed. The four public-domain paintings now live on the site itself (`assets/scare/`, 160–330 KB each), so they load wherever GN 2.0 loads, even on networks that block Wikimedia.
 - A built-in picture is no longer sent as a link: the player's own page picks one of its copies. Links to the old Wikimedia copies from pages that haven't updated yet are swapped for the site's own.

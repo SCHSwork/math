@@ -56,28 +56,28 @@ function gnShowIdentify({ c, n, until }) {
     identifyTimer = setTimeout(gnHideIdentify, left);
 }
 
-// ── Jumpscare (just for fun; Admin Panel → Sessions) ────────────────────────
-// A scary picture lunges at the screen with a scream made on the spot by the
-// browser. It flashes red once and inverted once, well under the safe limit
-// for people sensitive to flashing lights (no more than 3 a second).
+// ── Jumpscare (just for fun; Admin Panel → Sessions, or a bought Jumpscare) ──
+// A ghoul face rushes at the screen, shakes hard and keeps creeping closer,
+// with a real recorded scream at the same instant. It flashes red once and
+// inverted once, well under the safe limit for people sensitive to flashing
+// lights (no more than 3 a second).
 // pic: a picture link the admin added (Admin Panel → Sessions → Jumpscare
-// pictures); one of the built-in pictures (SCARE_BANK) if it's empty or
-// doesn't load.
-// The sound, all made by the browser on the spot (no recordings):
-//  • the error "ding" when the fake error box shows up
-//  • the hit: a deep boom, a horror-movie "stinger" (a clashing chord of
-//    rough tones), and a scream — a voice-like tone shaped by the formants of
-//    an "AAAH" (800 / 1150 / 2900 Hz), jumping up in pitch with a wild
-//    vibrato, two of them slightly out of tune, plus a metallic shriek on top
-//  • all of it pushed through distortion and a limiter, so it's as loud as
-//    the speakers go without turning to mush. About 2 seconds.
-//  • a short shriek with the last inverted flash
-function scareSound(delayMs, dingMs = -1, subMs = -1) {
+// pictures); one of the built-in faces (SCARE_BANK, drawn for GN 2.0 and kept
+// in assets/scare/) if it's empty or doesn't load.
+// The sound (scareAudio): one of five screams (CC0 recordings from OpenGameArt,
+// each mixed with an impact and a deep hit, loud from the first instant), the
+// error "ding" when the fake error box shows up, and a short shriek with the
+// last inverted flash. The sound made by the browser (scareSynth) is only the
+// fallback if a recording didn't load.
+// (Now only the fallback, and the error "ding"; the scream is a recording, see scareAudio)
+function scareSynth(delayMs, dingMs = -1, subMs = -1, shared = null) {
     try {
         const C = window.AudioContext || window.webkitAudioContext;
-        if (!C) return;
-        const ctx = new C();
+        if (!C && !shared) return;
+        const ctx = shared || new C();
         if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        if (delayMs < 0) delayMs = 0;
+        const hitOn = !(dingMs >= 0 && delayMs === 0 && subMs < 0 && shared);   // a ding alone plays no hit
         const t0 = ctx.currentTime, hit = t0 + delayMs / 1000, len = 2.1;
         const limiter = ctx.createDynamicsCompressor();
         limiter.threshold.value = -10; limiter.knee.value = 4; limiter.ratio.value = 20; limiter.attack.value = 0.001; limiter.release.value = 0.15;
@@ -104,6 +104,7 @@ function scareSound(delayMs, dingMs = -1, subMs = -1) {
             env(g, ts, 0.7, 0.08, 0.3); d.connect(g); g.connect(master);
             [1870, 1990, 2650].forEach(f => { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.setValueAtTime(f, ts); o.frequency.exponentialRampToValueAtTime(f * 0.7, ts + 0.3); o.connect(d); o.start(ts); o.stop(ts + 0.32); });
         }
+        if (!hitOn) return;
         // Boom
         {
             const o = ctx.createOscillator(), g = ctx.createGain();
@@ -158,7 +159,7 @@ function scareSound(delayMs, dingMs = -1, subMs = -1) {
             env(sg, hit, 0.18, 0.4, 1.4); sh.connect(sg); sg.connect(master);
             [sh, mod].forEach(n => { n.start(hit); n.stop(hit + len); });
         }
-        setTimeout(() => ctx.close().catch(() => {}), Math.max(delayMs + (len + 0.5) * 1000, subMs + 800));
+        if (!shared) setTimeout(() => ctx.close().catch(() => {}), Math.max(delayMs + (len + 0.5) * 1000, subMs + 800));
     } catch (e) { console.warn("Jumpscare sound failed", e); }
 }
 // Built-in pictures: public-domain paintings (from Wikimedia Commons), kept on
@@ -168,12 +169,39 @@ function scareSound(delayMs, dingMs = -1, subMs = -1) {
 // gets one of these, picked on the player's own side.
 // pos: which part of the picture to fill the screen with.
 const SCARE_BANK = [
-    ["Goya, Saturn Devouring His Son (1819–23)", "saturn.jpg", "50% 18%"],
-    ["Goya, Two Old Men Eating Soup (1819–23)", "soup.jpg", "35% 40%"],
-    ["Fuseli, The Nightmare (1781)", "nightmare.jpg", "38% 30%"],
-    ["Böcklin, Self-Portrait with Death Playing the Fiddle (1872)", "fiddle.jpg", "78% 22%"]
-].map(([title, file, pos]) => ({ title, pos, url: new URL("assets/scare/" + file, location.href).href }));
-function scarePos(url) { const b = SCARE_BANK.find(x => x.url === url); return b ? b.pos : "50% 35%"; }
+    ["Ghoul", "ghoul1.jpg"], ["Ghoul (crooked)", "ghoul2.jpg"], ["Ghoul (wide mouth)", "ghoul3.jpg"]
+].map(([title, file]) => ({ title, url: new URL("assets/scare/" + file, location.href).href }));
+// The built-in faces are drawn on black, so they're shown whole (top of the head
+// to the chin); a picture someone added fills the screen instead
+function scareFit(url) { return SCARE_BANK.some(x => x.url === url) ? "object-fit:contain;object-position:50% 50%;background:#000" : "object-fit:cover;object-position:50% 35%"; }
+// Real recorded screams (CC0 recordings from OpenGameArt, mixed with an impact
+// and a deep hit), one picked at random, and a short shriek for the last flash
+const SCARE_SCREAMS = [1, 2, 3, 4, 5].map(n => new URL(`assets/scare/scream${n}.mp3`, location.href).href);
+const SCARE_SHRIEK = new URL("assets/scare/shriek.mp3", location.href).href;
+const scareBufs = new Map();   // decoded once per page
+// The jumpscare's sound: loads while the fake crash plays, then each part is
+// played at the exact moment its picture shows (hit() with the face, shriek()
+// with the last flash). Falls back to the sound made by the browser if the
+// recording didn't load in time.
+function scareAudio() {
+    let ctx = null;
+    try { const C = window.AudioContext || window.webkitAudioContext; if (C) { ctx = new C(); if (ctx.state === "suspended") ctx.resume().catch(() => {}); } } catch {}
+    const load = url => {
+        if (!ctx) return Promise.reject();
+        if (scareBufs.has(url)) return Promise.resolve(scareBufs.get(url));
+        return fetch(url).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { scareBufs.set(url, buf); return buf; });
+    };
+    let scream = null, shriek = null;
+    load(SCARE_SCREAMS[Math.floor(Math.random() * SCARE_SCREAMS.length)]).then(b => { scream = b; }).catch(() => {});
+    load(SCARE_SHRIEK).then(b => { shriek = b; }).catch(() => {});
+    const play = buf => { const src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1; src.buffer = buf; src.connect(g); g.connect(ctx.destination); src.start(); };
+    return {
+        ding() { if (ctx) try { scareSynth(-1, 0, -1, ctx); } catch {} },
+        hit() { if (!ctx) return; if (scream) play(scream); else try { scareSynth(0, -1, -1, ctx); } catch {} },
+        shriek() { if (ctx && shriek) try { play(shriek); } catch {} },
+        done() { if (ctx) setTimeout(() => ctx.close().catch(() => {}), 2500); }
+    };
+}
 
 // How it goes: their game freezes (it's paused, so it really stops), then a
 // red error bar blinks at the top and a "not responding" box pops up with a
@@ -212,6 +240,7 @@ function gnJumpscare(pic, mode) {
     let picReady = false, backupReady = false;
     { const pre = new Image(); pre.referrerPolicy = "no-referrer"; pre.onload = () => { picReady = true; }; pre.src = okPic; }
     { const pre = new Image(); pre.referrerPolicy = "no-referrer"; pre.onload = () => { backupReady = true; }; pre.src = backup; }
+    const snd = scareAudio();
     const go = () => {
     // Freeze the game for real
     let gw = null;
@@ -223,7 +252,7 @@ function gnJumpscare(pic, mode) {
         el.className = "gn-scare";
         el.setAttribute("aria-hidden", "true");
         el.style.cssText = "position:fixed;inset:0;z-index:2147483647;overflow:hidden;pointer-events:auto;font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;";
-        const artOf = u => `<img alt="" referrerpolicy="no-referrer" src="${esc(u)}" style="width:100%;height:100%;object-fit:cover;object-position:${scarePos(u)};">`;
+        const artOf = u => `<img alt="" referrerpolicy="no-referrer" src="${esc(u)}" style="width:100%;height:100%;${scareFit(u)};">`;
         const code = "0x" + (0x887A0000 + Math.floor(Math.random() * 16)).toString(16).toUpperCase();
         el.innerHTML = `<style>
 #${uid}{position:absolute;inset:0;}
@@ -248,13 +277,15 @@ function gnJumpscare(pic, mode) {
 #${uid}.go .bar, #${uid}.go .dlg, #${uid}.cut .bar, #${uid}.cut .dlg, #${uid}.sub .bar, #${uid}.sub .dlg{display:none;}
 #${uid} .hit{position:absolute;inset:0;display:none;place-items:center;overflow:hidden;cursor:none;}
 #${uid}.go .hit, #${uid}.sub .hit{display:grid;}
-#${uid} .mv{position:absolute;inset:0;display:grid;place-items:center;transform:scale(.14);}
-#${uid}.go .mv{opacity:1;filter:contrast(1.35) brightness(1.08) saturate(.85);transform:scale(1.32);animation:${uid}lunge .1s steps(1) forwards, ${uid}twitch 1.1s steps(1) .3s infinite;}
-@keyframes ${uid}lunge{0%{transform:scale(1.5)}50%{transform:scale(1.32)}}
-@keyframes ${uid}twitch{0%{transform:scale(1.32)}27%{transform:scale(1.36) translate(6px,-4px) rotate(.6deg)}29%{transform:scale(1.32)}58%{transform:scale(1.33) translate(-5px,3px) rotate(-.5deg)}60%{transform:scale(1.32)}86%{transform:scale(1.4) translate(0,6px)}88%{transform:scale(1.32)}}
-#${uid}.sub .mv{opacity:1;animation:none;transform:scale(1.45);filter:invert(1) contrast(1.8) brightness(1.1);}
+#${uid} .mv{position:absolute;inset:0;display:grid;place-items:center;transform:scale(.3);}
+#${uid}.go .hit{animation:${uid}shake .42s steps(1) infinite;}
+#${uid}.go .mv{opacity:1;filter:contrast(1.4) brightness(1.15);animation:${uid}rush .11s cubic-bezier(.6,0,1,.6) forwards, ${uid}creep 1.6s linear .11s forwards;}
+@keyframes ${uid}rush{from{transform:scale(.35)}to{transform:scale(1.3)}}
+@keyframes ${uid}creep{from{transform:scale(1.3)}to{transform:scale(1.75)}}
+@keyframes ${uid}shake{0%{translate:0 0;rotate:0deg}8%{translate:-22px 14px;rotate:-1.2deg}16%{translate:18px -18px;rotate:1deg}25%{translate:-12px -10px;rotate:.4deg}33%{translate:24px 12px;rotate:-.8deg}41%{translate:-20px 4px;rotate:1.3deg}50%{translate:8px 20px;rotate:-.3deg}58%{translate:-16px -20px;rotate:.9deg}66%{translate:20px 6px;rotate:-1.1deg}75%{translate:-8px 16px;rotate:.5deg}83%{translate:14px -12px;rotate:-.6deg}91%{translate:-24px -4px;rotate:1deg}}
+#${uid}.sub .mv{opacity:1;animation:none;transform:scale(1.85);filter:invert(1) contrast(1.8) brightness(1.1);}
 #${uid} .layer{position:absolute;inset:0;display:grid;place-items:center;}
-#${uid} .layer > *{width:100%;height:100%;}
+#${uid} .layer > *{position:absolute;inset:0;width:100%;height:100%;}
 #${uid} .r, #${uid} .c{mix-blend-mode:screen;opacity:0;}
 #${uid} .r{filter:sepia(1) saturate(8) hue-rotate(-40deg);--dx:-26px;}
 #${uid} .c{filter:sepia(1) saturate(6) hue-rotate(140deg);--dx:26px;}
@@ -291,7 +322,7 @@ function gnJumpscare(pic, mode) {
         const st = el.querySelector("#" + uid);
         if (!instant) {
             setTimeout(() => st.classList.add("err"), SCARE_FREEZE_MS);
-            setTimeout(() => st.classList.add("box"), SCARE_BOX_MS);
+            setTimeout(() => { st.classList.add("box"); snd.ding(); }, SCARE_BOX_MS);
         }
         // Never hit with nothing to show (that was just a black screen): wait up to
         // 3 more seconds for a picture; the built-in one is on this site, so it's quick
@@ -299,15 +330,16 @@ function gnJumpscare(pic, mode) {
             if (!picReady && !backupReady && waited < 3000) { setTimeout(() => hit(waited + 150), 150); return; }
             if (!picReady && backupReady && okPic !== backup) { okPic = backup; useBackup(); }
             st.classList.add("go");
+            snd.hit();
             later();
         };
         setTimeout(() => hit(), SCARE_HIT_MS);
         // The rest follows the hit (later if it waited for the picture)
         const later = () => {
             setTimeout(() => { st.classList.remove("go"); st.classList.add("cut"); }, SCARE_CUT_MS - SCARE_HIT_MS);
-            setTimeout(() => { st.classList.remove("cut"); st.classList.add("sub"); }, SCARE_SUB_MS - SCARE_HIT_MS);
+            setTimeout(() => { st.classList.remove("cut"); st.classList.add("sub"); snd.shriek(); }, SCARE_SUB_MS - SCARE_HIT_MS);
             setTimeout(() => { st.classList.remove("sub"); st.classList.add("cut"); }, SCARE_SUB_MS + 90 - SCARE_HIT_MS);
-            setTimeout(() => { el.style.transition = "opacity .3s"; el.style.opacity = "0"; setTimeout(() => el.remove(), 350); }, SCARE_END_MS - SCARE_HIT_MS);
+            setTimeout(() => { el.style.transition = "opacity .3s"; el.style.opacity = "0"; setTimeout(() => el.remove(), 350); snd.done(); }, SCARE_END_MS - SCARE_HIT_MS);
         };
         return el;
     };
@@ -317,7 +349,6 @@ function gnJumpscare(pic, mode) {
         else if (fs && fs !== document.documentElement) fs.appendChild(build(document));
         else build(document);
     } catch { build(document); }
-    scareSound(SCARE_HIT_MS, instant ? -1 : SCARE_BOX_MS, SCARE_SUB_MS);
     // The game carries on afterwards
     setTimeout(() => {
         try { if (gw && gw.__gnPause) gw.__gnPause(false); } catch {}
