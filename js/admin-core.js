@@ -69,6 +69,15 @@ async function syncMyProfileAndRoles(user) {
     if (typeof refreshAccountButtonAdmin === "function") refreshAccountButtonAdmin();
     // Messages from the mods (and, for staff, players' replies), live (realtime.js)
     if (typeof gnStartInbox === "function") gnStartInbox(user);
+    // Opened with ?abilities (the "Use now" button in Gamble Zone): straight to Abilities
+    try {
+        const q = new URLSearchParams(location.search);
+        if (q.has("abilities")) {
+            q.delete("abilities");
+            history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+            openAbilitiesPanel();
+        }
+    } catch (e) {}
     // Now that the role is known: tell staff about games waiting to be tested
     if (typeof notifyNewLibraryGames === "function") notifyNewLibraryGames();
     // Owner's browser (GitHub token saved): make sure this account is the owner

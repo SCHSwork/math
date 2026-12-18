@@ -57,7 +57,8 @@ async function tshBuy(i, tab) {
             if (tshMe().bal < i.price) { notify(`You need ${tshFmt(i.price - tshMe().bal)} more tokens for that.`, { type: "error" }); return; }
             if (i.price >= 50000 && !(await askConfirm(`Buy ${i.name} for ${tshFmt(i.price)} tokens?`, { title: "Buy it?", confirmText: "Buy" }))) return;
             const d = await gzApi("post", "buy", { slot: i.slot, id: i.id });
-            if (d.ability) notify(d.ability.kind === "1" ? `Bought! Use it in Account → Abilities.` : `Bought! Yours until ${new Date(d.ability.until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.`, { type: "success" });
+            if (d.ability) notify(d.ability.kind === "1" ? `Bought! You have ${d.ability.uses} to use.` : `Bought! Yours until ${new Date(d.ability.until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.`,
+                { type: "success", duration: 9000, action: { label: "Use now", onClick: () => tshUseNow() } });
             else if (d.shieldUntil) notify(`Shielded until ${new Date(d.shieldUntil).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.`, { type: "success" });
             else if (d.rewindUntil) notify(`Save Rewind keeps 7 days until ${new Date(d.rewindUntil).toLocaleDateString()}.`, { type: "success" });
             else notify(`Bought ${i.name}!`, { type: "success" });
@@ -162,7 +163,20 @@ function tshLook(main) {
 }
 
 // ── Abilities and Shields ────────────────────────────────────────────────────
+// Straight to Account → Abilities (with what was just bought loaded first)
+async function tshUseNow() {
+    if (typeof loadMyPerks === "function") await loadMyPerks(cloudUser, true);
+    if (typeof rentChanged === "function") rentChanged();
+    openAbilitiesPanel();
+}
 function tshAbilities(main) {
+    if (typeof myPerks === "function" && myPerks()) {
+        const go = document.createElement("button");
+        go.type = "button"; go.className = "settings-button tsh-use";
+        go.innerHTML = `${gnIcon("bolt")} Use your abilities`;
+        go.onclick = () => tshUseNow();
+        main.appendChild(go);
+    }
     tshSection(main, "Abilities", "Use them on other players in Account → Abilities. One use is used up; a 24-hour pass works again after a wait. Someone who was just hit can't be hit again for 5 minutes.",
         tshItems("ability").map(i => tshItemEl(i, "abilities", `<span class="tsh-ab ${i.v.startsWith("scare") ? "scare" : "troll"}">${gnIcon(i.v.startsWith("scare") ? "ghost" : "dice")}<small>${i.v.endsWith("day") ? "24h" : "1 use"}</small></span>`)));
     tshSection(main, "Shield", "Other players' Jumpscares and Pranks can't reach you while it lasts. Buying more adds time.",

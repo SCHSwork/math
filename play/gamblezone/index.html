@@ -45,6 +45,8 @@ a { color: var(--acc); }
 .win { color: var(--acc); }
 .lose { color: var(--red); }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111827; border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; z-index: 50; box-shadow: 0 8px 30px #0008; }
+.toast.use { display: flex; align-items: center; gap: 12px; }
+.toast.use a.go { background: var(--acc); color: #04210f; padding: 6px 12px; border-radius: 8px; text-decoration: none; font-weight: 800; white-space: nowrap; }
 .toast.gift { bottom: auto; top: 80px; display: grid; gap: 8px; min-width: 260px; max-width: 90vw; border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 12px 40px #000a; animation: pop .3s; }
 .vpc { display: inline-flex; flex-direction: column; align-items: center; gap: 14px; margin: 0 4px; cursor: pointer; }
 .vpc .card { margin-right: 0; width: 82px; height: 116px; font-size: 26px; padding: 6px 8px; transition: transform .15s; }
@@ -152,6 +154,14 @@ async function call(path, body) {
 }
 const get = p => call(p), post = (p, b = {}) => call(p, b);
 const pub = p => fetch(API + p).then(r => r.json());
+// After buying an ability: a notice with a button that opens GN 2.0 at Account → Abilities
+function useNowToast(msg) {
+  document.querySelectorAll(".toast.use").forEach(t => t.remove());
+  const t = h(`<div class="toast win use"><span>${esc(msg)}</span><a class="go" href="../../?abilities" target="gn2-main">Use now</a></div>`);
+  document.body.appendChild(t);
+  t.querySelector("a").onclick = () => setTimeout(() => t.remove(), 300);
+  setTimeout(() => t.remove(), 12000);
+}
 function toast(msg, cls) { const t = h(`<div class="toast ${cls || ""}">${esc(msg)}</div>`); document.body.appendChild(t); setTimeout(() => t.remove(), Math.max(2600, String(msg).length * 55)); }
 async function tryIt(fn) { try { return await fn(); } catch (e) { toast(e.message, "lose"); } }
 
@@ -653,7 +663,7 @@ VIEWS.shop = m => {
       if (it && it.price >= 100000 && !confirm(`Buy ${it.name} for ${fmt(it.price)} tokens?`)) return;
       const d = await post("buy", { slot, id });
       if (d.shieldUntil) toast(`Shielded until ${new Date(d.shieldUntil).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.`, "win");
-      else if (d.ability) toast(d.ability.kind === "1" ? `Bought! You have ${d.ability.uses} to use in GN 2.0 → Account → Abilities.` : `Bought! Yours until ${new Date(d.ability.until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}. Use it in GN 2.0 → Account → Abilities.`, "win");
+      else if (d.ability) useNowToast(d.ability.kind === "1" ? `Bought! You have ${d.ability.uses} to use.` : `Bought! Yours until ${new Date(d.ability.until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}.`);
       else if (slot === "site") toast("Unlocked! Turn it on in GN 2.0 → Settings → Colors.", "win");
       else toast("Bought!", "win");
       paint(); }); });

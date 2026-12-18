@@ -4262,6 +4262,8 @@ body.reduced-motion .gz-banner.bn-aurora { animation: none; }
 .tsh-top a { color: var(--primary); }
 .tsh-top .tsh-play { width: auto; margin: 0; display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none; color: #fff; }
 .tsh-play svg { width: 16px; height: 16px; }
+.tsh-use { width: 100%; margin: 0 0 0.75rem; display: flex; align-items: center; justify-content: center; gap: 0.4rem; font-weight: 700; }
+.tsh-use svg { width: 16px; height: 16px; }
 .tsh-tabs { display: flex; gap: 0.25rem; padding: 0 14px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; flex: none; }
 .tsh-tabs button { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.7rem 0.8rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-muted); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .tsh-tabs button svg { width: 17px; height: 17px; }

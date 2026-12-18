@@ -6,6 +6,7 @@ All the changes to GN 2.0, newest first.
 - A Jumpscare or Prank (one use or 24-hour pass) bought in the shop or in Gamble Zone didn't show in Account → Abilities until the page was reloaded: the site only checked for abilities when it opened. Reported by surron.
 - The site now watches the player's abilities live (through the GN 2.0 Server's stream, so no extra Firebase reads), so the Abilities button appears in every open tab the moment one is bought, including from Gamble Zone in another tab.
 - The server updates its own copy the instant it gives an ability, instead of waiting for Firebase's watch to catch up.
+- Buying a Jumpscare or Prank now shows a Use now button that goes straight to Abilities, in the shop on GN 2.0 and on the Gamble Zone page (which opens GN 2.0 at Abilities). The shop's Abilities tab also has a Use your abilities button for anyone who has some.
 
 ## 2026-12-17 — githack retired as a game source
 - githack is no longer used for anything: it was too unreliable. Links games have to it are moved to jsDelivr (or its Fastly, G-Core and Cloudflare networks), GitHub, or the GN 2.0 Server, as if githack were always down, so they're never waited on.
