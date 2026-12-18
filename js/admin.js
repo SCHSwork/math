@@ -539,9 +539,10 @@ function findScreenButton(id, name) {
             : `Jumpscare ${name}? Their game freezes, a fake error pops up, then ${getScarePics().length ? "one of your jumpscare pictures" : "a scary picture"} fills their screen with a scream and two red flashes. About 7 seconds; their game carries on after.`, { title: "Jumpscare?", confirmText: "Do it" }))) return;
         boo.disabled = true;
         try {
-            // Your pictures if you've added some, otherwise the built-in public-domain ones
-            const own = getScarePics(), pool = own.length ? own : (typeof SCARE_BANK !== "undefined" ? SCARE_BANK.map(b => b.url) : []);
-            const pic = pool.length ? pool[Math.floor(Math.random() * pool.length)] : "";
+            // Your pictures if you've added some; otherwise none is sent and their
+            // page uses one of its built-in public-domain ones (kept on the site)
+            const own = getScarePics();
+            const pic = own.length ? own[Math.floor(Math.random() * own.length)] : "";
             await cloudDb.collection("identify").doc(id).set({
                 ...(pic ? { u: pic } : {}),
                 m: getScareStyle(), k: "scare", c: "red", n: 1, until: firebase.firestore.Timestamp.fromMillis(serverNow() + 15000),
@@ -1644,8 +1645,7 @@ function drawPerkPeople() {
             const why = await perkTargetBlocked(p.id, acct, "scare");
             if (why) { notify(why, { duration: 8000 }); return; }
             if (!(await askConfirm(`Jumpscare ${name}? ${getScareStyle() === "sneaky" ? "At a random moment in the next 4–14 seconds, with no warning, a scary picture fills their screen with a scream. About 2 seconds" : getScareStyle() === "instant" ? "A scary picture fills their screen right away with a scream. About 2 seconds" : "Their game freezes, a fake error pops up, then a scary picture fills their screen with a scream. About 7 seconds"}; their game carries on after. You can do it again in ${cooldownText(perks.scare)}.`, { title: "Jumpscare?", confirmText: "Do it" }))) return;
-            const pool = typeof SCARE_BANK !== "undefined" ? SCARE_BANK.map(x => x.url) : [];
-            const pic = pool.length ? pool[Math.floor(Math.random() * pool.length)] : "";
+            const pic = "";   // their page picks one of its built-in pictures
             await usePerk("scare", b => b.set(cloudDb.collection("identify").doc(p.id), perkMark({
                 ...(pic ? { u: pic } : {}),
                 m: getScareStyle(), k: "scare", c: "red", n: 1, until: firebase.firestore.Timestamp.fromMillis(serverNow() + 15000),

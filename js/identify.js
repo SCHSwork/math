@@ -161,15 +161,18 @@ function scareSound(delayMs, dingMs = -1, subMs = -1) {
         setTimeout(() => ctx.close().catch(() => {}), Math.max(delayMs + (len + 0.5) * 1000, subMs + 800));
     } catch (e) { console.warn("Jumpscare sound failed", e); }
 }
-// Pictures to use (Admin Panel → Sessions picks one at random, or yours):
-// public-domain paintings on Wikimedia Commons, linked rather than copied.
+// Built-in pictures: public-domain paintings (from Wikimedia Commons), kept on
+// the site itself in assets/scare/ so they load wherever GN 2.0 loads. (They used
+// to be linked from Wikimedia, which now refuses pictures at sizes it doesn't
+// offer, so every jumpscare showed only black.) A jumpscare with no picture link
+// gets one of these, picked on the player's own side.
 // pos: which part of the picture to fill the screen with.
 const SCARE_BANK = [
-    ["Goya, Saturn Devouring His Son (1819–23)", "Francisco_de_Goya,_Saturno_devorando_a_su_hijo_(1819-1823).jpg", "50% 18%"],
-    ["Goya, Two Old Men Eating Soup (1819–23)", "Viejos_comiendo_sopa.jpg", "35% 40%"],
-    ["Fuseli, The Nightmare (1781)", "John_Henry_Fuseli_-_The_Nightmare.JPG", "38% 30%"],
-    ["Böcklin, Self-Portrait with Death Playing the Fiddle (1872)", "Arnold_Boecklin-fiedelnder_Tod.jpg", "78% 22%"]
-].map(([title, file, pos]) => ({ title, pos, url: "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(file) + "?width=1400" }));
+    ["Goya, Saturn Devouring His Son (1819–23)", "saturn.jpg", "50% 18%"],
+    ["Goya, Two Old Men Eating Soup (1819–23)", "soup.jpg", "35% 40%"],
+    ["Fuseli, The Nightmare (1781)", "nightmare.jpg", "38% 30%"],
+    ["Böcklin, Self-Portrait with Death Playing the Fiddle (1872)", "fiddle.jpg", "78% 22%"]
+].map(([title, file, pos]) => ({ title, pos, url: new URL("assets/scare/" + file, location.href).href }));
 function scarePos(url) { const b = SCARE_BANK.find(x => x.url === url); return b ? b.pos : "50% 35%"; }
 
 // How it goes: their game freezes (it's paused, so it really stops), then a
@@ -196,7 +199,9 @@ function gnJumpscare(pic, mode) {
     // The picture: the one sent, or a built-in one; plus a built-in backup in
     // case it doesn't load
     const bank = SCARE_BANK.map(b => b.url), pickBank = not => { const l = bank.filter(u => u !== not); return l[Math.floor(Math.random() * l.length)] || bank[0]; };
-    let okPic = typeof pic === "string" && /^https:\/\/[^\s"'<>]+$/.test(pic) ? pic : pickBank("");
+    // A link from an older page to the old Wikimedia copies: use our own copy
+    const linkOk = typeof pic === "string" && /^https:\/\/[^\s"'<>]+$/.test(pic) && !/(^|\.)wikimedia\.org\//.test(pic.replace(/^https:\/\//, ""));
+    let okPic = linkOk ? pic : pickBank("");
     const backup = pickBank(okPic);
     const uid = "gs" + Math.random().toString(36).slice(2, 8);
     let gameName = "";
@@ -288,15 +293,22 @@ function gnJumpscare(pic, mode) {
             setTimeout(() => st.classList.add("err"), SCARE_FREEZE_MS);
             setTimeout(() => st.classList.add("box"), SCARE_BOX_MS);
         }
-        setTimeout(() => {
-            // The picture didn't load in time: the built-in backup instead, if it has
+        // Never hit with nothing to show (that was just a black screen): wait up to
+        // 3 more seconds for a picture; the built-in one is on this site, so it's quick
+        const hit = (waited = 0) => {
+            if (!picReady && !backupReady && waited < 3000) { setTimeout(() => hit(waited + 150), 150); return; }
             if (!picReady && backupReady && okPic !== backup) { okPic = backup; useBackup(); }
             st.classList.add("go");
-        }, SCARE_HIT_MS);
-        setTimeout(() => { st.classList.remove("go"); st.classList.add("cut"); }, SCARE_CUT_MS);
-        setTimeout(() => { st.classList.remove("cut"); st.classList.add("sub"); }, SCARE_SUB_MS);
-        setTimeout(() => { st.classList.remove("sub"); st.classList.add("cut"); }, SCARE_SUB_MS + 90);
-        setTimeout(() => { el.style.transition = "opacity .3s"; el.style.opacity = "0"; setTimeout(() => el.remove(), 350); }, SCARE_END_MS);
+            later();
+        };
+        setTimeout(() => hit(), SCARE_HIT_MS);
+        // The rest follows the hit (later if it waited for the picture)
+        const later = () => {
+            setTimeout(() => { st.classList.remove("go"); st.classList.add("cut"); }, SCARE_CUT_MS - SCARE_HIT_MS);
+            setTimeout(() => { st.classList.remove("cut"); st.classList.add("sub"); }, SCARE_SUB_MS - SCARE_HIT_MS);
+            setTimeout(() => { st.classList.remove("sub"); st.classList.add("cut"); }, SCARE_SUB_MS + 90 - SCARE_HIT_MS);
+            setTimeout(() => { el.style.transition = "opacity .3s"; el.style.opacity = "0"; setTimeout(() => el.remove(), 350); }, SCARE_END_MS - SCARE_HIT_MS);
+        };
         return el;
     };
     try {

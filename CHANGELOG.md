@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-18 — Jumpscares show a picture again
+- Jumpscares showed only a black screen: the built-in pictures were linked from Wikimedia Commons at a size (1400 px) Wikimedia no longer serves, so every picture and its backup failed. The four public-domain paintings now live on the site itself (`assets/scare/`, 160–330 KB each), so they load wherever GN 2.0 loads, even on networks that block Wikimedia.
+- A built-in picture is no longer sent as a link: the player's own page picks one of its copies. Links to the old Wikimedia copies from pages that haven't updated yet are swapped for the site's own.
+- A jumpscare never hits with nothing to show: if the picture isn't loaded yet it waits up to 3 more seconds, and a custom picture that fails uses a built-in one.
+
 ## 2026-12-18 — Firebase use: fewer reads, honest counts
 - Live Save promotion (a Live Save becoming the Firebase cloud save) no longer reads the save record from Firebase first: the GN 2.0 Server already keeps a live copy of it. That was the server's biggest reader (761 reads by mid-morning). The transaction that does the write still re-reads the record, so a copy a moment behind can't overwrite newer progress. Checking which game data Firebase already has is now counted too (`liveSavePromote:blobs`).
 - Usage counts were too high: about 40 places counted a Firebase call by hand that the automatic counter already counts (the profile heartbeat, game stats, reports and messages, error reports, admin screens), so those were counted twice, the second time as "other". Those hand counts are gone, and every remaining one has a label, so "other" should now be close to empty and the server status shows what really uses Firebase.
