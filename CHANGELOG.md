@@ -2,6 +2,12 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-17 — The GN 2.0 Server reads Firebase for everyone
+- The server keeps one live copy of the small things every tab used to read from Firebase itself: roles (admin, mod, suspended), abilities, the cloud save record, boots, Find screen and pranks, site mode and messages from mods. Tabs get them from the server (`/api/fs/me` and a live stream), so Firebase is read once per change instead of once per tab, and again every time school Wi-Fi dropped the connection.
+- Nothing gets worse when the server can't help: any part it doesn't have live, and everything when it can't be reached, comes from Firebase the way it always did. A cloud save is only trusted from the server when it says this device's save is still the newest; anything else (another device saved) is checked with Firebase, and Firebase is asked at least every 30 minutes anyway.
+- The server's own save sync uses the live copy too, and its boots listener no longer reads every boot ever made on each restart.
+- Firebase use is now counted per feature, from every browser (for the whole day, not just who's online) and from the server, and shown in the server status (`firebase`). The site's usage pacer uses this fuller count.
+
 ## 2026-12-17 — Fewer Firebase reads for ratings
 - Ratings and broken reports now come from the GN 2.0 Server, which keeps one live copy. Before, every open browser read all 16 ratings documents from Firebase about every 10 minutes, roughly half of the free daily reads on a busy school day. Browsers only read Firebase themselves if the server can't be reached, and those reads are now counted by the usage pacer.
 

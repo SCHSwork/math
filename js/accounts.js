@@ -522,7 +522,13 @@ function countFirestoreUse() {
         const counted = function () {
             const out = orig.apply(this, arguments);
             if (out && typeof out.then === "function") {
-                out.then(res => { const [r, w] = cost(res); fbCount(r, w); noteFbOk(); }, e => noteFbError(e));
+                // What it's for: the collection (saves, profiles, gameStats…)
+                let tag = "query";
+                try {
+                    const path = this.path || (this._delegate && this._delegate._query && this._delegate._query.path && this._delegate._query.path.canonicalString && this._delegate._query.path.canonicalString()) || "";
+                    if (path) tag = String(path).split("/")[0] || tag;
+                } catch {}
+                out.then(res => { const [r, w] = cost(res); fbCount(r, w, tag); noteFbOk(); }, e => noteFbError(e));
             }
             return out;
         };
@@ -666,7 +672,24 @@ function savePart(kind, name) {
 function homeSavesNote() { return Date.now() < homeSavesDownUntil ? " (the GN 2.0 Server may be down right now)" : ""; }
 async function fetchCloudMeta() {
     const snap = await saveDocRef().get();
+    try { localStorage.setItem("gnmath-meta-checked", JSON.stringify({ uid: cloudUser && cloudUser.uid, at: Date.now() })); } catch {}
     return snap.exists ? snap.data() : null;
+}
+// The save record from the GN 2.0 Server's live copy (js/fs-mirror.js), but only
+// when it says this device's save is still the newest. Anything else (another
+// device saved, the server doesn't have it live, or Firebase wasn't asked in
+// the last 30 minutes) is read from Firebase, which decides as it always has.
+async function fetchCloudMetaQuick() {
+    let checked = null;
+    try { checked = JSON.parse(localStorage.getItem("gnmath-meta-checked") || "null"); } catch {}
+    if (checked && cloudUser && checked.uid === cloudUser.uid && Date.now() - checked.at < 30 * 60000 && typeof gnMirrorMeDoc === "function") {
+        try {
+            const snap = await gnMirrorMeDoc("saves", true);
+            const meta = snap && snap.exists ? snap.data() : null;
+            if (meta && meta.gen && meta.gen === localStorage.getItem(CLOUD.keys.syncedGen) && cloudUser && !cloudUser.isAnonymous) return meta;
+        } catch {}
+    }
+    return fetchCloudMeta();
 }
 // ── Making autosave dependable ───────────────────────────────────────────────
 // • A save asked for while another is running isn't dropped: it runs right
@@ -862,7 +885,7 @@ async function uploadCloudSaveNow({ force = false, background = false } = {}) {
             return false;
         }
         noteSaveState("saving", { step: "Checking your account", startedAt: Date.now(), part: 0, parts: 0 }); setCloudStatus("Saving…");
-        const meta = await cloudStep(fetchCloudMeta(), 30000, "Checking your account");
+        const meta = await cloudStep(fetchCloudMetaQuick(), 30000, "Checking your account");
         clearTimeout(cloudSyncRetryTimer); cloudSyncRetryDelay = 0;
         if (typeof liveAdopt === "function") liveAdopt(meta);
         // The last try did finish, only its answer was too slow: that newest save
@@ -1161,7 +1184,7 @@ async function downloadCloudSave({ previous = "", whenIdle = false, skipDeviceCo
 // Runs right after sign-in (or on page load when already signed in)
 async function cloudSyncOnSignIn() {
     try {
-        const meta = await cloudStep(fetchCloudMeta(), 30000, "Checking your account");
+        const meta = await cloudStep(fetchCloudMetaQuick(), 30000, "Checking your account");
         clearTimeout(cloudSyncRetryTimer); cloudSyncRetryDelay = 0;
         if (typeof liveAdopt === "function") liveAdopt(meta);
         const localGen = localStorage.getItem(CLOUD.keys.syncedGen);
@@ -1247,7 +1270,7 @@ async function checkNewerCloudSave(minGap = 60000) {
     cloudNewerCheckAt = Date.now();
     cloudNewerBusy = true;
     try {
-        const meta = await cloudStep(fetchCloudMeta(), 20000, "Checking for newer progress");
+        const meta = await cloudStep(fetchCloudMetaQuick(), 20000, "Checking for newer progress");
         if (typeof liveAdopt === "function") liveAdopt(meta);
         if (!cloudUser || !meta || !meta.gen || meta.gen === localStorage.getItem(CLOUD.keys.syncedGen) || cloudBusy) return;
         if (gameIsOpen()) {
@@ -2482,6 +2505,7 @@ async function initCloudAccounts() {
             if (user) { rememberUsername(user); rememberLogin(user); }
             const wasSignedIn = !!cloudUser;
             cloudUser = user;
+            window.gnAuthKnown = true;   // (js/fs-mirror.js waits for this)
             updateAccountButton();
             // An account the owner let in gets past the closed screen
             if (typeof applyOwnerSiteMode === "function") applyOwnerSiteMode();

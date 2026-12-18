@@ -1452,7 +1452,7 @@ async function usePerk(k, apply, log) {
         else { const b = cloudDb.batch(); mark(b); apply(b); await b.commit(); }
     } catch (e) {
         if (/permission/i.test(String(e && (e.code || e.message)))) {
-            await loadMyPerks();
+            await loadMyPerks(cloudUser, true);
             throw new Error(myPerks() && k in myPerks() ? (perkPlan(k).at <= Date.now() ? "they were probably just hit by someone else (wait 5 minutes), or the site's rules haven't caught up yet." : "it isn't ready yet. Wait for the timer.") : "you don't have that ability anymore.");
         }
         throw e;
@@ -1475,7 +1475,7 @@ async function openAbilitiesPanel() {
     body.contentEditable = false;
     document.getElementById("popupOverlay").style.display = "flex";
     body.innerHTML = `<p class="admin-summary">Loading…</p>`;
-    await loadMyPerks();
+    await loadMyPerks(cloudUser, true);
     const perks = myPerks();
     if (!perks) {
         body.innerHTML = `<div class="ab-empty">${gnIcon("ghost")}<h3>No abilities yet</h3>

@@ -25,15 +25,15 @@ function getLiveSiteModeAt() {
 
 (function () {
     if (typeof FIREBASE_CONFIG === "undefined" || !FIREBASE_CONFIG) return;
-    const count = (r) => { try { if (typeof fbCount === "function") fbCount(r, 0); } catch {} };
+    const count = (r, snap, tag = "live") => { if (snap && snap.gnMirror) return; try { if (typeof fbCount === "function") fbCount(r, 0, tag); } catch {} };
     const ms = v => v && typeof v.toMillis === "function" ? v.toMillis() : 0;
 
     function start() {
         // ── Boots ────────────────────────────────────────────────────────────
         const sid = typeof window.gnSessionId === "function" ? window.gnSessionId() : "";
         if (/^[A-Za-z0-9]{20}$/.test(sid) && window.gnBoot) {
-            cloudDb.collection("boots").doc(sid).onSnapshot(snap => {
-                count(1);
+            gnLiveDocOr(cloudDb.collection("boots").doc(sid), "boots/" + sid, snap => {
+                count(1, snap, "boots");
                 const d = snap.exists ? snap.data() || {} : null;
                 const until = d ? ms(d.until) : 0;
                 if (until > Date.now()) window.gnBoot.apply({ until, reason: String(d.reason || "").slice(0, 200) });
@@ -43,8 +43,8 @@ function getLiveSiteModeAt() {
         // ── Find screen, jumpscares and pranks (identify.js) ─────────────────
         if (/^[A-Za-z0-9]{20}$/.test(sid) && typeof gnShowIdentify === "function") listenIdentify(sid);
         // ── Site mode ────────────────────────────────────────────────────────
-        cloudDb.collection("site").doc("mode").onSnapshot(snap => {
-            count(1);
+        gnLiveDocOr(cloudDb.collection("site").doc("mode"), "site/mode", snap => {
+            count(1, snap, "site");
             if (!snap.exists) return;
             const d = snap.data() || {};
             const at = ms(d.at);
@@ -90,7 +90,7 @@ function getLiveSiteModeAt() {
         const shielded = async () => {
             if (typeof cloudUser === "undefined" || !cloudUser) return false;
             if (Date.now() - shieldAt > 20000) {
-                try { const s = await cloudDb.collection("shields").doc(cloudUser.uid).get(); count(1); shieldUntil = s.exists && s.data().until ? ms(s.data().until) : 0; shieldAt = Date.now(); }
+                try { const s = await cloudDb.collection("shields").doc(cloudUser.uid).get(); shieldUntil = s.exists && s.data().until ? ms(s.data().until) : 0; shieldAt = Date.now(); }
                 catch { return false; }
             }
             return shieldUntil > Date.now();
@@ -116,12 +116,14 @@ function getLiveSiteModeAt() {
         };
         const subscribe = () => {
             first = true;
-            unsub = ref.onSnapshot(snap => {
-                count(1);
+            unsub = gnLiveDocOr(ref, "identify/" + sid, snap => {
+                count(1, snap, "identify");
                 retry = 0;
                 // The first answer is what was already there when the page opened (or
-                // reconnected); after that, every change was just sent by an admin
-                const live = !first && !snap.metadata.fromCache;
+                // reconnected); after that, every change was just sent by an admin.
+                // (gnResync: the same document again after switching between the
+                // GN 2.0 Server and Firebase, js/fs-mirror.js: not a new one)
+                const live = !first && !snap.metadata.fromCache && !snap.gnResync;
                 first = false;
                 const d = snap.exists ? snap.data() || {} : null;
                 const at = d ? ms(d.at) : 0;
@@ -204,7 +206,12 @@ const INBOX_SHOWN_KEY = "gnmath-inbox-shown";       // { <uid>: at of the last n
 const MOD_INBOX_SEEN_KEY = "gnmath-mod-inbox-seen"; // at of the last player reply shown to staff here
 let inboxUid = "", inboxStop = null, modInboxStop = null, inboxRetry = 0, inboxRetryTimer = null;
 function inboxMs(v) { return v && typeof v.toMillis === "function" ? v.toMillis() : 0; }
-function inboxCount() { try { if (typeof fbCount === "function") fbCount(1, 0); } catch {} }
+function inboxCount(snap) { if (snap && snap.gnMirror) return; try { if (typeof fbCount === "function") fbCount(1, 0, "inbox"); } catch {} }
+// Live through the GN 2.0 Server when it can (js/fs-mirror.js), else Firebase
+function gnLiveDocOr(ref, path, onNext, onError) {
+    if (typeof gnLiveDoc === "function") return gnLiveDoc(path, onNext, onError);
+    return ref.onSnapshot(onNext, onError);
+}
 function inboxReadJson(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } }
 function setInboxBadge(n) {
     const btn = document.getElementById("accountButton");
@@ -262,8 +269,8 @@ function gnStartInbox(user) {
         stopInbox();
         inboxRetryTimer = setTimeout(() => { if (inboxUid === uid) { inboxUid = ""; gnStartInbox(cloudUser); } }, Math.min(120000, 5000 * 2 ** inboxRetry++));
     };
-    inboxStop = cloudDb.collection("inbox").doc(uid).onSnapshot(snap => {
-        inboxCount();
+    inboxStop = gnLiveDocOr(cloudDb.collection("inbox").doc(uid), "inbox/" + uid, snap => {
+        inboxCount(snap);
         inboxRetry = 0;
         const d = snap.exists ? snap.data() || {} : {};
         window.gnInboxState = { n: Math.max(0, Number(d.n) || 0), fid: String(d.fid || ""), title: String(d.title || ""), by: String(d.by || ""), at: inboxMs(d.at) };
@@ -272,8 +279,8 @@ function gnStartInbox(user) {
     }, retry);
     if (staff) {
         let first = true;
-        modInboxStop = cloudDb.collection("modInbox").doc("latest").onSnapshot(snap => {
-            inboxCount();
+        modInboxStop = gnLiveDocOr(cloudDb.collection("modInbox").doc("latest"), "modInbox/latest", snap => {
+            inboxCount(snap);
             const d = snap.exists ? snap.data() || {} : null;
             const at = d ? inboxMs(d.at) : 0;
             const seen = Number(inboxReadJson(MOD_INBOX_SEEN_KEY)) || 0;

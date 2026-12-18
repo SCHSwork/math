@@ -201,6 +201,7 @@ function startLiveListeners() {
     const again = fn => setTimeout(fn, Math.min(300000, 5000 * 2 ** retry++));
     // New Find screens, jumpscares and pranks (a receipt written back isn't a new one)
     const watchIdentify = () => db.collection("identify").where("at", ">", since).onSnapshot(snap => {
+        srvCount("gnLight", snap.docChanges().length);
         retry = 0;
         for (const ch of snap.docChanges()) {
             if (ch.type === "removed" || !liveClients.has(ch.doc.id)) continue;
@@ -212,7 +213,9 @@ function startLiveListeners() {
     }, e => { log("live identify listener", e.message); again(watchIdentify); });
     // Boots: put in place, changed or lifted
     let firstBoots = true;
-    const watchBoots = () => db.collection("boots").onSnapshot(snap => {
+    // (only boots still in place: the whole collection was read on every restart)
+    const watchBoots = () => db.collection("boots").where("until", ">", admin.firestore.Timestamp.now()).onSnapshot(snap => {
+        srvCount("gnLight", firstBoots ? snap.size : snap.docChanges().length);
         retry = 0;
         if (firstBoots) { firstBoots = false; return; }   // the ones that were already there
         for (const ch of snap.docChanges()) {
@@ -248,7 +251,9 @@ const plainStats = data => {
 function watchGameStats() {
     if (!db) return;
     const docs = new Map();
+    let firstStats = true;
     db.collection("gameStats").onSnapshot(snap => {
+        srvCount("gameStats", firstStats ? snap.size : snap.docChanges().length, 0); firstStats = false;
         for (const ch of snap.docChanges()) {
             if (ch.type === "removed") docs.delete(ch.doc.id); else docs.set(ch.doc.id, plainStats(ch.doc.data()));
         }
@@ -269,6 +274,172 @@ function watchGameStats() {
     });
 }
 watchGameStats();
+// ── Firebase use by this server, per feature (for /api/status) ──────────────
+const FB_USE_FILE = path.join(STATE_DIR, "firebase-use.json");
+let fbUse = readJson(FB_USE_FILE, { day: "", server: {}, browsers: {} });   // browsers: id -> { r, w, by }
+const fbDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date()).replace(/-/g, "");   // Firebase's day (like the site's fbDayKey)
+function fbUseToday() { if (fbUse.day !== fbDay()) fbUse = { day: fbDay(), server: {}, browsers: {} }; return fbUse; }
+function srvCount(tag, r = 0, w = 0) {
+    const u = fbUseToday(), c = u.server[tag] || (u.server[tag] = [0, 0]);
+    c[0] += r; c[1] += w; fbUseDirty = true;
+}
+let fbUseDirty = false;
+setInterval(() => { if (fbUseDirty) { fbUseDirty = false; writeJson(FB_USE_FILE, fbUse).catch(() => {}); } }, 60000);
+function fbUseSummary() {
+    const u = fbUseToday(), by = {};
+    let r = 0, w = 0, browsers = 0;
+    for (const b of Object.values(u.browsers)) {
+        browsers++; r += b.r || 0; w += b.w || 0;
+        for (const [k, v] of Object.entries(b.by || {})) { const c = by[k] || (by[k] = [0, 0]); c[0] += v[0] || 0; c[1] += v[1] || 0; }
+    }
+    let sr = 0, sw = 0;
+    for (const v of Object.values(u.server)) { sr += v[0]; sw += v[1]; }
+    const sort = o => Object.fromEntries(Object.entries(o).sort((a, b) => (b[1][0] + b[1][1]) - (a[1][0] + a[1][1])));
+    return { day: u.day, reads: r + sr, writes: w + sw, browsers, fromBrowsers: [r, w], fromServer: [sr, sw], byFeature: sort(by), serverByFeature: sort(u.server) };
+}
+
+// ── Firebase mirror: small collections kept live here ───────────────────────
+// Every open tab used to read these from Firebase itself (roles, abilities,
+// whether its save is the newest, boots, Find screen, site mode, messages):
+// about 10 reads per page opened, plus more each time school Wi-Fi dropped the
+// live connection. This server keeps one live copy instead (a read only when
+// something changes) and hands it out: /api/fs/me (signed-in player's own
+// documents) and /api/fs/stream (live changes). Whenever a part of the copy
+// isn't working (Firebase's limit, an error), the server says so and browsers
+// go back to Firebase for that part, so nothing gets worse.
+const fsMirror = new Map();       // "col/id" -> encoded data (null: doesn't exist)
+const fsMirrorOk = new Map();     // watch name -> true while it's live
+const fsMirrorSubs = new Map();   // "col/id" -> Set of stream connections
+function fsEncode(v) {
+    if (v && typeof v.toMillis === "function" && typeof v.seconds === "number") return { __ts: v.toMillis() };
+    if (Array.isArray(v)) return v.map(fsEncode);
+    if (v && typeof v === "object") { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = fsEncode(x); return o; }
+    return v;
+}
+function fsMirrorSet(key, data) {
+    const enc = data == null ? null : fsEncode(data);
+    fsMirror.set(key, enc);
+    for (const res of fsMirrorSubs.get(key) || []) streamSend(res, "doc", { key, data: enc });
+}
+// col: collection; q: query (default the whole collection); watch: name for health
+// keepOld: documents from before (saves read from disk) stay when the first
+// answer doesn't list them; otherwise the first answer is the whole truth
+function fsMirrorWatch(watch, col, makeQuery, onChange, keepOld = false) {
+    if (!db) return;
+    const start = () => {
+        let first = true;
+        const q = makeQuery ? makeQuery() : db.collection(col);
+        q.onSnapshot(snap => {
+            const ch = snap.docChanges();
+            srvCount("mirror:" + watch, first ? Math.max(1, snap.size) : ch.length, 0);
+            for (const c of ch) { fsMirrorSet(col + "/" + c.doc.id, c.type === "removed" ? null : c.doc.data()); if (onChange) onChange(c); }
+            if (first) {
+                first = false;
+                if (!keepOld) {
+                    const now = new Set(snap.docs.map(d => col + "/" + d.id));
+                    for (const key of [...fsMirror.keys()]) if (key.startsWith(col + "/") && !now.has(key)) fsMirror.delete(key);
+                }
+                fsMirrorOk.set(watch, true);
+                // Live again: browsers that went to Firebase meanwhile get the document back from here
+                for (const [key, set] of fsMirrorSubs) if (watchOf(key) === watch) for (const res of set) streamSend(res, "doc", { key, data: fsMirrorGet(key) });
+            }
+        }, e => {
+            fsMirrorOk.set(watch, false);
+            log("mirror " + watch, e.message);
+            for (const [key, set] of fsMirrorSubs) if (watchOf(key) === watch) for (const res of set) streamSend(res, "lost", { key });
+            setTimeout(start, /RESOURCE_EXHAUSTED|quota/i.test(e.message) ? 30 * 60000 : 60000);
+        });
+    };
+    start();
+}
+const fsMIRROR_COLS = { admins: "admins", mods: "mods", bans: "bans", perks: "perks", perkUse: "perkUse", perkRent: "perkRent",
+    inbox: "inbox", boots: "boots", identify: "identify", site: "site", modInbox: "modInbox", saves: "saves" };
+const watchOf = key => fsMIRROR_COLS[key.split("/")[0]] || "";
+const fsMirrorLive = key => fsMirrorOk.get(watchOf(key)) === true;
+// Documents that don't exist aren't in the copy: for a live collection, missing = doesn't exist
+const fsMirrorGet = key => fsMirror.has(key) ? fsMirror.get(key) : null;
+
+// Cloud save records: kept on disk, so a restart only reads the ones saved since
+const SAVES_META_FILE = path.join(STATE_DIR, "saves-meta.json");
+let savesMetaMax = 0, savesMetaDirty = false;
+{
+    const m = readJson(SAVES_META_FILE, { max: 0, docs: {} });
+    savesMetaMax = Number(m.max) || 0;
+    for (const [uid, d] of Object.entries(m.docs || {})) fsMirror.set("saves/" + uid, d);
+}
+setInterval(() => {
+    if (!savesMetaDirty) return;
+    savesMetaDirty = false;
+    const docs = {};
+    for (const [k, v] of fsMirror) if (k.startsWith("saves/") && v) docs[k.slice(6)] = v;
+    writeJson(SAVES_META_FILE, { max: savesMetaMax, docs }).catch(() => {});
+}, 30000);
+if (db) {
+    for (const c of ["admins", "mods", "bans", "perks", "perkUse", "perkRent", "inbox"]) fsMirrorWatch(c, c);
+    fsMirrorWatch("site", "site", () => db.collection("site").where(admin.firestore.FieldPath.documentId(), "==", "mode"));
+    fsMirrorWatch("modInbox", "modInbox", () => db.collection("modInbox").where(admin.firestore.FieldPath.documentId(), "==", "latest"));
+    // Boots still in place, and Find screens / pranks from the last few minutes
+    fsMirrorWatch("boots", "boots", () => db.collection("boots").where("until", ">", admin.firestore.Timestamp.now()));
+    fsMirrorWatch("identify", "identify", () => db.collection("identify").where("at", ">", admin.firestore.Timestamp.fromMillis(Date.now() - 5 * 60000)));
+    fsMirrorWatch("saves", "saves",
+        () => db.collection("saves").where("updatedAt", ">", admin.firestore.Timestamp.fromMillis(Math.max(0, savesMetaMax - 5 * 60000))),
+        c => {
+            savesMetaDirty = true;
+            const u = c.doc.get("updatedAt");
+            if (u && u.toMillis) savesMetaMax = Math.max(savesMetaMax, u.toMillis());
+        }, true);
+}
+const isStaffUid = uid => !!uid && (uid === OWNER_UID || !!fsMirrorGet("admins/" + uid) || (!!fsMirrorGet("mods/" + uid) && !fsMirrorGet("bans/" + uid)));
+async function tokenUid(req) {
+    const m = /^Bearer (.+)$/.exec(req.get("authorization") || "");
+    if (!m) return "";
+    const t = await verifyToken(m[1]);
+    return t && t.uid ? t.uid : "";
+}
+// The signed-in player's own documents. A part is left out when it isn't
+// live here right now (the browser then reads it from Firebase).
+app.get("/api/fs/me", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const uid = await tokenUid(req);
+    if (!uid) return res.sendStatus(401);
+    const out = {};
+    for (const c of ["admins", "mods", "bans", "perks", "perkUse", "perkRent", "saves"]) {
+        const key = c + "/" + uid;
+        if (fsMirrorLive(key)) out[c] = fsMirrorGet(key);
+    }
+    res.json(out);
+});
+// Live changes for one tab: fetch() with the sign-in pass in a header (not in
+// the address), read as Server-Sent Events. Events: "doc" { key, data } (the
+// current document, null when there's none), "lost" { key } (this part isn't
+// live here anymore: use Firebase), "cover" { key } (live again).
+function streamSend(res, event, data) { try { res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); } catch {} }
+let streamCount = 0;
+app.get("/api/fs/stream", async (req, res) => {
+    const sid = String(req.query.sid || "");
+    if (sid && !/^[A-Za-z0-9]{20}$/.test(sid)) return res.sendStatus(400);
+    if (streamCount >= LIVE_MAX) return res.sendStatus(503);
+    const uid = await tokenUid(req);
+    const keys = ["site/mode"];
+    if (sid) keys.push("boots/" + sid, "identify/" + sid);
+    if (uid) keys.push("inbox/" + uid);
+    if (uid && isStaffUid(uid)) keys.push("modInbox/latest");
+    res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Accel-Buffering": "no", "Connection": "keep-alive" });
+    res.flushHeaders();
+    streamCount++;
+    for (const key of keys) { if (!fsMirrorSubs.has(key)) fsMirrorSubs.set(key, new Set()); fsMirrorSubs.get(key).add(res); }
+    streamSend(res, "hello", { keys, uid: uid || null });
+    for (const key of keys) {
+        if (fsMirrorLive(key)) streamSend(res, "doc", { key, data: fsMirrorGet(key) });
+        else streamSend(res, "lost", { key });
+    }
+    const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch {} }, 25000);
+    req.on("close", () => {
+        clearInterval(ping);
+        streamCount--;
+        for (const key of keys) { const set = fsMirrorSubs.get(key); if (set) { set.delete(res); if (!set.size) fsMirrorSubs.delete(key); } }
+    });
+});
 app.get("/api/game-stats", (req, res) => {
     res.set("Cache-Control", "no-store");
     if (!gameStatsRaw) return res.status(503).json({ error: "not ready" });
@@ -1889,6 +2060,15 @@ app.post("/api/presence", express.text({ type: "*/*", limit: "4kb" }), (req, res
         const day = Object.keys(b.u)[0];
         const v = b.u[day] || {};
         if (/^[\w-]{1,12}$/.test(day || "")) u = { day, r: Math.min(100000, Math.max(0, v.r | 0)), w: Math.min(100000, Math.max(0, v.w | 0)) };
+        // Today's count per browser, kept for the whole day (with what it was for)
+        if (u && day === fbDay()) {
+            const by = {};
+            if (v.by && typeof v.by === "object") for (const [k, x] of Object.entries(v.by).slice(0, 40)) {
+                if (/^[\w:-]{1,24}$/.test(k) && Array.isArray(x)) by[k] = [Math.min(100000, Math.max(0, x[0] | 0)), Math.min(100000, Math.max(0, x[1] | 0))];
+            }
+            const t = fbUseToday();
+            if (Object.keys(t.browsers).length < 20000 || t.browsers[id]) { t.browsers[id] = { r: u.r, w: u.w, by }; fbUseDirty = true; }
+        }
     }
     const now = Date.now();
     if (g) markTrusted(req);   // someone playing a game: a real network (bot check)
@@ -1926,6 +2106,10 @@ async function readWeek(id) {
     try { const d = await db.collection("live").doc(id).get(); if (d.exists) liveWeek.p = { ...(d.get("p") || {}) }; } catch {}
 }
 function usageNow() {
+    // Everything counted today: every browser that checked in (not only the ones
+    // online now) plus this server's own reads and writes
+    const all = fbUseSummary();
+    if (all.reads || all.writes) return { day: all.day, r: all.reads, w: all.writes };
     const counts = {};
     for (const p of presence.values()) if (p.u) { const c = counts[p.u.day] = counts[p.u.day] || { r: 0, w: 0 }; c.r += p.u.r; c.w += p.u.w; }
     const day = Object.keys(counts).sort().pop() || fsUsage.day;
@@ -2104,9 +2288,10 @@ function partsOf(rec) {
 }
 async function syncUid(uid, counts) {
     const ref = db.collection("saves").doc(uid);
-    const snap = await ref.get();
-    if (!snap.exists) return;
-    const rec = snap.data();
+    let rec;
+    if (fsMirrorLive("saves/" + uid)) rec = fsMirrorGet("saves/" + uid);   // the live copy here: no read
+    else { const snap = await ref.get(); srvCount("sync", 1); rec = snap.exists ? snap.data() : null; }
+    if (!rec) return;
     const known = new Set(syncState.known[uid] || []);
     const need = partsOf(rec);
     // Game data the newest Live Save points at gets a Firebase copy too
@@ -2129,12 +2314,14 @@ async function syncUid(uid, counts) {
     for (let i = 0; i < check.length; i += 100) {
         const group = check.slice(i, i + 100);
         const snaps = await db.getAll(...group.map(c => ref.collection(c.kind).doc(c.name)), { fieldMask: [] });
+        srvCount("sync", group.length);
         group.forEach((c, k) => { c.inFb = snaps[k].exists; });
     }
     const downloads = check.filter(c => c.inFb && !c.local);
     for (let i = 0; i < downloads.length; i += 3) {
         await Promise.all(downloads.slice(i, i + 3).map(async c => {
             const s = await ref.collection(c.kind).doc(c.name).get();
+            srvCount("sync", 1);
             const d = s.exists ? s.data().d : null;
             if (typeof d === "string") { await writeAtomic(path.join(SAVES_DIR, uid, c.kind, c.name), d); counts.down++; }
         }));
@@ -2146,6 +2333,7 @@ async function syncUid(uid, counts) {
                 known.add(key);
             } else if (c.local) {
                 await ref.collection(c.kind).doc(c.name).set({ d: await fsp.readFile(file, "utf8") });
+                srvCount("sync", 0, 1);
                 known.add(key); counts.up++;
             } else if (current.has(key)) currentInFb = false;   // in neither place
         }
@@ -2177,9 +2365,17 @@ async function runSync() {
     const startedAt = Date.now(), counts = { up: 0, down: 0 };
     try {
         const uids = new Set(dirtyUids);
-        let q = db.collection("saves");
-        if (syncState.lastSync) q = q.where("updatedAt", ">", admin.firestore.Timestamp.fromMillis(syncState.lastSync - 5 * 60 * 1000));
-        (await q.select().get()).forEach(d => uids.add(d.id));
+        if (fsMirrorOk.get("saves") === true) {
+            // Who saved since last time, from the live copy here (no reads)
+            const since = (syncState.lastSync || 0) - 5 * 60 * 1000;
+            for (const [k, v] of fsMirror) if (k.startsWith("saves/") && v && (!syncState.lastSync || (v.updatedAt && v.updatedAt.__ts > since))) uids.add(k.slice(6));
+        } else {
+            let q = db.collection("saves");
+            if (syncState.lastSync) q = q.where("updatedAt", ">", admin.firestore.Timestamp.fromMillis(syncState.lastSync - 5 * 60 * 1000));
+            const listed = await q.select().get();
+            srvCount("sync", Math.max(1, listed.size));
+            listed.forEach(d => uids.add(d.id));
+        }
         let failed = 0;
         for (const uid of uids) {
             if (!UID_RE.test(uid)) continue;
@@ -2223,6 +2419,7 @@ function lessProgress(a, b) {
 async function promoteOne(uid, live) {
     const ref = db.collection("saves").doc(uid), FV = admin.firestore.FieldValue;
     const snap = await ref.get();
+    srvCount("liveSavePromote", 1);
     const meta = snap.exists ? snap.data() : null;
     const metaAt = meta && meta.updatedAt && meta.updatedAt.toMillis ? meta.updatedAt.toMillis() : 0;
     if (meta && (metaAt > live.at || meta.hash === live.hash)) return "already newer";
@@ -2686,6 +2883,7 @@ app.get("/api/status", async (req, res) => {
         liveSaves: { today: liveSavesToday, toFirebase: liveSavesPromoted },
         authError,
         refusedSaves: Object.entries(refused).filter(([, r]) => Date.now() - r.at < 3600000).map(([u, r]) => ({ who: u.slice(0, 5), ...r })),
+        firebase: { ...fbUseSummary(), mirror: Object.fromEntries(fsMirrorOk), streams: streamCount },
         biggestPlayers: [...usage].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([u, b]) => ({ who: u.slice(0, 5), mb: Math.round(b / 1e5) / 10 })),
         sync: { ...syncStatus, everyMs: SYNC_EVERY_MS },
         system: { load: os.loadavg()[0], cpus: os.cpus().length, memUsed: os.totalmem() - os.freemem(), memTotal: os.totalmem(), rss: process.memoryUsage().rss, hostUptime: os.uptime(), disk, node: process.version },

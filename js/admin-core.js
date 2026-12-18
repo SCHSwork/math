@@ -32,8 +32,11 @@ async function syncMyProfileAndRoles(user) {
     siteAdminState = { uid: user ? user.uid : null, admin: false, owner: false, mod: false, banned: null, perks: null, perkUse: {} };
     if (!user || !cloudDb) { if (typeof gnStartInbox === "function") gnStartInbox(null); return; }
     await profileBeat(true);
+    // From the GN 2.0 Server's live copy when it has them (js/fs-mirror.js): no Firebase reads
+    const own = col => (typeof gnMirrorMeDoc === "function" ? gnMirrorMeDoc(col) : Promise.resolve(null))
+        .then(s => s || cloudDb.collection(col).doc(user.uid).get());
     try {
-        const a = await cloudDb.collection("admins").doc(user.uid).get();
+        const a = await own("admins");
         siteAdminState.admin = !!(a && a.exists);
     } catch (e) {}
     // This device may not know who the owner is yet (the owner settings come from
@@ -50,12 +53,12 @@ async function syncMyProfileAndRoles(user) {
         siteAdminState.admin = true;
     }
     try {
-        const m = await cloudDb.collection("mods").doc(user.uid).get();
+        const m = await own("mods");
         siteAdminState.mod = !!(m && m.exists);
     } catch (e) {}
     await loadMyPerks(user);
     try {
-        const b = await cloudDb.collection("bans").doc(user.uid).get();
+        const b = await own("bans");
         if (b && b.exists) {
             siteAdminState.banned = b.data() || {};
             const why = siteAdminState.banned.reason ? ` Reason: ${siteAdminState.banned.reason}` : "";
@@ -161,13 +164,15 @@ function myPerks() {
     for (const k of Object.keys(r.uses)) if (!(k in out)) out[k] = 0;
     return Object.keys(out).length ? out : null;
 }
-async function loadMyPerks(user = cloudUser) {
+async function loadMyPerks(user = cloudUser, fresh = false) {
     if (!user || !cloudDb) return;
     try {
+        const own = col => (typeof gnMirrorMeDoc === "function" && cloudUser === user ? gnMirrorMeDoc(col, fresh) : Promise.resolve(null))
+            .then(s => s || cloudDb.collection(col).doc(user.uid).get());
         const [p, u, r] = await Promise.all([
-            cloudDb.collection("perks").doc(user.uid).get(),
-            cloudDb.collection("perkUse").doc(user.uid).get().catch(() => null),
-            cloudDb.collection("perkRent").doc(user.uid).get().catch(() => null)
+            own("perks"),
+            own("perkUse").catch(() => null),
+            own("perkRent").catch(() => null)
         ]);
         const pd = p && p.exists ? (p.data() || {}) : null;
         siteAdminState.perks = pd ? (pd.a || null) : null;

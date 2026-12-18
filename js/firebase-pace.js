@@ -44,14 +44,18 @@ function fbMsUntilReset() {
 }
 
 // ── This browser's own count for today ──────────────────────────────────────
+// by: what each was for ({ saves: [reads, writes], ... }), sent to the GN 2.0
+// Server with the heartbeat so the owner can see what uses Firebase the most
 function getFbTally() {
     const t = fbReadJson(FB_TALLY_KEY), day = fbDayKey();
-    return t.day === day ? { day, r: Number(t.r) || 0, w: Number(t.w) || 0 } : { day, r: 0, w: 0 };
+    return t.day === day ? { day, r: Number(t.r) || 0, w: Number(t.w) || 0, by: t.by && typeof t.by === "object" ? t.by : {} } : { day, r: 0, w: 0, by: {} };
 }
-function fbCount(reads = 0, writes = 0) {
+function fbCount(reads = 0, writes = 0, tag = "other") {
     const t = getFbTally();
-    t.r += Math.max(0, Math.round(reads));
-    t.w += Math.max(0, Math.round(writes));
+    const r = Math.max(0, Math.round(reads)), w = Math.max(0, Math.round(writes));
+    t.r += r; t.w += w;
+    const k = /^[\w:-]{1,24}$/.test(String(tag)) ? String(tag) : "other";
+    if (k in t.by || Object.keys(t.by).length < 40) { const c = t.by[k] || (t.by[k] = [0, 0]); c[0] += r; c[1] += w; }
     fbWriteJson(FB_TALLY_KEY, t);
 }
 
