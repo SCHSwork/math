@@ -189,7 +189,6 @@ async function errorFlush() {
                         count: 1, firstAt: now, lastAt: now, last: e.sample, status: "open" });
                 } else throw err;
             }
-            if (typeof fbCount === "function") fbCount(0, 1);
             errorNoteSent();
             q = errorReadQueue().filter(x => x.sig !== e.sig);
             errorWriteQueue(q);

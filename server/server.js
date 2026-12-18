@@ -2513,10 +2513,20 @@ function lessProgress(a, b) {
 }
 async function promoteOne(uid, live) {
     const ref = db.collection("saves").doc(uid), FV = admin.firestore.FieldValue;
-    const snap = await ref.get();
-    srvCount("liveSavePromote", 1);
-    const meta = snap.exists ? snap.data() : null;
-    const metaAt = meta && meta.updatedAt && meta.updatedAt.toMillis ? meta.updatedAt.toMillis() : 0;
+    // The save record from this server's live copy when it has one (no Firebase
+    // read). A copy a moment behind can't do harm: the transaction below reads the
+    // record again and gives up if it changed.
+    let meta, metaAt = 0;
+    if (fsMirrorLive("saves/" + uid)) {
+        const m = fsMirrorGet("saves/" + uid);
+        meta = m || null;
+        metaAt = m && m.updatedAt && typeof m.updatedAt.__ts === "number" ? m.updatedAt.__ts : 0;
+    } else {
+        const snap = await ref.get();
+        srvCount("liveSavePromote", 1);
+        meta = snap.exists ? snap.data() : null;
+        metaAt = meta && meta.updatedAt && meta.updatedAt.toMillis ? meta.updatedAt.toMillis() : 0;
+    }
     if (meta && (metaAt > live.at || meta.hash === live.hash)) return "already newer";
     // A browser that hadn't caught up with the cloud save yet (opened with older
     // progress and played before the newer save loaded) must never replace it.
@@ -2535,6 +2545,7 @@ async function promoteOne(uid, live) {
     for (let i = 0; i < parts.length; i += 100) {
         const group = parts.slice(i, i + 100);
         const snaps = await db.getAll(...group.map(n => ref.collection("blobs").doc(n)), { fieldMask: [] });
+        srvCount("liveSavePromote:blobs", group.length);
         for (let k = 0; k < group.length; k++) {
             if (snaps[k].exists) continue;
             const d = await fsp.readFile(path.join(SAVES_DIR, uid, "blobs", group[k]), "utf8").catch(() => null);

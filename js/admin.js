@@ -39,7 +39,7 @@ async function backfillUsernames() {
             await b.commit();
             todo.slice(i, i + 400).forEach(p => claims.set(p.username, p.uid));
         }
-        if (typeof fbCount === "function") fbCount(claims.size + 1, todo.length);
+        if (typeof fbCount === "function") fbCount(claims.size + 1, todo.length, "admin");
         try { localStorage.setItem(KEY, String(Date.now())); } catch {}
     } catch (e) { console.warn("Couldn't save usernames", e); }
 }
@@ -214,7 +214,6 @@ async function openAdminPanel() {
             cloudDb.collection("feedback").where("status", "==", "open").get(),
             cloudDb.collection("feedback").where("needsMod", "==", true).get().catch(() => null)
         ]).then(([snap, replies]) => {
-            if (typeof fbCount === "function") fbCount(Math.max(1, snap.size) + (replies ? Math.max(1, replies.size) : 0), 0);
             if (!modFeedbackCache.length) {
                 const seen = new Map();
                 for (const d of [...snap.docs, ...(replies ? replies.docs : [])]) seen.set(d.id, { id: d.id, ...d.data() });
@@ -226,7 +225,6 @@ async function openAdminPanel() {
     // Open error reports seen in the last day, shown on their tab
     if (!modOnly) {
         cloudDb.collection("errorLogs").where("lastAt", ">", new Date(Date.now() - 86400000)).get().then(snap => {
-            if (typeof fbCount === "function") fbCount(Math.max(1, snap.size), 0);
             const n = snap.docs.filter(d => (d.data() || {}).status !== "resolved").length;
             const el = document.getElementById("errors-tab-count");
             if (el && n) { el.textContent = n; el.hidden = false; }
@@ -235,7 +233,6 @@ async function openAdminPanel() {
     // Takedown requests waiting, shown on their tab
     if (!modOnly && typeof updateTakedownTabCount === "function") {
         cloudDb.collection("takedowns").where("status", "in", ["open", "info"]).get().then(snap => {
-            if (typeof fbCount === "function") fbCount(Math.max(1, snap.size), 0);
             if (!modTakedowns.length) modTakedowns = snap.docs.map(d => ({ id: d.id, ...d.data() }));
             updateTakedownTabCount();
         }).catch(() => {});
@@ -407,7 +404,7 @@ async function presenceCountSinceFirestore(ms) {
     const P = FIREBASE_CONFIG.projectId, KEY = FIREBASE_CONFIG.apiKey;
     const q = { from: [{ collectionId: "presence" }] };
     if (ms) q.where = { fieldFilter: { field: { fieldPath: "t" }, op: "GREATER_THAN", value: { timestampValue: new Date(Date.now() - ms).toISOString() } } };
-    if (typeof fbCount === "function") fbCount(1, 0);
+    if (typeof fbCount === "function") fbCount(1, 0, "admin");
     const res = await fetch(`https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents:runAggregationQuery?key=${encodeURIComponent(KEY)}`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: q, aggregations: [{ alias: "n", count: {} }] } })
@@ -421,7 +418,7 @@ async function renderVisitors() {
     if (!box) return;
     let now = null;
     try {
-        if (typeof fbCount === "function") fbCount(1, 0);
+        if (typeof fbCount === "function") fbCount(1, 0, "admin");
         const d = await cloudDb.collection("live").doc("now").get();
         if (d.exists) now = d.data();
     } catch (e) {}
@@ -582,7 +579,7 @@ function watchReceipt(sid, name, label) {
             else if (d.r === "failed") notify(`${name === "you" ? "Your" : Name + "'s"} browser got the ${label} but couldn't load the prank. Their connection may be dropping; try again.`, { type: "error", duration: 8000 });
             else notify(`${Name} got the ${label}.`, { type: "success" });
         }, () => finish());
-        if (typeof fbCount === "function") fbCount(1, 0);
+        if (typeof fbCount === "function") fbCount(1, 0, "admin");
     } catch { return; }
     // No receipt: their page isn't listening (closed, asleep, GN Light, or live updates blocked)
     setTimeout(() => {
@@ -661,7 +658,7 @@ async function renderSessions() {
             snap.docs.forEach(d => details.set(d.id, d.data() || {}));
         } catch (e) { /* rules not published yet */ }
     }
-    if (typeof fbCount === "function") fbCount(live.length + details.size + boots.docs.length + 2, 0);
+    if (typeof fbCount === "function") fbCount(live.length + details.size + boots.docs.length + 2, 0, "admin");
     const bootMap = new Map(boots.docs.map(d => [d.id, d.data() || {}]));
     const bySid = accountsBySession(adminData?.profiles || [], live);
     const mine = typeof window.gnSessionId === "function" ? window.gnSessionId() : "";
@@ -876,7 +873,6 @@ async function renderActionLog() {
         box.innerHTML = `<p class="admin-summary">Loading the log…</p>`;
         try {
             const snap = await cloudDb.collection("auditLog").orderBy("at", "desc").limit(200).get();
-            if (typeof fbCount === "function") fbCount(Math.max(1, snap.size), 0);
             actionLogCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         } catch (e) {
             box.innerHTML = `<p class="admin-summary">Couldn't load the log: ${escapeHtmlText(e.message || String(e))}</p>`;
@@ -927,7 +923,6 @@ async function renderErrorLog(force) {
         box.innerHTML = `<p class="admin-summary">Loading error reports…</p>`;
         try {
             const snap = await cloudDb.collection("errorLogs").orderBy("lastAt", "desc").limit(200).get();
-            if (typeof fbCount === "function") fbCount(Math.max(1, snap.size), 0);
             errorLogCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         } catch (e) {
             box.innerHTML = `<p class="admin-summary">Couldn't load error reports: ${escapeHtmlText(e.message || String(e))}</p>`;
@@ -1014,13 +1009,11 @@ async function renderErrorLog(force) {
             btn(e.status === "resolved" ? "Reopen" : "Mark resolved", async () => {
                 const status = e.status === "resolved" ? "open" : "resolved";
                 await cloudDb.collection("errorLogs").doc(e.id).update({ status });
-                if (typeof fbCount === "function") fbCount(0, 1);
                 e.status = status; draw();
             });
             btn("Delete", async () => {
                 if (!(await askConfirm("Delete this error report? If it happens again, a new one starts.", { title: "Delete error report?", confirmText: "Delete", danger: true }))) return;
                 await cloudDb.collection("errorLogs").doc(e.id).delete();
-                if (typeof fbCount === "function") fbCount(0, 1);
                 errorLogCache = errorLogCache.filter(x => x !== e); draw();
             }, true);
             row.appendChild(body);
@@ -1425,12 +1418,10 @@ async function perkTargetBlocked(sid, acct, k) {
     try {
         if (acct && acct.uid && k !== "find") {
             const s = await cloudDb.collection("shields").doc(acct.uid).get();
-            if (typeof fbCount === "function") fbCount(1, 0);
             const until = s.exists && s.data().until && s.data().until.toMillis ? s.data().until.toMillis() : 0;
             if (until > Date.now()) return `${acct.username} has a Shield until ${new Date(until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}, so it wouldn't reach them.`;
         }
         const d = await cloudDb.collection("identify").doc(sid).get();
-        if (typeof fbCount === "function") fbCount(1, 0);
         const x = d.exists ? d.data() || {} : null, at = x && x.at && x.at.toMillis ? x.at.toMillis() : 0;
         if (x && x.p && at && Date.now() - at < PERK_REHIT_MS) return `Someone just got them. They can't be hit again for ${inText(at + PERK_REHIT_MS - Date.now())}.`;
     } catch {}
@@ -1500,7 +1491,6 @@ async function openAbilitiesPanel() {
     // Your own Shield (shown as a card)
     perkShieldUntil = 0;
     cloudDb.collection("shields").doc(cloudUser.uid).get().then(s => {
-        if (typeof fbCount === "function") fbCount(1, 0);
         perkShieldUntil = s.exists && s.data().until && s.data().until.toMillis ? s.data().until.toMillis() : 0;
     }).catch(() => {});
     const cards = document.getElementById("ab-cards");
@@ -1593,7 +1583,7 @@ async function renderPerkSessions() {
             const snap = await cloudDb.collection("profiles").where("sid", "in", live.slice(i, i + 30).map(x => x.id)).get();
             bySid = new Map([...bySid, ...accountsBySession([...bySid.values(), ...snap.docs.map(d => ({ uid: d.id, ...(d.data() || {}) }))], live)]);
         }
-        if (typeof fbCount === "function") fbCount(live.length + bySid.size + 1, 0);
+        if (typeof fbCount === "function") fbCount(live.length + bySid.size + 1, 0, "admin");
     } catch (e) {
         summary.textContent = "Couldn't load who's online: " + (e.message || e);
         return;
@@ -1760,7 +1750,6 @@ function renderAdminActivity(box, p) {
                 const field = kind === "broken" ? "r" : "v";
                 await cloudDb.collection("gameStats").doc(item.shard).set({ ["z" + item.gameId]: { [field]: { [p.uid]: del } } }, { merge: true });
                 logAction("remove_rating", p.uid, String(p.username || ""), `${kind === "broken" ? "broken report" : kind} on ${adminGameName(item.gameId).name}`);
-                if (typeof fbCount === "function") fbCount(0, 1);
                 const arr = kind === "broken" ? st.broken : kind === "like" ? st.likes : st.dislikes;
                 arr.splice(arr.indexOf(item), 1);
                 if (kind === "broken") st.reports--; else st.votes--;

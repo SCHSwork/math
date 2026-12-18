@@ -120,7 +120,6 @@ async function profileBeat(force) {
     profileLastPlaying = extra.playing;
     const ref = cloudDb.collection("profiles").doc(user.uid);
     try {
-        if (typeof fbCount === "function") fbCount(0, 1);
         await ref.set({ ...base, ...extra }, { merge: true });
     } catch (e) {
         // Rules without the new fields yet: keep at least the basics updated

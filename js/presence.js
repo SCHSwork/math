@@ -149,7 +149,7 @@ window.gnActiveUsers = { count: null, at: 0, error: null };
             updateTransforms: [{ fieldPath: "st", setToServerValue: "REQUEST_TIME" }]
         }] });
         try {
-            if (fbOn()) fbCount(0, 1);
+            if (fbOn()) fbCount(0, 1, "presence");
             const bot = botFields();
             try {
                 await write(bot ? { ...browserInfo(), ...bot } : browserInfo());
@@ -157,7 +157,7 @@ window.gnActiveUsers = { count: null, at: 0, error: null };
                 // Database rules without the bot score yet: send without it for a while
                 if (!bot || !/HTTP 403/.test(e.message)) throw e;
                 try { localStorage.setItem(PRESENCE_NO_BOTSCORE_KEY, String(Date.now())); } catch {}
-                if (fbOn()) fbCount(0, 1);
+                if (fbOn()) fbCount(0, 1, "presence");
                 await write(browserInfo());
             }
         } catch (e) {
@@ -175,7 +175,7 @@ window.gnActiveUsers = { count: null, at: 0, error: null };
     // refused heartbeat or when a boot is remembered here)
     async function fetchBoot() {
         const res = await fetch(`${API}/boots/${presenceId()}?key=${encodeURIComponent(KEY)}`);
-        if (fbOn()) fbCount(1, 0);
+        if (fbOn()) fbCount(1, 0, "boots");
         if (res.status === 404) return null;
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const f = (await res.json()).fields || {};
@@ -303,7 +303,7 @@ window.gnActiveUsers = { count: null, at: 0, error: null };
                 if (newVisit) { setPresenceShared({ sessionAt: Date.now() }); writeSession(); }
                 return;
             }
-            if (fbOn()) fbCount(0, 1);
+            if (fbOn()) fbCount(0, 1, "presence");
             const withUsage = presenceUsageAllowed();
             try {
                 await post("commit", beatBody(withUsage));
@@ -316,14 +316,14 @@ window.gnActiveUsers = { count: null, at: 0, error: null };
                 // Old database rules don't allow the game field yet: stop sending it for a while
                 if (/HTTP 403/.test(e.message) && gameNoted) {
                     try { localStorage.setItem(PRESENCE_NO_GAME_KEY, String(Date.now())); } catch {}
-                    if (fbOn()) fbCount(0, 1);
+                    if (fbOn()) fbCount(0, 1, "presence");
                     await post("commit", beatBody(withUsage));
                     return;
                 }
                 // Old database rules don't allow the usage field yet: send without it
                 if (!withUsage || !/HTTP 403/.test(e.message)) throw e;
                 try { localStorage.setItem(PRESENCE_NO_USAGE_KEY, String(Date.now())); } catch {}
-                if (fbOn()) fbCount(0, 1);
+                if (fbOn()) fbCount(0, 1, "presence");
                 await post("commit", beatBody(false));
             }
             if (newVisit) { setPresenceShared({ sessionAt: Date.now() }); writeSession(); }
@@ -349,7 +349,7 @@ window.gnActiveUsers = { count: null, at: 0, error: null };
         counting = true;
         if (fbOn()) sumUsage();
         try {
-            if (fbOn()) fbCount(1, 0);
+            if (fbOn()) fbCount(1, 0, "presence");
             const out = await post("runAggregationQuery", { structuredAggregationQuery: {
                 structuredQuery: {
                     from: [{ collectionId: "presence" }],
@@ -394,7 +394,7 @@ window.gnActiveUsers = { count: null, at: 0, error: null };
         if (Date.now() - (window.gnServerUsageAt || 0) < 10 * 60000) return;
         const day = fbDayKey();
         try {
-            fbCount(1, 0);
+            fbCount(1, 0, "presence");
             const out = await post("runAggregationQuery", { structuredAggregationQuery: {
                 structuredQuery: { from: [{ collectionId: "presence" }] },
                 aggregations: [

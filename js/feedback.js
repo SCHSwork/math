@@ -34,7 +34,7 @@ const FEEDBACK_STATUS = {
 const FEEDBACK_LIMIT = { count: 5, perMs: 60 * 60 * 1000 };   // per account per hour, on this device
 const FEEDBACK_SENT_KEY = "gnmath-feedback-sent";
 
-function fbTally(r, w) { if (typeof fbCount === "function") fbCount(r, w); }
+function fbTally(r, w) { if (typeof fbCount === "function") fbCount(r, w, "feedback"); }
 function feedbackTime(f) {
     const t = f.createdAt;
     const d = t && typeof t.toDate === "function" ? t.toDate() : (t ? new Date(t) : null);
@@ -160,7 +160,6 @@ async function openInbox({ compose = "", zone = null, select = "" } = {}) {
 async function ibxLoad() {
     try {
         const snap = await cloudDb.collection("feedback").where("uid", "==", cloudUser.uid).get();
-        fbTally(Math.max(1, snap.size), 0);
         const last = f => Math.max(feedbackTime(f) || 0, f.lastMsgAt && f.lastMsgAt.toMillis ? f.lastMsgAt.toMillis() : 0);
         ibxItems = snap.docs.map(d => ({ id: d.id, ...d.data() }))
             .sort((a, b) => (Number(b.unreadP) > 0) - (Number(a.unreadP) > 0) || last(b) - last(a)).slice(0, 60);
@@ -214,7 +213,7 @@ async function ibxOpen(fid) {
     if (!main) return;
     let f = ibxItems.find(x => x.id === fid);
     if (!f) {
-        try { const d = await cloudDb.collection("feedback").doc(fid).get(); fbTally(1, 0); if (d.exists) { f = { id: d.id, ...d.data() }; ibxItems.unshift(f); } } catch {}
+        try { const d = await cloudDb.collection("feedback").doc(fid).get(); if (d.exists) { f = { id: d.id, ...d.data() }; ibxItems.unshift(f); } } catch {}
         if (!f) { notify("That report isn't there any more.", { type: "error" }); return; }
     }
     ibxActive = f.id;
@@ -253,7 +252,7 @@ async function ibxOpen(fid) {
             if (!(await askConfirm(`Withdraw "${f.title}"?`, { confirmText: "Withdraw", danger: true }))) return;
             try {
                 if (f.msgN) await deleteChatMessages(f.id);
-                await cloudDb.collection("feedback").doc(f.id).delete(); fbTally(0, 1);
+                await cloudDb.collection("feedback").doc(f.id).delete();
                 ibxItems = ibxItems.filter(x => x.id !== f.id);
                 const next = ibxItems[0];
                 if (next) ibxOpen(next.id); else ibxCompose("bug", null);
@@ -303,7 +302,6 @@ async function sendFeedback(type, zone) {
             status: "open",
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
-        fbTally(0, 1);
         feedbackNoteSent();
         notify(isBug ? "Thanks! Your report was sent to the mods." : "Thanks! Your idea was sent to the mods.", { type: "success" });
         if (document.getElementById("ibx-list")) { await ibxLoad(); ibxOpen(ref.id); }
@@ -323,7 +321,6 @@ async function renderMyFeedback() {
     if (!box || !cloudUser) return;
     try {
         const snap = await cloudDb.collection("feedback").where("uid", "==", cloudUser.uid).get();
-        fbTally(Math.max(1, snap.size), 0);
         const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         if (!list.length) { box.innerHTML = ""; return; }
         list.sort((a, b) => (Number(b.unreadP) > 0) - (Number(a.unreadP) > 0) || (feedbackTime(b) || 0) - (feedbackTime(a) || 0));
@@ -361,7 +358,7 @@ async function renderMyFeedback() {
                 del.textContent = "Withdraw";
                 del.onclick = async () => {
                     if (!(await askConfirm(`Withdraw "${f.title}"?`, { confirmText: "Withdraw", danger: true }))) return;
-                    try { if (f.msgN) await deleteChatMessages(f.id); await cloudDb.collection("feedback").doc(f.id).delete(); fbTally(0, 1); renderMyFeedback(); }
+                    try { if (f.msgN) await deleteChatMessages(f.id); await cloudDb.collection("feedback").doc(f.id).delete(); renderMyFeedback(); }
                     catch { notify("Couldn't withdraw it. Try again in a moment.", { type: "error" }); }
                 };
                 row.appendChild(del);
@@ -376,7 +373,6 @@ async function renderMyFeedback() {
 // ── Ideas board: approved ideas everyone can vote on ────────────────────────
 async function loadPublicIdeas() {
     const snap = await cloudDb.collection("feedback").where("type", "==", "feature").where("status", "in", ["approved", "done"]).get();
-    fbTally(Math.max(1, snap.size), 0);
     return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 }
 async function openIdeasBoard() {
@@ -420,7 +416,6 @@ async function openIdeasBoard() {
             const path = `votes.${cloudUser.uid}`;
             try {
                 await cloudDb.collection("feedback").doc(f.id).update({ [path]: mine ? firebase.firestore.FieldValue.delete() : true });
-                fbTally(0, 1);
                 f.votes = { ...(f.votes || {}) };
                 if (mine) delete f.votes[cloudUser.uid]; else f.votes[cloudUser.uid] = true;
                 openIdeasBoard();
@@ -496,7 +491,6 @@ async function renderModFeedback() {
     sel.onchange = () => { modFeedbackFilter = sel.value; drawModFeedback(); };
     try {
         const snap = await cloudDb.collection("feedback").get();
-        fbTally(Math.max(1, snap.size), 0);
         modFeedbackCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         updateFeedbackTabCount();
         drawModFeedback();
@@ -571,7 +565,6 @@ function drawModFeedback() {
             const data = { status: st, note: note.value.trim().slice(0, 200), reviewedBy: currentUsername().slice(0, 40), reviewedAt: firebase.firestore.FieldValue.serverTimestamp() };
             try {
                 await cloudDb.collection("feedback").doc(f.id).update(data);
-                fbTally(0, 1);
                 Object.assign(f, data, { reviewedAt: new Date() });
                 updateFeedbackTabCount();
                 drawModFeedback();
@@ -636,7 +629,7 @@ function drawModFeedback() {
             done.textContent = "No reply needed";
             done.title = "Take it off the new replies list without answering";
             done.onclick = async () => {
-                try { await cloudDb.collection("feedback").doc(f.id).update({ needsMod: false }); fbTally(0, 1); f.needsMod = false; updateFeedbackTabCount(); drawModFeedback(); }
+                try { await cloudDb.collection("feedback").doc(f.id).update({ needsMod: false }); f.needsMod = false; updateFeedbackTabCount(); drawModFeedback(); }
                 catch (e) { notify("Couldn't update it: " + (e.message || e), { type: "error" }); }
             };
             actions.appendChild(done);
@@ -649,7 +642,7 @@ function drawModFeedback() {
             lock.title = f.chatClosed ? "" : "They can still read the messages but can't reply";
             lock.onclick = async () => {
                 const v = !f.chatClosed;
-                try { await cloudDb.collection("feedback").doc(f.id).update({ chatClosed: v, needsMod: false }); fbTally(0, 1); f.chatClosed = v; f.needsMod = false; updateFeedbackTabCount(); drawModFeedback(); }
+                try { await cloudDb.collection("feedback").doc(f.id).update({ chatClosed: v, needsMod: false }); f.chatClosed = v; f.needsMod = false; updateFeedbackTabCount(); drawModFeedback(); }
                 catch (e) { notify("Couldn't update it: " + (e.message || e), { type: "error" }); }
             };
             actions.appendChild(lock);
@@ -663,7 +656,6 @@ function drawModFeedback() {
             try {
                 if (f.msgN) await deleteChatMessages(f.id);
                 await cloudDb.collection("feedback").doc(f.id).delete();
-                fbTally(0, 1);
                 modFeedbackCache = modFeedbackCache.filter(x => x !== f);
                 updateFeedbackTabCount();
                 drawModFeedback();
@@ -738,11 +730,11 @@ async function markChatRead(f) {
     const n = Number(f.unreadP) || 0;
     if (!n || !cloudUser || f.uid !== cloudUser.uid) return;
     f.unreadP = 0;
-    try { await cloudDb.collection("feedback").doc(f.id).update({ unreadP: 0 }); fbTally(0, 1); } catch (e) { console.warn("Couldn't mark messages read", e); }
+    try { await cloudDb.collection("feedback").doc(f.id).update({ unreadP: 0 }); } catch (e) { console.warn("Couldn't mark messages read", e); }
     const box = window.gnInboxState;
     if (box && box.n > 0) {
         const left = Math.max(0, box.n - n);
-        try { await cloudDb.collection("inbox").doc(cloudUser.uid).update({ n: left }); fbTally(0, 1); } catch (e) { console.warn("Couldn't update the inbox", e); }
+        try { await cloudDb.collection("inbox").doc(cloudUser.uid).update({ n: left }); } catch (e) { console.warn("Couldn't update the inbox", e); }
     }
 }
 
@@ -843,7 +835,6 @@ async function openReportChat(fid) {
     let f;
     try {
         const d = await cloudDb.collection("feedback").doc(fid).get();
-        fbTally(1, 0);
         if (!d.exists) { notify("That report isn't there any more.", { type: "error" }); return; }
         f = { id: d.id, ...d.data() };
     } catch (e) { notify("Couldn't open the conversation: " + (e.message || e), { type: "error" }); return; }
@@ -909,12 +900,10 @@ async function chatFindAccount(username) {
     if (!/^[a-z0-9_]{3,20}$/.test(name)) return null;
     try {
         const u = await cloudDb.collection("usernames").doc(name).get();
-        fbTally(1, 0);
         if (u.exists && u.data().uid) return { uid: u.data().uid, username: name };
     } catch (e) {}
     try {
         const s = await cloudDb.collection("profiles").where("username", "==", name).limit(1).get();
-        fbTally(1, 0);
         if (!s.empty) return { uid: s.docs[0].id, username: name };
     } catch (e) {}
     return null;
@@ -1004,7 +993,6 @@ function openModChat(f) {
 async function openModChatById(fid) {
     try {
         const d = await cloudDb.collection("feedback").doc(fid).get();
-        fbTally(1, 0);
         if (!d.exists) { notify("That report isn't there any more.", { type: "error" }); return; }
         const f = { id: d.id, ...d.data() };
         const i = (typeof modFeedbackCache !== "undefined" ? modFeedbackCache : []).findIndex(x => x.id === f.id);
@@ -1018,7 +1006,6 @@ async function deleteChatMessages(fid) {
     try {
         const snap = await cloudDb.collection("feedback").doc(fid).collection("msgs").limit(200).get();
         if (snap.empty) return;
-        fbTally(snap.size, 0);
         const b = cloudDb.batch();
         snap.docs.forEach(d => b.delete(d.ref));
         await b.commit();

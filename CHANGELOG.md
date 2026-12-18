@@ -2,6 +2,10 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-18 — Firebase use: fewer reads, honest counts
+- Live Save promotion (a Live Save becoming the Firebase cloud save) no longer reads the save record from Firebase first: the GN 2.0 Server already keeps a live copy of it. That was the server's biggest reader (761 reads by mid-morning). The transaction that does the write still re-reads the record, so a copy a moment behind can't overwrite newer progress. Checking which game data Firebase already has is now counted too (`liveSavePromote:blobs`).
+- Usage counts were too high: about 40 places counted a Firebase call by hand that the automatic counter already counts (the profile heartbeat, game stats, reports and messages, error reports, admin screens), so those were counted twice, the second time as "other". Those hand counts are gone, and every remaining one has a label, so "other" should now be close to empty and the server status shows what really uses Firebase.
+
 ## 2026-12-18 — Players list and more to buy
 - **Players:** anyone can now see who's on GN 2.0 and look up anyone's profile. Open it from Account → Players or by clicking "N online" at the bottom of the page. It shows who's online now (and what they're playing), who was on today, and a search by username. Tapping a player opens their profile card, which now also says whether they're online or when they were last on. It all comes from the GN 2.0 Server (signed-in tabs already keep a live connection to it), so it costs no Firebase reads; each username is looked up once and kept in `players.json`. The owner isn't listed, only found by name.
 - **New site looks:** Emerald, Ruby, Ice and Neon site colors; the Midnight Lounge scene; Silver, Neon and Ruby cursors; Silver, Neon and Rainbow game cards.

@@ -145,7 +145,7 @@ function renderTop10() {
         return res.json();
     }
     async function getDoc(path) {
-        if (fbOn()) fbCount(1, 0);
+        if (fbOn()) fbCount(1, 0, "live");
         return req(`${API}/${path}?key=${encodeURIComponent(KEY)}`);
     }
     function setNow(doc) {
@@ -177,7 +177,7 @@ function renderTop10() {
             }
         }) });
         const docs = (out || []).filter(x => x && x.document);
-        if (fbOn()) fbCount(Math.max(1, docs.length), 0);
+        if (fbOn()) fbCount(Math.max(1, docs.length), 0, "live");
         const counts = {};
         for (const d of docs) {
             const g = d.document.fields?.g?.stringValue;
@@ -202,7 +202,7 @@ function renderTop10() {
         });
         const commit = w => req(`${API}:commit?key=${encodeURIComponent(KEY)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ writes: [w] }) });
         try {
-            if (fbOn()) fbCount(0, 1);
+            if (fbOn()) fbCount(0, 1, "live");
             await commit(writes[0]);
         } catch (e) {
             // Another browser saved this round first (precondition), or rules not published yet
@@ -210,7 +210,7 @@ function renderTop10() {
         }
         // This browser won the round: add it to the week too
         if (writes[1]) {
-            try { if (fbOn()) fbCount(0, 1); await commit(writes[1]); } catch (e) { console.info("Weekly count not saved:", e.message || e); }
+            try { if (fbOn()) fbCount(0, 1, "live"); await commit(writes[1]); } catch (e) { console.info("Weekly count not saved:", e.message || e); }
         }
         liveNow = { online: docs.length, games: new Map(top), at: Date.now(), updateTime: null };
         setShared({ readAt: Date.now(), online: docs.length, games: top, at: Date.now(), updateTime: null, h: packHist(hist) });

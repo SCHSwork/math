@@ -646,7 +646,6 @@ async function loadGameStats({ force = false } = {}) {
     } catch {}
     try {
         const snap = await cloudDb.collection("gameStats").get();
-        if (typeof fbCount === "function") fbCount(Math.max(1, snap.size), 0);
         if (typeof noteFbOk === "function") noteFbOk();
         const raw = {};
         snap.docs.forEach(doc => {
