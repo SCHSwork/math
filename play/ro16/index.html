@@ -43,13 +43,12 @@
   const REPO = "matheveryday25/math";
   const SHA = "d499da713cdc25bb556bf42921dc8dc80f241ef5";   // checked version, see config/ubzone-games.json
   const DIR = "ro16/";
-  // The same sources GN 2.0 uses for games: jsDelivr, its backup addresses, then githack
+  // The same sources GN 2.0 uses for games: jsDelivr, then its backup addresses
   const BASES = [
     `https://cdn.jsdelivr.net/gh/${REPO}@${SHA}/${DIR}`,
     `https://fastly.jsdelivr.net/gh/${REPO}@${SHA}/${DIR}`,
     `https://gcore.jsdelivr.net/gh/${REPO}@${SHA}/${DIR}`,
     `https://testingcf.jsdelivr.net/gh/${REPO}@${SHA}/${DIR}`,
-    `https://rawcdn.githack.com/${REPO}/${SHA}/${DIR}`,
     // The repo was deleted from GitHub (Nov 2026): the GN 2.0 Server keeps a copy
     // (server.js rescue/, from config/rescue-files.json) for when jsDelivr drops it
     `https://data.learnresearch.org/gh/${REPO}@${SHA}/${DIR}`

@@ -2,6 +2,12 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-17 — githack retired as a game source
+- githack is no longer used for anything: it was too unreliable. Links games have to it are moved to jsDelivr (or its Fastly, G-Core and Cloudflare networks), GitHub, or the GN 2.0 Server, as if githack were always down, so they're never waited on.
+- The jobs only githack did now go to the GN 2.0 Server, which sends scripts with the right type: game scripts over jsDelivr's 20 MB limit, repos jsDelivr refuses when GitHub is blocked, and GN Originals pages that loaded from GitHub. The three Subway Surfers city pages and Ro16 use the server instead too.
+- Statically (the other GitHub CDN) was tested as a replacement and left out: big files came at about 1 KB/s, and it labels scripts and wasm as plain text.
+- jsDelivr refuses Nailington/3kh0-assets (Papery Planes); links to it go straight to GitHub now.
+
 ## 2026-12-17 — The GN 2.0 Server reads Firebase for everyone
 - The server keeps one live copy of the small things every tab used to read from Firebase itself: roles (admin, mod, suspended), abilities, the cloud save record, boots, Find screen and pranks, site mode and messages from mods. Tabs get them from the server (`/api/fs/me` and a live stream), so Firebase is read once per change instead of once per tab, and again every time school Wi-Fi dropped the connection.
 - Nothing gets worse when the server can't help: any part it doesn't have live, and everything when it can't be reached, comes from Firebase the way it always did. A cloud save is only trusted from the server when it says this device's save is still the newest; anything else (another device saved) is checked with Firebase, and Firebase is asked at least every 30 minutes anyway.

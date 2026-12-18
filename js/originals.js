@@ -2,7 +2,7 @@
 // GN Originals: open-source browser games whose licenses allow sharing them.
 // The games and their list (games.json) live in the SCHSwork/GN-originals repo,
 // one folder per game with its license. They load through the same three
-// sources as the main library (jsDelivr → GitHub → githack).
+// sources as the main library (jsDelivr → GitHub → backups).
 // Ids start at 100000 so they never collide with the main library.
 // ═════════════════════════════════════════════════════════════════════════════
 const ORIGINALS_REPO = { owner: "SCHSwork", repo: "GN-originals", ref: "main" };
@@ -93,8 +93,11 @@ async function fetchOriginalHtml(url, onTry) {
     });
     const dir = g.path.includes("/") ? g.path.slice(0, g.path.lastIndexOf("/") + 1) : "";
     // GitHub serves scripts as plain text, which browsers refuse to run, so a
-    // page that came from GitHub loads its files from githack instead.
-    const host = mirrorOf(from) === "jsdelivr" ? "jsdelivr" : "githack";
+    // page that came from GitHub loads its files from the GN 2.0 Server instead
+    // (or jsDelivr's backups); any jsDelivr address or the server is kept.
+    const got = mirrorOf(from);
+    const host = /^(jsdelivr|fastly|gcore|testingcf|home)$/.test(got || "") ? got
+        : !mirrorDown.has("home") ? "home" : ["fastly", "gcore", "testingcf", "jsdelivr"].find(m => !mirrorDown.has(m)) || "jsdelivr";
     return withBaseHref(cleanGameHtml(text), MIRRORS[host](g.owner, g.repo, g.ref, dir));
 }
 

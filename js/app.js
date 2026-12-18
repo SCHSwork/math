@@ -154,8 +154,10 @@ function pinnedFileForId(files, id) {
 const htmlURLFallbacks = [
     `https://raw.githubusercontent.com/freebuisness/html/${LIBRARY_REF}`
 ];
-// ── Redundancy: every game-library file can come from three places ─────────
-// jsDelivr (fast CDN) → GitHub directly → githack (another CDN). A source that
+// ── Redundancy: every game-library file can come from several places ───────
+// jsDelivr (fast CDN) → GitHub directly → jsDelivr's backup networks → the GN
+// 2.0 Server. githack isn't used anymore (too unreliable): links games have to
+// it are moved to the others, as if it were always down. A source that
 // fails, times out, or gets redirected (e.g. to a school filter's block page)
 // is skipped for the rest of the session.
 // The spare PC at home, reached through a Cloudflare tunnel (js/home-server.js)
@@ -163,7 +165,6 @@ const HOME_SERVER = "https://data.learnresearch.org";
 const MIRRORS = {
     jsdelivr: (o, r, ref, p) => `https://cdn.jsdelivr.net/gh/${o}/${r}@${ref === "HEAD" ? "latest" : ref}/${p}`,
     github:   (o, r, ref, p) => `https://raw.githubusercontent.com/${o}/${r}/${ref === "latest" ? "HEAD" : ref}/${p}`,
-    githack:  (o, r, ref, p) => `https://rawcdn.githack.com/${o}/${r}/${ref === "latest" ? "HEAD" : ref}/${p}`,
     // Backup addresses for jsDelivr itself, run on other networks (Fastly, G-Core,
     // Cloudflare). A school filter that blocks cdn.jsdelivr.net often misses these.
     fastly:   (o, r, ref, p) => `https://fastly.jsdelivr.net/gh/${o}/${r}@${ref === "HEAD" ? "latest" : ref}/${p}`,
@@ -172,7 +173,7 @@ const MIRRORS = {
     // The owner's home server (js/home-server.js), last resort: home upload is only ~20 Mbps
     home:     (o, r, ref, p) => `${HOME_SERVER}/gh/${o}/${r}@${ref === "HEAD" ? "latest" : ref}/${p}`
 };
-const PRIMARY_MIRRORS = ["jsdelivr", "github", "githack"];
+const PRIMARY_MIRRORS = ["jsdelivr", "github"];
 const BACKUP_MIRRORS = ["fastly", "gcore", "testingcf", "home"];
 const MIRROR_HOSTS = { "cdn.jsdelivr.net": "jsdelivr", "raw.githubusercontent.com": "github", "rawcdn.githack.com": "githack",
     "fastly.jsdelivr.net": "fastly", "gcore.jsdelivr.net": "gcore", "testingcf.jsdelivr.net": "testingcf", "data.learnresearch.org": "home" };
@@ -187,10 +188,13 @@ const mirrorDownAt = (() => {
     } catch { return {}; }
 })();
 const mirrorDown = new Set(Object.keys(mirrorDownAt));
+// githack: never used, so its links always move elsewhere (see above)
+const RETIRED_MIRRORS = ["githack"];
+for (const m of RETIRED_MIRRORS) mirrorDown.add(m);
 window.mirrorDown = mirrorDown;   // game pages read it (partGuardHook: where to get files too big for jsDelivr)
 const mirrorOkAt = {};   // sources that answered during this visit
 function markMirror(name, ok) {
-    if (!name) return;
+    if (!name || RETIRED_MIRRORS.includes(name)) return;
     const before = mirrorDown.has(name);
     if (ok) { mirrorDown.delete(name); delete mirrorDownAt[name]; mirrorOkAt[name] = Date.now(); }
     else { mirrorDown.add(name); mirrorDownAt[name] = Date.now(); delete mirrorOkAt[name]; }
@@ -355,14 +359,15 @@ function useLocalLibs(html) {
 }
 // ── Game files from a source that works ─────────────────────────────────────
 // Games link to their files on jsDelivr (sometimes githack or GitHub). When the
-// source a game uses is down or blocked, its links are moved to one that works:
-// jsDelivr's backup addresses first, then githack, then GitHub itself. Sources
+// source a game uses is down or blocked (githack: always), its links are moved to
+// one that works: jsDelivr's backup addresses first, then the GN 2.0 Server, then
+// GitHub itself. Sources
 // nobody has checked yet are checked first (all at once, a few seconds at most),
 // because a school filter that blocks cdn.jsdelivr.net often blocks every
 // jsdelivr.net address, and switching to a blocked backup broke every game.
 // The same switch is made inside the game while it runs (gameMirrorHook), for
 // files the game asks for itself (Unity data, Godot packs, split parts).
-const GH_MIRROR_ORDER = ["jsdelivr", "fastly", "gcore", "testingcf", "githack", "home", "github"];
+const GH_MIRROR_ORDER = ["jsdelivr", "fastly", "gcore", "testingcf", "home", "github"];
 const GAME_MIRROR_URL_RE = /https?:\/\/(?:(?:cdn|fastly|gcore|testingcf)\.jsdelivr\.net|raw\.githubusercontent\.com|raw(?:cdn)?\.githack\.com)\/[^\s"'`<>()\\]*/g;
 // Moves one link to source T if its own source is in DOWN. Self-contained:
 // it's also copied into each game page for gameMirrorHook.
@@ -446,14 +451,14 @@ const JSD_REFUSED_OWNERS = ["genizy", "gn-math", "tty67hlt6jf6", "AndreajnRcm4"]
 // giorgirick2-gif/game-webports-onawebsite (Bendy and the Ink Machine, #215):
 // jsDelivr answers with its "User genizy is blocked" text, which Unity then runs
 // as code ("Unexpected identifier 'genizy'"). Plays fine from GitHub.
-const JSD_REFUSED_REPOS = ["giorgirick2-gif/game-webports-onawebsite", "jargdev/openWheels", "web-ports/SLENDYTUBBIES", "thirstygithub/castlecrashers", "AlexBoops/Feed-and-Grow-Port"];
+const JSD_REFUSED_REPOS = ["giorgirick2-gif/game-webports-onawebsite", "Nailington/3kh0-assets", "jargdev/openWheels", "web-ports/SLENDYTUBBIES", "thirstygithub/castlecrashers", "AlexBoops/Feed-and-Grow-Port"];
 const JSD_REFUSED_RE = new RegExp(`https?:\\/\\/(?:cdn|fastly|gcore|testingcf)\\.jsdelivr\\.net\\/gh\\/(?:${[...JSD_REFUSED_REPOS.map(r => r.replace(/[.\/]/g, "\\$&")), ...JSD_REFUSED_OWNERS.map(o => o.replace(/[.]/g, "\\$&") + "\\/[\\w.-]+")].join("|")})[@\\/][^\\s"'\`<>()\\\\]*`, "gi");
 async function avoidRefusedRepos(html) {
     JSD_REFUSED_RE.lastIndex = 0;
     if (!JSD_REFUSED_RE.test(html)) return html;
     JSD_REFUSED_RE.lastIndex = 0;
-    // GitHub, or githack (a copy of GitHub on other servers) when GitHub is blocked
-    const target = mirrorDown.has("github") && !mirrorDown.has("githack") ? "githack" : "github";
+    // GitHub, or the GN 2.0 Server when GitHub is blocked
+    const target = mirrorDown.has("github") && !mirrorDown.has("home") ? "home" : "github";
     html = html.replace(JSD_REFUSED_RE, u => gnMirrorUrl(u, target, ["jsdelivr", "fastly", "gcore", "testingcf"]));
     // GitHub labels every file as plain text, so scripts and stylesheets are copied in
     return target === "github" ? loadGithubScriptsAndStyles(html) : html;
@@ -465,7 +470,7 @@ async function avoidRefusedRepos(html) {
 // the other sources and runs that copy before the page goes on.
 function scriptFallbackHook(MAP, REFUSED_SRC) {
     try {
-        var ORDER = ["jsdelivr", "fastly", "gcore", "testingcf", "githack", "home", "github"];
+        var ORDER = ["jsdelivr", "fastly", "gcore", "testingcf", "home", "github"];
         var REFUSED = new RegExp(REFUSED_SRC, "i");
         var tell = function (u) {
             var m = /^https?:\/\/([^\/]+)\//.exec(u || ""), h = m ? m[1] : "", n = "";
@@ -517,7 +522,7 @@ function addScriptFallbacks(html) {
 // "https://cdn.jsdelivr.net/gh/genizy/web-port@main/bendy/Build/" written into it,
 // got "User genizy is blocked" back as its game code and stopped with
 // "Unexpected identifier 'genizy'". Inside the game, downloads from those
-// repos go to GitHub (or githack) instead.
+// repos go to GitHub (or the GN 2.0 Server) instead.
 // Also game files that are gone from where a game looks for them, but the same
 // files are somewhere else (GAME_FILES_MOVED).
 const GAME_FILES_MOVED = [
@@ -553,29 +558,23 @@ async function adaptGameToMirrors(html) {
     html = await avoidRefusedRepos(html);
     html = fixUnityStreamingAssets(html);
     html = fixUnityStarter(html);
-    // A game whose files come from githack, when this visit hasn't found out yet whether
-    // githack works: check first (one tiny file, at most 4 s), so where a school blocks
-    // githack the game's links go to another source before it starts, not after it failed
-    // (Smash Karts, AdVenture Capitalist: every file is relative to a githack <base>).
-    if (/https?:\/\/raw(?:cdn)?\.githack\.com\//i.test(html) && !mirrorOkAt.githack && !mirrorDown.has("githack")) {
-        const ok = await Promise.race([probeMirrorOnce("githack"), new Promise(r => setTimeout(() => r(null), 4000))]);
-        if (ok === null && !mirrorOkAt.githack) markMirror("githack", false);   // no answer in time: treat as blocked for now
-    }
+    // Links to githack (Smash Karts, AdVenture Capitalist: every file is relative to a
+    // githack <base>) are always moved below, since githack isn't used anymore
+    const hasRetired = /https?:\/\/raw(?:cdn)?\.githack\.com\//i.test(html);
     html = addScriptFallbacks(html);
     {
-        const t = mirrorDown.has("github") && !mirrorDown.has("githack") ? "githack" : "github";
+        const t = mirrorDown.has("github") && !mirrorDown.has("home") ? "home" : "github";
         const rh = `<script>(${refusedRepoHook.toString()})(${gnMirrorUrl.toString()},${JSON.stringify(JSD_REFUSED_RE.source)},${JSON.stringify(t)},${JSON.stringify(GAME_FILES_MOVED)});<\/script>`;
         if (/<head\b[^>]*>/i.test(html)) html = html.replace(/<head\b[^>]*>/i, m => m + rh);
         else if (/<!doctype[^>]*>/i.test(html)) html = html.replace(/<!doctype[^>]*>/i, m => m + rh);
         else html = rh + html;
     }
     GAME_MIRROR_URL_RE.lastIndex = 0;
-    if (!GH_MIRROR_ORDER.some(m => mirrorDown.has(m))) return html;   // every source works (as far as we know)
+    if (!hasRetired && !GH_MIRROR_ORDER.some(m => mirrorDown.has(m))) return html;   // every source works (as far as we know)
     const target = await bestGameMirror();
-    const down = GH_MIRROR_ORDER.filter(m => mirrorDown.has(m));
-    if (!down.length) return html;
+    const down = [...GH_MIRROR_ORDER.filter(m => mirrorDown.has(m)), ...RETIRED_MIRRORS];
     html = html.replace(GAME_MIRROR_URL_RE, u => gnMirrorUrl(u, target, down));
-    // Links just moved to jsDelivr from a blocked githack can be to a repo jsDelivr
+    // Links just moved to jsDelivr from githack can be to a repo jsDelivr
     // refuses (Make a SuperBoat: genizy/brainrot, "User genizy is blocked"). Those go
     // to the GN 2.0 Server (it sends scripts with the right type, so a loader the game
     // adds later still runs; GitHub's plain-text scripts don't), or GitHub when it's down.
@@ -623,7 +622,7 @@ function fixUnityStreamingAssets(html) {
 // and if a source still fails, tries the others and tells the site.
 function gameMirrorHook(MAP, T, DOWN) {
     try {
-        var ORDER = ["jsdelivr", "fastly", "gcore", "testingcf", "githack", "home", "github"];
+        var ORDER = ["jsdelivr", "fastly", "gcore", "testingcf", "home", "github"];
         var GH = /^https:\/\/raw\.githubusercontent\.com\//;
         var nameOf = function (u) {
             var m = /^https?:\/\/([^\/]+)\//.exec(u || ""); if (!m) return "";
@@ -1564,7 +1563,7 @@ function partGuardHook(SIZES, BIG) {
     }
 
     // Files over jsDelivr's 20 MB limit (it won't serve them): get them from GitHub,
-    // or githack (which also serves scripts with the right type)
+    // or the GN 2.0 Server (which also serves scripts with the right type)
     function bigAlt(url, forScript) {
         var w = where(url);
         if (!w || !/jsdelivr\.net$/.test(new URL(url, document.baseURI).hostname)) return null;
@@ -1573,12 +1572,11 @@ function partGuardHook(SIZES, BIG) {
         if (!hit) return null;
         var ref = ALIASES.indexOf(w.ref) >= 0 ? "HEAD" : w.ref, path = w.path.split("/").map(encodeURIComponent).join("/");
         var down = function (n) { try { return !!(window.parent.mirrorDown && window.parent.mirrorDown.has(n)); } catch (e) { return false; } };
-        var githack = "https://rawcdn.githack.com/" + w.repo + "/" + ref + "/" + path;
-        // The GN 2.0 Server copies big files from GitHub too (with the right type for scripts):
-        // for schools that block githack (AdVenture Capitalist's 32 MB webgl.js)
+        // The GN 2.0 Server copies big files from GitHub too, with the right type for
+        // scripts (AdVenture Capitalist's 32 MB webgl.js); GitHub labels them as text
         var home = "https://data.learnresearch.org/gh/" + w.repo + "@" + (ref === "HEAD" ? "latest" : ref) + "/" + path;
-        if (forScript) return down("githack") ? home : githack;
-        return !down("github") ? "https://raw.githubusercontent.com/" + w.repo + "/" + ref + "/" + path : !down("githack") ? githack : home;
+        if (forScript) return home;
+        return !down("github") ? "https://raw.githubusercontent.com/" + w.repo + "/" + ref + "/" + path : home;
     }
     try {
         var xo = XMLHttpRequest.prototype.open;
@@ -1617,15 +1615,14 @@ function partGuardHook(SIZES, BIG) {
         if (isPart) tellPieceTotal(url);
         if (!isPart && !where(url)) return origFetch.apply(this, arguments);
         var want = sizeOf(url), fixed = locked(url), self = this, first = arguments, seen = {};
-        // Where to get the piece on each try: where the game asked, then GitHub, then githack,
-        // then the GN 2.0 Server. Schools share one IP, so GitHub can refuse them (403/429)
-        // while githack is blocked: Fleeing the Complex and Isaac then never loaded.
+        // Where to get the piece on each try: where the game asked, then GitHub, then the
+        // GN 2.0 Server. Schools share one IP, so GitHub can refuse them (403/429):
+        // Fleeing the Complex and Isaac then never loaded without another source.
         var w = where(url), tries = [url];
         if (w) {
             var ghRef = ALIASES.indexOf(w.ref) >= 0 ? "HEAD" : w.ref, enc = w.path.split("/").map(encodeURIComponent).join("/");
             var isDown = function (n) { try { return !!(window.parent.mirrorDown && window.parent.mirrorDown.has(n)); } catch (e) { return false; } };
             [["github", "https://raw.githubusercontent.com/" + w.repo + "/" + ghRef + "/" + enc],
-             ["githack", "https://rawcdn.githack.com/" + w.repo + "/" + ghRef + "/" + enc],
              ["home", "https://data.learnresearch.org/gh/" + w.repo + "@" + (ghRef === "HEAD" ? "latest" : ghRef) + "/" + enc]]
                 .forEach(function (m) { if (!isDown(m[0]) && new URL(m[1]).hostname !== new URL(url, document.baseURI).hostname) tries.push(m[1]); });
         }
@@ -1990,7 +1987,8 @@ function partSizesForPage(html) {
     }
     return Object.keys(out).length || Object.keys(big).length ? { sizes: out, big } : null;
 }
-// <script src> written in the game page itself: point big ones at githack
+// <script src> written in the game page itself: point big ones (over jsDelivr's
+// 20 MB limit) at the GN 2.0 Server, which sends scripts with the right type
 function rewriteBigScripts(html, big) {
     if (!big || !Object.keys(big).length) return html;
     const base = (html.match(/<base\s[^>]*href=["']([^"']+)/i) || [])[1] || "";
@@ -2001,7 +1999,7 @@ function rewriteBigScripts(html, big) {
         const ref = m[3] || "latest", path = decodeURIComponent(m[4]);
         const list = big[`${m[1]}/${m[2]}@${ref}`];
         if (!list || !list.includes(path)) return all;
-        return a + `https://rawcdn.githack.com/${m[1]}/${m[2]}/${["latest", "main", "master"].includes(ref) ? "HEAD" : ref}/${m[4]}` + b;
+        return a + `${HOME_SERVER}/gh/${m[1]}/${m[2]}@${ref === "HEAD" ? "latest" : ref}/${m[4]}` + b;
     });
 }
 
@@ -2637,7 +2635,7 @@ async function fetchWithFallback(rawUrl, onTry) {
         }
         return adaptGameToMirrors(html);
     }
-    // Game pages: try every source (jsDelivr, GitHub, githack), working ones first
+    // Game pages: try every source (jsDelivr, GitHub, the backups), working ones first
     const suffix = rawUrl.replace("{HTML_URL}", "").replace("{COVER_URL}", "").replace(/^\//, "");
     const isHtml = rawUrl.includes("{HTML_URL}");
     const candidates = isHtml
@@ -4265,7 +4263,7 @@ async function githubSyncPull({ rerender = false } = {}) {
             // It can cache for a few minutes, so lock/shutdown changes may take
             // up to ~5 minutes to reach everyone.
             const [owner, repo] = GITHUB_SYNC_REPO.split("/");
-            const urls = [GITHUB_SYNC_CDN + "?t=" + Date.now(), MIRRORS.githack(owner, repo, "HEAD", GITHUB_SYNC_FILE), MIRRORS.jsdelivr(owner, repo, "main", GITHUB_SYNC_FILE)];
+            const urls = [GITHUB_SYNC_CDN + "?t=" + Date.now(), MIRRORS.github(owner, repo, "HEAD", GITHUB_SYNC_FILE), MIRRORS.jsdelivr(owner, repo, "main", GITHUB_SYNC_FILE)];
             for (const [i, url] of urls.entries()) {
                 const ctrl = new AbortController();
                 const timer = setTimeout(() => ctrl.abort(), 10000);

@@ -34,7 +34,7 @@ function collectStatusChecks() {
     const down = typeof mirrorDown !== "undefined" ? [...mirrorDown] : [];
     const listState = typeof libraryListState !== "undefined" ? libraryListState : "live";
     let lib;
-    const primary = typeof PRIMARY_MIRRORS !== "undefined" ? PRIMARY_MIRRORS : ["jsdelivr", "github", "githack"];
+    const primary = typeof PRIMARY_MIRRORS !== "undefined" ? PRIMARY_MIRRORS : ["jsdelivr", "github"];
     const backups = typeof BACKUP_MIRRORS !== "undefined" ? BACKUP_MIRRORS : [];
     const mainDown = down.filter(m => primary.includes(m));
     const backupsUp = backups.filter(m => !down.includes(m));

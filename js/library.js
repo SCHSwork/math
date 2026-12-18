@@ -154,7 +154,7 @@ async function loadChangelog() {
     try {
         const [owner, repo] = GITHUB_SYNC_REPO.split("/");
         const md = await fetchFirst([`https://raw.githubusercontent.com/${GITHUB_SYNC_REPO}/main/CHANGELOG.md?t=${Date.now()}`,
-            MIRRORS.githack(owner, repo, "HEAD", "CHANGELOG.md"), MIRRORS.jsdelivr(owner, repo, "main", "CHANGELOG.md")],
+            MIRRORS.github(owner, repo, "HEAD", "CHANGELOG.md"), MIRRORS.jsdelivr(owner, repo, "main", "CHANGELOG.md")],
             { timeoutMs: 10000, validate: r => r.text(), track: false });
         body.innerHTML = `<div class="changelog-doc">${renderSimpleMarkdown(md)}</div>`;
     } catch (e) {

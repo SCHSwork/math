@@ -12,7 +12,7 @@ const VERSION = "gn2-v2";
 const PAGE_CACHE = `${VERSION}-page`;
 const COVER_CACHE = `${VERSION}-covers`;
 const MAX_COVERS = 2000;
-const COVER_HOSTS = ["cdn.jsdelivr.net", "raw.githubusercontent.com", "rawcdn.githack.com"];
+const COVER_HOSTS = ["cdn.jsdelivr.net", "raw.githubusercontent.com", "rawcdn.githack.com", "data.learnresearch.org"];
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", event => {
