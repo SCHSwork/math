@@ -62,6 +62,8 @@ async function tshBuy(i, tab) {
             else if (d.rewindUntil) notify(`Save Rewind keeps 7 days until ${new Date(d.rewindUntil).toLocaleDateString()}.`, { type: "success" });
             else notify(`Bought ${i.name}!`, { type: "success" });
             if (i.slot === "site" && typeof gzRefresh === "function") gzRefresh();
+            // Don't wait for the live update: Account -> Abilities should have it now
+            if (d.ability && typeof loadMyPerks === "function") loadMyPerks(cloudUser, true).then(() => { if (typeof rentChanged === "function") rentChanged(); });
         }
         tshState = await gzApi("get", "me");
         tshTab(tab);

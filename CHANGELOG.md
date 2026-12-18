@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-18 — Bought abilities show up right away
+- A Jumpscare or Prank (one use or 24-hour pass) bought in the shop or in Gamble Zone didn't show in Account → Abilities until the page was reloaded: the site only checked for abilities when it opened. Reported by surron.
+- The site now watches the player's abilities live (through the GN 2.0 Server's stream, so no extra Firebase reads), so the Abilities button appears in every open tab the moment one is bought, including from Gamble Zone in another tab.
+- The server updates its own copy the instant it gives an ability, instead of waiting for Firebase's watch to catch up.
+
 ## 2026-12-17 — githack retired as a game source
 - githack is no longer used for anything: it was too unreliable. Links games have to it are moved to jsDelivr (or its Fastly, G-Core and Cloudflare networks), GitHub, or the GN 2.0 Server, as if githack were always down, so they're never waited on.
 - The jobs only githack did now go to the GN 2.0 Server, which sends scripts with the right type: game scripts over jsDelivr's 20 MB limit, repos jsDelivr refuses when GitHub is blocked, and GN Originals pages that loaded from GitHub. The three Subway Surfers city pages and Ro16 use the server instead too.

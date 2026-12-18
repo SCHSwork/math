@@ -422,7 +422,8 @@ app.get("/api/fs/stream", async (req, res) => {
     const uid = await tokenUid(req);
     const keys = ["site/mode"];
     if (sid) keys.push("boots/" + sid, "identify/" + sid);
-    if (uid) keys.push("inbox/" + uid);
+    // Abilities too, so one bought (here or in Gamble Zone) shows up in every open tab at once
+    if (uid) keys.push("inbox/" + uid, "perkRent/" + uid);
     if (uid && isStaffUid(uid)) keys.push("modInbox/latest");
     res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Accel-Buffering": "no", "Connection": "keep-alive" });
     res.flushHeaders();
@@ -3669,7 +3670,7 @@ async function isSiteAdminUid(uid) {
     if (!db) return false;
     try { return (await db.collection("admins").doc(uid).get()).exists; } catch { return false; }
 }
-try { casinoApi = require("./casino.js")({ app, verifyToken, gnUsername, isAdmin: isSiteAdminUid, fdb: db, Timestamp: admin.firestore.Timestamp, FieldValue: admin.firestore.FieldValue, STATE_DIR, log }); }
+try { casinoApi = require("./casino.js")({ app, verifyToken, gnUsername, isAdmin: isSiteAdminUid, fdb: db, Timestamp: admin.firestore.Timestamp, FieldValue: admin.firestore.FieldValue, STATE_DIR, log, mirrorSet: fsMirrorSet }); }
 catch (e) { log("Gamble Zone didn't load:", e.message); app.use("/api/gz", (req, res) => res.status(503).json({ error: "Gamble Zone is down for a moment." })); }
 
 // The site itself is NOT served from here (home upload is only ~20 Mbps):

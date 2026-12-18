@@ -9,7 +9,7 @@
 "use strict";
 const fs = require("fs"), fsp = fs.promises, path = require("path"), crypto = require("crypto");
 
-module.exports = function setupCasino({ app, verifyToken, gnUsername, isAdmin, fdb, Timestamp, FieldValue, STATE_DIR, log }) {
+module.exports = function setupCasino({ app, verifyToken, gnUsername, isAdmin, fdb, Timestamp, FieldValue, STATE_DIR, log, mirrorSet }) {
 const FILE = path.join(STATE_DIR, "gamblezone.json");
 // Balances stay below MAX_BAL (1 quadrillion), far under the largest whole number
 // JavaScript counts exactly (about 9 quadrillion), so huge balances never round.
@@ -122,7 +122,7 @@ async function grantShield(u, minutes) {
 async function grantAbility(u, ab, kind) {
     if (!fdb || !Timestamp) throw new Error("Abilities can't be bought right now (the server isn't connected to Firebase).");
     const ref = fdb.collection("perkRent").doc(u.uid);
-    let out = null;
+    let out = null, written = null;
     await fdb.runTransaction(async tx => {
         const snap = await tx.get(ref);
         const d = snap.exists ? snap.data() || {} : {};
@@ -131,9 +131,13 @@ async function grantAbility(u, ab, kind) {
         else { const cur = dd[ab] && dd[ab].toMillis ? dd[ab].toMillis() : 0; dd[ab] = Timestamp.fromMillis(Math.max(cur, Date.now()) + 86400000); }
         const left = Object.values(uses).reduce((a, b) => a + (Number(b) || 0), 0);
         const until = Object.values(dd).reduce((m, t) => Math.max(m, t && t.toMillis ? t.toMillis() : 0), 0);
-        tx.set(ref, { name: String(u.name || "").slice(0, 40), uses, d: dd, left, until: Timestamp.fromMillis(until) });
+        written = { name: String(u.name || "").slice(0, 40), uses, d: dd, left, until: Timestamp.fromMillis(until) };
+        tx.set(ref, written);
         out = { uses: uses[ab] || 0, until: dd[ab] && dd[ab].toMillis ? dd[ab].toMillis() : 0 };
     });
+    // The server's live copy (server.js) gets it now, not whenever Firebase's watch
+    // catches up, so Account -> Abilities shows it the moment it's bought
+    if (written && typeof mirrorSet === "function") try { mirrorSet("perkRent/" + u.uid, written); } catch {}
     return out;
 }
 

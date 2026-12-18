@@ -30,7 +30,7 @@ let siteAdminState = { uid: null, admin: false, owner: false, mod: false, banned
 // Profile + role check, run whenever someone signs in
 async function syncMyProfileAndRoles(user) {
     siteAdminState = { uid: user ? user.uid : null, admin: false, owner: false, mod: false, banned: null, perks: null, perkUse: {} };
-    if (!user || !cloudDb) { if (typeof gnStartInbox === "function") gnStartInbox(null); return; }
+    if (!user || !cloudDb) { watchMyRent(null); if (typeof gnStartInbox === "function") gnStartInbox(null); return; }
     await profileBeat(true);
     // From the GN 2.0 Server's live copy when it has them (js/fs-mirror.js): no Firebase reads
     const own = col => (typeof gnMirrorMeDoc === "function" ? gnMirrorMeDoc(col) : Promise.resolve(null))
@@ -57,6 +57,7 @@ async function syncMyProfileAndRoles(user) {
         siteAdminState.mod = !!(m && m.exists);
     } catch (e) {}
     await loadMyPerks(user);
+    watchMyRent(user);
     try {
         const b = await own("bans");
         if (b && b.exists) {
@@ -164,6 +165,45 @@ function myPerks() {
     for (const k of Object.keys(r.uses)) if (!(k in out)) out[k] = 0;
     return Object.keys(out).length ? out : null;
 }
+// perkRent/<uid> snapshot -> { uses, d: { ab: until ms }, left }, or null
+function rentFrom(r) {
+    if (!r || !r.exists) return null;
+    const d = r.data() || {}, ms = v => v && v.toMillis ? v.toMillis() : 0;
+    return { uses: Object.assign({}, d.uses || {}), d: Object.fromEntries(Object.entries(d.d || {}).map(([k, v]) => [k, ms(v)])), left: Number(d.left) || 0 };
+}
+// Abilities bought after the page opened (the shop here, or Gamble Zone in another
+// tab) show up right away: perkRent/<uid> is watched live, through the GN 2.0
+// Server's stream when it can (no Firebase reads), else Firebase.
+let rentWatchStop = null, rentWatchUid = "";
+function watchMyRent(user) {
+    const uid = user && !user.isAnonymous ? user.uid : "";
+    if (uid === rentWatchUid && rentWatchStop) return;
+    try { rentWatchStop && rentWatchStop(); } catch (e) {}
+    rentWatchStop = null; rentWatchUid = uid;
+    if (!uid || !cloudDb) return;
+    const path = "perkRent/" + uid;
+    const onNext = snap => {
+        if (!cloudUser || cloudUser.uid !== uid || siteAdminState.uid !== uid) return;
+        siteAdminState.rent = rentFrom(snap);
+        rentChanged();
+    };
+    const onError = () => {};
+    rentWatchStop = typeof gnLiveDoc === "function" ? gnLiveDoc(path, onNext, onError) : cloudDb.collection("perkRent").doc(uid).onSnapshot(onNext, onError);
+}
+// Account button and an open Account panel catch up with the player's abilities
+function rentChanged() {
+    if (typeof refreshAccountButtonAdmin === "function") refreshAccountButtonAdmin();
+    const tiles = document.querySelector("#popupBody .acc-tiles");
+    if (!tiles) return;
+    const has = tiles.querySelector("[data-tile='abilities']");
+    if (myPerks() && !has) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "acc-tile"; b.dataset.tile = "abilities";
+        b.innerHTML = `${gnIcon("bolt")}<span><b>Abilities</b><small>Jumpscares and pranks</small></span>`;
+        b.onclick = () => openAbilitiesPanel();
+        tiles.insertBefore(b, tiles.children[1] || null);
+    } else if (!myPerks() && has) has.remove();
+}
 async function loadMyPerks(user = cloudUser, fresh = false) {
     if (!user || !cloudDb) return;
     try {
@@ -178,10 +218,7 @@ async function loadMyPerks(user = cloudUser, fresh = false) {
         siteAdminState.perks = pd ? (pd.a || null) : null;
         // Given for a while (perks/.until): when they stop working
         siteAdminState.perksUntil = pd && pd.until && pd.until.toMillis ? pd.until.toMillis() : 0;
-        if (r && r.exists) {
-            const d = r.data() || {}, ms = v => v && v.toMillis ? v.toMillis() : 0;
-            siteAdminState.rent = { uses: Object.assign({}, d.uses || {}), d: Object.fromEntries(Object.entries(d.d || {}).map(([k, v]) => [k, ms(v)])), left: Number(d.left) || 0 };
-        } else siteAdminState.rent = null;
+        siteAdminState.rent = rentFrom(r);
         const use = {};
         if (u && u.exists) for (const [k, v] of Object.entries(u.data() || {})) use[k] = v && v.toMillis ? v.toMillis() : 0;
         siteAdminState.perkUse = use;

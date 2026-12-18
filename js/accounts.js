@@ -2337,7 +2337,7 @@ function openAccountPanel(mode) {
         const lvl = typeof achSummary === "function" ? (() => { try { const a = achSummary(); return a && a.level ? { n: a.level, t: typeof achTitle === "function" ? achTitle(a.level) : "" } : null; } catch { return null; } })() : null;
         const me = currentUsername(), unread = window.gnInboxState && window.gnInboxState.n || 0;
         const hue = [...me].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-        const tile = (icon, label, sub, on, extra = "") => `<button type="button" class="acc-tile ${extra}" onclick="${on}">${gnIcon(icon)}<span><b>${label}</b><small>${sub}</small></span></button>`;
+        const tile = (icon, label, sub, on, extra = "", id = "") => `<button type="button" class="acc-tile ${extra}"${id ? ` data-tile="${id}"` : ""} onclick="${on}">${gnIcon(icon)}<span><b>${label}</b><small>${sub}</small></span></button>`;
         body.innerHTML = `
             <div class="acc">
             <div class="acc-hero">
@@ -2351,7 +2351,7 @@ function openAccountPanel(mode) {
             </div>
             <div class="acc-tiles">
                 ${tile("chat", "Messages", unread ? `${unread} new from the mods` : "Your reports and ideas", "openInbox()", unread ? "hot" : "")}
-                ${typeof myPerks === "function" && myPerks() ? tile("bolt", "Abilities", "Jumpscares and pranks", "openAbilitiesPanel()") : ""}
+                ${typeof myPerks === "function" && myPerks() ? tile("bolt", "Abilities", "Jumpscares and pranks", "openAbilitiesPanel()", "", "abilities") : ""}
                 ${typeof isSiteMod === "function" && isSiteMod() ? tile("shield", isSiteAdmin() ? "Admin Panel" : "Mod Panel", "Accounts, reports, games", "openAdminPanel()") : ""}
                 ${tile("dice", "Shop", "Spend your tokens", "openTokenShop()")}
             </div>
