@@ -15,7 +15,7 @@ exec >> state/tailscale.log 2>&1
 stamp() { date "+%F %T"; }
 OUT=state/tailscale.json
 save() {   # save <step> [link] [address] [note]
-    printf '{"step":"%s","link":"%s","address":"%s","note":"%s","at":%s}\n' "$1" "$2" "$3" "$4" "$(date +%s)000" > "$OUT.tmp" && mv "$OUT.tmp" "$OUT"
+    printf '{"step":"%s","link":"%s","address":"%s","note":"%s","state":"%s","at":%s}\n' "$1" "$2" "$3" "$4" "$STATE" "$(date +%s)000" > "$OUT.tmp" && mv "$OUT.tmp" "$OUT"
 }
 
 if ! command -v tailscale >/dev/null; then
@@ -26,6 +26,15 @@ sudo -n systemctl enable --now tailscaled >/dev/null 2>&1
 sleep 2
 ts() { sudo -n tailscale "$@"; }
 STATE=$(ts status --json 2>/dev/null | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("BackendState",""))' 2>/dev/null)
+
+echo "$(stamp) tailscale state: ${STATE:-unknown}"
+# Signed in before but disconnected (e.g. a sign-in wait that timed out): reconnect
+if [ "$STATE" = "Stopped" ] || [ "$STATE" = "Starting" ]; then
+    timeout 60 sudo -n tailscale up --hostname=gn-server >/dev/null 2>&1
+    sleep 3
+    STATE=$(ts status --json 2>/dev/null | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("BackendState",""))' 2>/dev/null)
+    echo "$(stamp) after reconnecting: ${STATE:-unknown}"
+fi
 
 if [ "$STATE" != "Running" ]; then
     # Starts the sign-in (it waits for it in the background) and reads its link
@@ -61,6 +70,7 @@ if tailscale funnel status 2>/dev/null | grep -q "Funnel on"; then
     echo "$(stamp) funnel on at $ADDR"
 else
     LINK=$(echo "$F" | grep -o 'https://login\.tailscale\.com/[A-Za-z0-9/_.?=&%-]*' | head -1)
-    save allow "$LINK" "$ADDR" "Open the link and allow Funnel (and HTTPS) for the server"
+    WHY=$(echo "$F" | grep -v 'https://' | tr -d '"\\' | tr '\n' ' ' | cut -c1-200)
+    save allow "$LINK" "$ADDR" "$WHY"
     echo "$(stamp) funnel needs allowing: $(echo "$F" | tail -2 | tr '\n' ' ')"
 fi

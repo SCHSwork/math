@@ -168,6 +168,8 @@ function tailscaleInfo() {
 }
 const otherAddresses = () => { const t = tailscaleInfo(); return t.step === "done" && /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net$/.test(t.address || "") ? [t.address] : []; };
 app.get("/health", (req, res) => { res.set("Cache-Control", "no-store"); res.json({ ok: true, time: Date.now(), addrs: otherAddresses() }); });
+// Where the Tailscale setup is, without its links (those are owner only)
+app.get("/api/tailscale-step", (req, res) => { res.set("Cache-Control", "no-store"); const t = tailscaleInfo(); res.json({ step: t.step, state: t.state || "", note: t.note, address: t.address, at: t.at }); });
 // Owner only: where the Tailscale setup is, with its sign-in link (anyone holding that
 // link could add the server to their own account, so it's never shown to others)
 app.get("/api/owner/tailscale", async (req, res) => {
