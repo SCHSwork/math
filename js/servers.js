@@ -6,7 +6,8 @@
 // The first one is tried first. Loaded before app.js and by the play/ pages.
 // ═════════════════════════════════════════════════════════════════════════════
 var GN_SERVERS = [
-    "https://data.learnresearch.org"
+    "https://data.learnresearch.org",
+    "https://gn-server.tailfad7c9.ts.net"   // Tailscale Funnel: no Cloudflare or learnresearch.org involved
 ];
 var GN_SERVER_KEY = "gn-server-addr";
 // Addresses the server itself reports (its Tailscale address, /health "addrs"),
