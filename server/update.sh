@@ -147,6 +147,19 @@ if [ -s games.new.sh ] && bash -n games.new.sh; then
 fi
 rm -f games.new.sh
 
+# Second address for the server (Tailscale Funnel, see tailscale.sh): runs every time
+# until it's fully set up (it waits for the owner to sign in), and again if it changes.
+fetch tailscale.sh tailscale.new.sh
+if [ -s tailscale.new.sh ] && bash -n tailscale.new.sh; then
+    NEW=$(sha1sum tailscale.new.sh | cut -c1-12)
+    if { [ "$NEW" != "$(cat state/tailscale-ran 2>/dev/null)" ] || [ ! -f state/tailscale-done ]; } && ! pgrep -f "gn-data/tailscale.sh" >/dev/null; then
+        [ "$NEW" != "$(cat state/tailscale-ran 2>/dev/null)" ] && rm -f state/tailscale-done
+        mv tailscale.new.sh tailscale.sh; chmod +x tailscale.sh; echo "$NEW" > state/tailscale-ran
+        setsid nohup timeout 600 bash "$HOME/gn-data/tailscale.sh" >/dev/null 2>&1 < /dev/null &
+    fi
+fi
+rm -f tailscale.new.sh
+
 # The status page's monitor, run by server.js every 10 minutes (statusUpload)
 if fetch status-monitor.mjs status-monitor.new.mjs; then
     if ! cmp -s status-monitor.new.mjs status-monitor.mjs && node --check status-monitor.new.mjs; then mv status-monitor.new.mjs status-monitor.mjs; echo "$(stamp) installed a new status-monitor.mjs"; fi

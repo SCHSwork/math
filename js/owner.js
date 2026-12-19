@@ -312,6 +312,31 @@ async function ownerEndMaint() {
     } catch (e) { notify("Couldn't end maintenance: " + (e.message || e), { type: "error" }); }
 }
 
+// ── Server Addresses: Tailscale Funnel setup (server/tailscale.sh) ──────────
+async function ownerTailscaleStatus() {
+    const el = document.getElementById("owner-ts-status");
+    if (!el) return;
+    if (typeof cloudUser === "undefined" || !cloudUser) { el.textContent = "Sign in to see this."; return; }
+    let t = null;
+    try {
+        const r = await fetch(HOME_SERVER + "/api/owner/tailscale", { headers: { Authorization: "Bearer " + await cloudUser.getIdToken() }, cache: "no-store" });
+        if (r.ok) t = await r.json(); else if (r.status === 404) { el.textContent = "The server hasn't updated to the version with this yet. Try again in a few minutes."; return; }
+    } catch {}
+    if (!document.getElementById("owner-ts-status")) return;
+    el.textContent = "";
+    if (!t) { el.textContent = "The GN 2.0 Server can't be reached right now."; return; }
+    const line = text => { const s = document.createElement("span"); s.textContent = text; el.appendChild(s); };
+    const link = (href, text) => { const a = document.createElement("a"); a.href = href; a.target = "_blank"; a.rel = "noopener"; a.textContent = text; a.style.fontWeight = "600"; el.appendChild(a); };
+    const okLink = h => /^https:\/\/login\.tailscale\.com\//.test(h || "");
+    if (t.step === "done") { el.style.color = "var(--success, #22c55e)"; line("Working at " + t.address + ". The site switches to it by itself if the main address stops answering."); return; }
+    el.style.color = "";
+    if (t.step === "signin" && okLink(t.link)) { line("Step 1 of 2: "); link(t.link, "Sign in to Tailscale"); line(" (Google or GitHub works; it makes the free account). The server notices within 5 minutes."); return; }
+    if (t.step === "allow" && okLink(t.link)) { line("Step 2 of 2: "); link(t.link, "Allow Funnel for the server"); line(". It turns on within 5 minutes."); return; }
+    if (t.step === "allow") { line("Signed in. Funnel still needs allowing: in the Tailscale admin console, turn on HTTPS (DNS page) and Funnel (Access controls). It checks again every 5 minutes."); return; }
+    if (t.step === "failed") { el.style.color = "var(--danger, #ef4444)"; line(t.note || "Setup failed."); return; }
+    line(t.step ? "Setting up…" : "Not started yet: the server starts it within 5 minutes of updating.");
+}
+
 // Read-only token for copying the private repos (server/server.js codeBackup)
 async function ownerSaveCodeBackupToken() {
     const el = document.getElementById("owner-codebackup-token");
@@ -598,6 +623,13 @@ function renderOwnerPanel() {
     </div>
 
     <div class="settings-section">
+        <h4>Server Addresses</h4>
+        <p style="margin:0 0 0.5rem;font-size:13px;color:var(--text-muted);">A second address for the GN 2.0 Server through Tailscale Funnel (free), so it stays reachable if data.learnresearch.org or Cloudflare is lost. The server sets it up by itself; it only needs you to sign in once. Only you can see this link.</p>
+        <p id="owner-ts-status" style="margin:0 0 0.5rem;font-size:13px;">Checking…</p>
+        <button class="settings-button" type="button" onclick="ownerTailscaleStatus()">Check again</button>
+    </div>
+
+    <div class="settings-section">
         <h4>Code Backups</h4>
         <p style="margin:0 0 0.5rem;font-size:13px;color:var(--text-muted);">The GN 2.0 Server keeps a full copy of every GN repo (all branches and history) and refreshes it every 30 minutes, with a daily copy in R2 when there's room. If GitHub takes a repo down, nothing is lost. Its status is in the backup line above. Public repos need nothing. For the private ones (gn-rescue, Gn-light-singlefile), make a fine-grained GitHub token with read-only Contents on those repos and paste it here.</p>
         <input id="owner-codebackup-token" type="password" placeholder="github_pat_… (read-only)" autocomplete="new-password" style="width:100%;padding:0.5rem 0.75rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-secondary);color:var(--text);font-size:14px;margin-bottom:0.5rem;font-family:inherit;">
@@ -624,6 +656,7 @@ function renderOwnerPanel() {
     `;
 
     ownerOffsiteStatus();
+    ownerTailscaleStatus();
     ownerGhUpStatus();
     owner3dPoll();
     ownerActivity();

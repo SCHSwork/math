@@ -25,6 +25,7 @@ async function checkHomeServer(retried) {
         const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 6000);
         const res = await fetch(HOME_SERVER + "/health?t=" + Date.now(), { signal: ctrl.signal, cache: "no-store" }).finally(() => clearTimeout(t));
         const j = res.ok ? await res.json() : null;
+        if (j && j.ok && typeof gnLearnServers === "function") gnLearnServers(j.addrs);
         if (!(j && j.ok) && await tryOther()) return;
         homeServerState = j && j.ok
             ? { level: "ok", detail: "Online (cloud saves, play counts and backup game source)" }

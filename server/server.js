@@ -158,7 +158,25 @@ app.use((req, res, next) => {
 // Multiplayer games' own pages and APIs (GAME_ROUTES, further down)
 app.use((req, res, next) => gameProxy(req, res, next));
 
-app.get("/health", (req, res) => { res.set("Cache-Control", "no-store"); res.json({ ok: true, time: Date.now() }); });
+// The server's other addresses (Tailscale Funnel, see tailscale.sh), so the site
+// remembers them and can switch to one if data.learnresearch.org is lost
+const TS_FILE = path.join(STATE_DIR, "tailscale.json");
+let tsInfo = { step: "", link: "", address: "", note: "", at: 0 }, tsReadAt = 0;
+function tailscaleInfo() {
+    if (Date.now() - tsReadAt > 30000) { tsInfo = readJson(TS_FILE, tsInfo); tsReadAt = Date.now(); }
+    return tsInfo;
+}
+const otherAddresses = () => { const t = tailscaleInfo(); return t.step === "done" && /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net$/.test(t.address || "") ? [t.address] : []; };
+app.get("/health", (req, res) => { res.set("Cache-Control", "no-store"); res.json({ ok: true, time: Date.now(), addrs: otherAddresses() }); });
+// Owner only: where the Tailscale setup is, with its sign-in link (anyone holding that
+// link could add the server to their own account, so it's never shown to others)
+app.get("/api/owner/tailscale", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const bad = await authed(req, OWNER_UID);
+    if (bad) return res.sendStatus(bad);
+    tsReadAt = 0;
+    res.json(tailscaleInfo());
+});
 
 // ── Live link for GN Light: /api/live/<session id> ─────────────────────────
 // GN Light has no Firebase of its own, so pranks, jumpscares, Find screen and boots

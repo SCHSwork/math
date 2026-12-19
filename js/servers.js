@@ -9,6 +9,21 @@ var GN_SERVERS = [
     "https://data.learnresearch.org"
 ];
 var GN_SERVER_KEY = "gn-server-addr";
+// Addresses the server itself reports (its Tailscale address, /health "addrs"),
+// remembered so they're still known if the listed ones are lost
+var GN_SERVER_MORE_KEY = "gn-server-more";
+var GN_SERVER_OK = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net$/;
+try {
+    (JSON.parse(localStorage.getItem(GN_SERVER_MORE_KEY) || "[]") || []).forEach(function (a) {
+        if (typeof a === "string" && GN_SERVER_OK.test(a) && GN_SERVERS.indexOf(a) < 0) GN_SERVERS.push(a);
+    });
+} catch (e) {}
+function gnLearnServers(addrs) {
+    if (!Array.isArray(addrs)) return;
+    var more = addrs.filter(function (a) { return typeof a === "string" && GN_SERVER_OK.test(a); }).slice(0, 4);
+    more.forEach(function (a) { if (GN_SERVERS.indexOf(a) < 0) GN_SERVERS.push(a); });
+    try { if (more.length) localStorage.setItem(GN_SERVER_MORE_KEY, JSON.stringify(more)); } catch (e) {}
+}
 // The address to use right now: the last one that answered, if it's still listed
 function gnServerBase() {
     try { var s = localStorage.getItem(GN_SERVER_KEY); if (s && GN_SERVERS.indexOf(s) >= 0) return s; } catch (e) {}
@@ -29,7 +44,9 @@ function gnPickServer() {
             fetch(base + "/health?pick=" + Date.now(), { signal: ctrl.signal, cache: "no-store" })
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (j) {
-                    if (done || !j || !j.ok) throw 0;
+                    if (!j || !j.ok) throw 0;
+                    gnLearnServers(j.addrs);
+                    if (done) return;
                     done = true;
                     try { localStorage.setItem(GN_SERVER_KEY, base); } catch (e) {}
                     resolve(base);
