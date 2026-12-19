@@ -6,7 +6,7 @@ All the changes to GN 2.0, newest first.
 Game files are now kept on the player's device, the way Stellite keeps theirs:
 - Any game file whose address is pinned to a commit (jsDelivr, GitHub or the GN 2.0 Server, with a 40-character commit id) can never change, so the service worker saves it and never downloads it again. A copy saved from one source also answers the others, so a mirror switch doesn't download it twice.
 - Files stream straight to disk while the game gets its copy, so big files (Suroi, Godot games) don't sit in memory on a Chromebook. Games that ask for part of a file ("bytes=a-b") get that part from the saved copy.
-- Kept under 1.5 GB or 40% of the space the browser gives the site, whichever is smaller; the files used least recently go first. Its own cache, so site updates don't throw it away.
+- Kept small, since each person signed in to a shared Chromebook has their own copy: at most 250 MB per user (or 5% of the space the browser gives the site, if that's less), the files used least recently going first. A game not played for 2 weeks is deleted, and nothing new is saved once the Chromebook has under about 2 GB free. Its own cache, so site updates don't throw it away.
 - Settings > Games > "Game files on this device" shows how much is saved and has a Clear button.
 
 ## 2026-12-18 — Earn tokens without gambling

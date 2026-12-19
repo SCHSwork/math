@@ -28,6 +28,7 @@ self.addEventListener("activate", event => {
       if (!key.startsWith(VERSION) && key !== "gn-backups" && key !== GAME_CACHE) await caches.delete(key);
     }
     await self.clients.claim();
+    trimGameFiles();   // the size limit and the 2-week rule, also for files saved before
   })());
 });
 
@@ -47,8 +48,12 @@ async function trimCovers() {
 // Its own cache name, outside VERSION, so a site update never throws it away.
 const GAME_CACHE = "gn-gamefiles-v1";
 const GAME_DB = "gn-gamefiles";
-const GAME_MAX_BYTES = 1.5 * 1024 ** 3;   // never more than 1.5 GB...
-const GAME_MAX_SHARE = 0.4;                // ...or 40% of what the browser allows the site
+// Small on purpose: Chromebooks are small, and each person who signs in to
+// one keeps their own copy, so a shared Chromebook holds this once per user.
+const GAME_MAX_BYTES = 250 * 1024 ** 2;  // never more than 250 MB per user...
+const GAME_MAX_SHARE = 0.05;              // ...or 5% of what the browser allows the site
+const GAME_MAX_AGE = 14 * 24 * 3600e3;    // a game not played for 2 weeks is deleted
+const GAME_MIN_FREE = 2 * 1024 ** 3;      // nothing new is saved once the device is low on space
 const SHA = "[0-9a-f]{40}";
 const GAME_URL_RES = [
   // jsDelivr and its mirrors: /gh/owner/repo@sha/path
@@ -122,11 +127,13 @@ function trimGameFiles() {
       req.onsuccess = () => { const c = req.result; if (c) { entries.push([c.key, c.value]); c.continue(); } };
     });
     let total = entries.reduce((n, [, v]) => n + (v.size || 0), 0);
-    if (total <= budget) return;
     entries.sort((a, b) => a[1].t - b[1].t);   // least recently used first
+    const old = Date.now() - GAME_MAX_AGE;
     const cache = await caches.open(GAME_CACHE);
     for (const [key, v] of entries) {
-      if (total <= budget * 0.9) break;          // a little room, so this doesn't run on every save
+      // Over the budget (with a little room, so this doesn't run on every
+      // save), or not played for 2 weeks
+      if (v.t >= old && total <= budget * 0.9) break;
       await cache.delete(key);
       await gameDbDo("readwrite", s => s.delete(key));
       touchedAt.delete(key);
@@ -134,6 +141,20 @@ function trimGameFiles() {
     }
   })().catch(() => {}).finally(() => { trimming = null; });
   return trimming;
+}
+
+// The browser's quota for the site follows the disk's free space, so a small
+// quota left means the Chromebook itself is low: then nothing new is saved.
+// Checked at most once a minute.
+let roomCheckedAt = 0, roomOk = true;
+async function roomToSave() {
+  if (Date.now() - roomCheckedAt < 60000) return roomOk;
+  roomCheckedAt = Date.now();
+  try {
+    const est = await navigator.storage.estimate();
+    roomOk = !est.quota || est.quota - (est.usage || 0) > GAME_MIN_FREE;
+  } catch { roomOk = true; }
+  return roomOk;
 }
 
 // A part of a saved file, for games that ask for "bytes=a-b"
@@ -166,6 +187,7 @@ async function serveGameFile(req, key) {
   // Not saved yet. A part of a file is fetched as asked (saving it would
   // mean downloading all of it now); a whole file is saved on the way through.
   if (range) return fetch(req);
+  if (!(await roomToSave())) return fetch(req);
   let res;
   try {
     // Asked for as readable (CORS): a file the page can't read can't be saved
