@@ -18,7 +18,10 @@ const VERSION = "gn2-v2";
 const PAGE_CACHE = `${VERSION}-page`;
 const COVER_CACHE = `${VERSION}-covers`;
 const MAX_COVERS = 2000;
-const COVER_HOSTS = ["cdn.jsdelivr.net", "raw.githubusercontent.com", "rawcdn.githack.com", "data.learnresearch.org"];
+// Every address of the GN 2.0 Server (js/servers.js)
+try { importScripts("js/servers.js"); } catch (e) {}
+const SERVER_HOSTS = (typeof GN_SERVERS !== "undefined" ? GN_SERVERS : ["https://data.learnresearch.org"]).map(a => new URL(a).hostname);
+const COVER_HOSTS = ["cdn.jsdelivr.net", "raw.githubusercontent.com", "rawcdn.githack.com", ...SERVER_HOSTS];
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", event => {
@@ -61,7 +64,7 @@ const GAME_URL_RES = [
   // GitHub: /owner/repo/sha/path
   new RegExp(`^https://raw\\.githubusercontent\\.com/([\\w.-]+)/([\\w.-]+)/(${SHA})/(.+)$`),
   // The GN 2.0 Server: /gh/owner/repo@sha/path
-  new RegExp(`^https://data\\.learnresearch\\.org/gh/([\\w.-]+)/([\\w.-]+?)@(${SHA})/(.+)$`),
+  ...SERVER_HOSTS.map(h => new RegExp(`^https://${h.replace(/\./g, "\\.")}/gh/([\\w.-]+)/([\\w.-]+?)@(${SHA})/(.+)$`)),
 ];
 // One name for a file wherever it came from, so a copy saved from jsDelivr
 // also answers a later request to GitHub or the GN 2.0 Server

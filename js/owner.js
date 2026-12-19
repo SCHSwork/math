@@ -81,7 +81,14 @@ async function ownerOffsiteStatus() {
         : !lib.checkedAt ? " Deleted games: not checked yet."
         : ` Deleted games: ${lib.goneRepos.length} repo${lib.goneRepos.length === 1 ? "" : "s"} GitHub no longer has, ${gb(lib.bytes)} of the games' files copied` + (lib.pendingFiles > 0 ? `, ${gb(lib.pendingBytes)} still uploading.` : ", all copied.")
             + (lib.didntFit && lib.didntFit.length ? ` Didn't fit in R2's free ${lib.freeLimitGb} GB: ${lib.didntFit.map(x => `${x.name} (${x.gb} GB)`).join(", ")}.` : "");
-    if (o.lastOk) { el.style.color = lib && lib.err ? "var(--danger, #ef4444)" : "var(--success, #22c55e)"; el.textContent = `Working. Last copied ${when(o.lastOk)} (${Math.round(o.bytes / 1e6)} MB, ${o.kept || 1} kept in R2).` + libText; return; }
+    // Full git copies of the GN repos (server/server.js codeBackup)
+    const c = o.code, cRepos = c && c.repos ? c.repos : [];
+    const codeText = !c ? "" : !cRepos.length ? " Code: first copy not made yet."
+        : ` Code: ${cRepos.filter(r => r.ok).length} of ${cRepos.length} repos copied (${cRepos.filter(r => r.inR2).length} in R2).`
+            + (cRepos.some(r => r.gone) ? ` Gone from GitHub, kept here: ${cRepos.filter(r => r.gone).map(r => r.name).join(", ")}.` : "")
+            + (cRepos.some(r => r.err) ? ` Problems: ${cRepos.filter(r => r.err).map(r => `${r.name} (${r.err})`).join(", ")}.` : "")
+            + (c.didntFit && c.didntFit.length ? ` Code that didn't fit in R2: ${c.didntFit.map(x => `${x.name} (${x.gb} GB)`).join(", ")}.` : "");
+    if (o.lastOk) { el.style.color = lib && lib.err ? "var(--danger, #ef4444)" : "var(--success, #22c55e)"; el.textContent = `Working. Last copied ${when(o.lastOk)} (${Math.round(o.bytes / 1e6)} MB, ${o.kept || 1} kept in R2).` + libText + codeText; return; }
     el.textContent = o.configured ? "Keys saved. The first copy goes up within 10 minutes." : "Not set up yet: save backups and the only copies of games deleted from GitHub exist on your PC alone.";
 }
 
@@ -303,6 +310,19 @@ async function ownerEndMaint() {
         notify("Maintenance ended.", { type: "success" });
         ownerMaintStatus();
     } catch (e) { notify("Couldn't end maintenance: " + (e.message || e), { type: "error" }); }
+}
+
+// Read-only token for copying the private repos (server/server.js codeBackup)
+async function ownerSaveCodeBackupToken() {
+    const el = document.getElementById("owner-codebackup-token");
+    const token = (el?.value || "").trim();
+    if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(token)) return notify("That doesn't look like a GitHub token (it starts with github_pat_).", { type: "error" });
+    if (typeof cloudDb === "undefined" || !cloudDb || !cloudUser) return notify("Sign in to your account first.", { type: "error" });
+    try {
+        await cloudDb.collection("serverSecrets").doc("githubBackup").set({ token, at: firebase.firestore.FieldValue.serverTimestamp() });
+        el.value = "";
+        notify("Saved. The server picks it up within 30 minutes.", { type: "success" });
+    } catch (e) { notify("Couldn't save the token: " + (e.message || e), { type: "error" }); }
 }
 
 async function ownerSaveOffsite() {
@@ -575,6 +595,13 @@ function renderOwnerPanel() {
         <input id="owner-r2-key" placeholder="Access Key ID" autocomplete="off" style="width:100%;padding:0.5rem 0.75rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-secondary);color:var(--text);font-size:14px;margin-bottom:0.5rem;font-family:inherit;">
         <input id="owner-r2-secret" type="password" placeholder="Secret Access Key" autocomplete="new-password" style="width:100%;padding:0.5rem 0.75rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-secondary);color:var(--text);font-size:14px;margin-bottom:0.5rem;font-family:inherit;">
         <button class="settings-button" type="button" onclick="ownerSaveOffsite()">Save keys</button>
+    </div>
+
+    <div class="settings-section">
+        <h4>Code Backups</h4>
+        <p style="margin:0 0 0.5rem;font-size:13px;color:var(--text-muted);">The GN 2.0 Server keeps a full copy of every GN repo (all branches and history) and refreshes it every 30 minutes, with a daily copy in R2 when there's room. If GitHub takes a repo down, nothing is lost. Its status is in the backup line above. Public repos need nothing. For the private ones (gn-rescue, Gn-light-singlefile), make a fine-grained GitHub token with read-only Contents on those repos and paste it here.</p>
+        <input id="owner-codebackup-token" type="password" placeholder="github_pat_… (read-only)" autocomplete="new-password" style="width:100%;padding:0.5rem 0.75rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-secondary);color:var(--text);font-size:14px;margin-bottom:0.5rem;font-family:inherit;">
+        <button class="settings-button" type="button" onclick="ownerSaveCodeBackupToken()">Save token</button>
     </div>
 
     <div class="settings-section">

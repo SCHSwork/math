@@ -28,10 +28,11 @@
   <button id="retry" type="button">Try again</button>
 </div>
 <iframe id="game" title="Draw & Guess" allow="fullscreen; clipboard-write"></iframe>
+<script src="../../js/servers.js"></script>
 <script>
 (function () {
   var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  var BASE = local ? "http://127.0.0.1:8091/draw/" : "https://data.learnresearch.org/draw/";
+  var BASE = local ? "http://127.0.0.1:8091/draw/" : gnServerBase() + "/draw/";
   var frame = document.getElementById("game"), msg = document.getElementById("msg");
   function start() {
     document.getElementById("text").textContent = "Connecting to the GN 2.0 Server…";

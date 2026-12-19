@@ -161,7 +161,16 @@ const htmlURLFallbacks = [
 // fails, times out, or gets redirected (e.g. to a school filter's block page)
 // is skipped for the rest of the session.
 // The spare PC at home, reached through a Cloudflare tunnel (js/home-server.js)
-const HOME_SERVER = "https://data.learnresearch.org";
+// Its addresses are listed in js/servers.js; this is whichever answered last, and
+// changes (gnPickServer) if that one stops answering.
+let HOME_SERVER = typeof gnServerBase === "function" ? gnServerBase() : "https://data.learnresearch.org";
+async function useBestHomeServer() {
+    if (typeof gnPickServer !== "function") return HOME_SERVER;
+    const best = await gnPickServer();
+    if (best && best !== HOME_SERVER) { HOME_SERVER = best; window.gnHomeDownUntil = 0; }
+    return HOME_SERVER;
+}
+useBestHomeServer();
 const MIRRORS = {
     jsdelivr: (o, r, ref, p) => `https://cdn.jsdelivr.net/gh/${o}/${r}@${ref === "HEAD" ? "latest" : ref}/${p}`,
     github:   (o, r, ref, p) => `https://raw.githubusercontent.com/${o}/${r}/${ref === "latest" ? "HEAD" : ref}/${p}`,
@@ -177,6 +186,7 @@ const PRIMARY_MIRRORS = ["jsdelivr", "github"];
 const BACKUP_MIRRORS = ["fastly", "gcore", "testingcf", "home"];
 const MIRROR_HOSTS = { "cdn.jsdelivr.net": "jsdelivr", "raw.githubusercontent.com": "github", "rawcdn.githack.com": "githack",
     "fastly.jsdelivr.net": "fastly", "gcore.jsdelivr.net": "gcore", "testingcf.jsdelivr.net": "testingcf", "data.learnresearch.org": "home" };
+if (typeof GN_SERVERS !== "undefined") GN_SERVERS.forEach(a => { try { MIRROR_HOSTS[new URL(a).hostname] = "home"; } catch {} });
 // Sources that failed recently, remembered across visits for a few hours so a
 // school filter that blocks one isn't waited on again every time the site opens.
 const MIRROR_DOWN_KEY = "gnmath-mirror-down-at", MIRROR_DOWN_MS = 6 * 3600000;

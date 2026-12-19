@@ -11,15 +11,26 @@
 const HOME_VISITOR_KEY = "gnmath-home-visitor";
 let homeServerState = { level: "info", detail: "Checking…" };
 
-async function checkHomeServer() {
+async function checkHomeServer(retried) {
+    // If this address stopped answering, another of the server's addresses may still work
+    const tryOther = async () => {
+        if (retried || typeof useBestHomeServer !== "function" || typeof GN_SERVERS === "undefined" || GN_SERVERS.length < 2) return false;
+        const before = HOME_SERVER;
+        await useBestHomeServer();
+        if (HOME_SERVER === before) return false;
+        await checkHomeServer(true);
+        return true;
+    };
     try {
         const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 6000);
         const res = await fetch(HOME_SERVER + "/health?t=" + Date.now(), { signal: ctrl.signal, cache: "no-store" }).finally(() => clearTimeout(t));
         const j = res.ok ? await res.json() : null;
+        if (!(j && j.ok) && await tryOther()) return;
         homeServerState = j && j.ok
             ? { level: "ok", detail: "Online (cloud saves, play counts and backup game source)" }
             : { level: "info", detail: "Not answering right now. The site works fine without it." };
     } catch {
+        if (await tryOther()) return;
         homeServerState = { level: "info", detail: "Can't reach it from this network. The site works fine without it." };
     }
     if (typeof updateSiteStatus === "function") updateSiteStatus();

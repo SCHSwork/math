@@ -73,13 +73,14 @@
 <canvas id="canvas" width="800" height="600"></canvas>
 <input type="text" id="chat_textbox" placeholder="Press Enter to chat" maxlength="200">
 
+<script src="../../js/servers.js"></script>
 <script src="jquery.min.js"></script>
 <script src="main_out.js"></script>
 <script>
 (function () {
   // The game server, through the GN 2.0 Server's tunnel. On this computer (testing) it's local.
   var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  var SERVER = local ? "127.0.0.1:4500" : "data.learnresearch.org/agar/ws";
+  var SERVER = local ? "127.0.0.1:4500" : gnServerBase().replace(/^https:\/\//, "") + "/agar/ws";
 
   // Play/Watch pressed while still connecting: do it once the connection is open
   function whenConnected(fn) {

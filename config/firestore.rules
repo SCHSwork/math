@@ -256,6 +256,14 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
       allow read, delete: if false;
     }
+    // Read-only GitHub token the GN 2.0 Server copies the private repos with (Owner Panel → Code Backups)
+    match /serverSecrets/githubBackup {
+      allow create, update: if isOwner()
+        && request.resource.data.keys().hasOnly(['token', 'at'])
+        && request.resource.data.token is string && request.resource.data.token.size() <= 300
+        && request.resource.data.at == request.time;
+      allow read, delete: if false;
+    }
     // playit's Geyser config for Bedrock NetherNet (has a private token). Owner
     // pastes it in Owner Panel → Minecraft Server; the server merges it into Geyser.
     match /serverSecrets/playit-nxs {

@@ -1,0 +1,13 @@
+# Only used on the GitLab copy of this repo (made by .github/workflows/mirror-hosts.yml):
+# GitLab publishes the site from it, as a second host in case GitHub Pages goes down.
+pages:
+  image: alpine:latest
+  script:
+    - mkdir .public
+    - cp -r $(ls -A | grep -v -x -e .git -e .github -e .public -e server -e tools) .public/
+    - mv .public public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

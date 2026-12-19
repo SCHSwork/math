@@ -1,0 +1,13 @@
+{
+  "_about": "Repos the GN 2.0 Server keeps full git copies of (every branch and commit), plus a daily bundle in Cloudflare R2. Private ones need a read-only GitHub token saved in the Owner Panel.",
+  "repos": [
+    "SCHSwork/math",
+    "SCHSwork/GN-originals",
+    "SCHSwork/gn-light",
+    "SCHSwork/Single-file-gn-2.0",
+    "SCHSwork/Gn-light-singlefile",
+    "SCHSwork/Homework-",
+    "SCHSwork/gn-rescue",
+    "paxtolins/Gn-2.0"
+  ]
+}

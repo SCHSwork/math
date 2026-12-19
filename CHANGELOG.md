@@ -2,6 +2,12 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-19 — Backups and more ways to reach everything
+So a takedown of GitHub, the domain or one host can't take GN 2.0 down with it:
+- **Code backups:** the GN 2.0 Server keeps a full git copy (every branch, tag and commit) of each GN repo listed in `config/code-backups.json`, refreshed every 30 minutes. Branches deleted on GitHub stay in the copy. Once a day per changed repo it also writes a bundle file (the whole history in one file, restored with `git clone NAME.bundle`); the newest 5 stay on the server and the newest goes to Cloudflare R2, ahead of the deleted-games copy, always inside the free 10 GB. If a repo disappears from GitHub, the server says so in its events. Status is in Owner Panel > Server, next to the save backup. Private repos need a read-only token (Owner Panel > Code Backups).
+- **More than one server address:** every address of the GN 2.0 Server is listed in `js/servers.js`. If the one in use stops answering, the site asks all of them and switches to the first that does, and remembers it. Draw & Guess, Gamble Zone, Agar Online and GN Craft use the list too, and the service worker caches game files from any of them. Only data.learnresearch.org is listed for now.
+- **Copies on other hosts:** a new workflow (`mirror-hosts.yml`) pushes every branch to other git hosts and publishes the site to Cloudflare Pages after each publish, once their keys are saved as repo secrets. A GitLab copy publishes the site too (`.gitlab-ci.yml`).
+
 ## 2026-12-18 — Games start faster the second time
 Game files are now kept on the player's device, the way Stellite keeps theirs:
 - Any game file whose address is pinned to a commit (jsDelivr, GitHub or the GN 2.0 Server, with a 40-character commit id) can never change, so the service worker saves it and never downloads it again. A copy saved from one source also answers the others, so a mirror switch doesn't download it twice.

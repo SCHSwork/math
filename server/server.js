@@ -2765,7 +2765,7 @@ async function offsiteBackup(force) {
         log("offsite backup failed", e.message);
     } finally { offsiteRun.running = false; }
 }
-const offsiteSummary = () => ({ configured: offsiteRun.configured, lastOk: offsite.lastOk, bytes: offsite.bytes, kept: offsite.kept || 0, err: offsiteRun.err, running: offsiteRun.running, library: offLibSummary() });
+const offsiteSummary = () => ({ configured: offsiteRun.configured, lastOk: offsite.lastOk, bytes: offsite.bytes, kept: offsite.kept || 0, err: offsiteRun.err, running: offsiteRun.running, library: offLibSummary(), code: codeSummary() });
 
 // ── Off-PC copy of the games GitHub no longer has (Cloudflare R2) ───────────
 // The library copy (mirror/) and rescue/ are the only copies left of game repos
@@ -2876,7 +2876,7 @@ async function offLibWanted() {
     groups.sort((a, b) => (b.first ? 1 : 0) - (a.first ? 1 : 0) || (a.whole ? 1 : 0) - (b.whole ? 1 : 0) || a.bytes - b.bytes);
     const listed = new Set(groups.flatMap(g => g.files.map(f => f[1])));
     const leftover = Object.entries(offLib.done).reduce((n, [k, b]) => n + (listed.has(k) ? 0 : b), 0);   // still in R2, no longer on the list
-    const budget = R2_FREE_BYTES - (offsite.bytes || 0) * Math.max(offsite.kept || 0, R2_KEEP) - leftover;
+    const budget = R2_FREE_BYTES - (offsite.bytes || 0) * Math.max(offsite.kept || 0, R2_KEEP) - leftover - codeR2Bytes();   // code backups go first
     let total = 0;
     const out = [], skipped = [], seen = new Set();
     for (const g of groups) {
@@ -2926,6 +2926,146 @@ function offLibSummary() {
         freeLimitGb: R2_FREE_BYTES / 1e9, didntFit: offLibRun.skipped, paused: offLibRun.paused || null,
         opsThisMonth: { uploads: r2Ops.a, uploadLimit: R2_FREE_A, downloads: r2Ops.b, downloadLimit: R2_FREE_B } };
 }
+
+// ── Code backups: full git copies of the GN repos ───────────────────────────
+// If GitHub takes a repo down (or the account), the site's code must not go with
+// it. This server keeps a full mirror of each repo (every branch and commit) in
+// code-backups/, fetched every 30 minutes, and once a day per changed repo writes a
+// git bundle (one file holding the whole history, restorable with
+// "git clone x.bundle"). The newest 5 bundles per repo stay on this PC; the newest
+// one also goes to Cloudflare R2, if it fits in the free 10 GB with everything else.
+// The list is config/code-backups.json. Private repos need a GitHub token that can
+// read them: Firestore serverSecrets/githubBackup (read-only token, preferred), or
+// the status token in serverSecrets/github if it happens to cover them.
+// Mirrors are never pruned: a branch or commit deleted on GitHub stays here.
+const CODE_DIR = DATA("code-backups");
+const CODE_FILE = path.join(STATE_DIR, "code-backups.json");
+const CODE_KEEP = 5;
+const CODE_DEFAULT = ["SCHSwork/math", "SCHSwork/GN-originals", "SCHSwork/gn-light", "SCHSwork/Single-file-gn-2.0", "SCHSwork/Gn-light-singlefile", "SCHSwork/Homework-", "SCHSwork/gn-rescue", "paxtolins/Gn-2.0"];
+fs.mkdirSync(CODE_DIR, { recursive: true });
+let code = readJson(CODE_FILE, { repos: {} });   // "owner/repo" -> { head, fetchedAt, bundle, bundleAt, bundleBytes, r2Bytes, r2At, gone, err, private }
+const codeRun = { running: false, current: null, err: null, skipped: [], listAt: 0 };
+let codeToken = null, codeTokenAt = 0;
+async function loadCodeToken() {
+    if (Date.now() - codeTokenAt < 30 * 60000) return codeToken;
+    codeTokenAt = Date.now();
+    codeToken = null;
+    if (db) try {
+        const d = await db.collection("serverSecrets").doc("githubBackup").get();
+        const t = d.exists ? String(d.data().token || "") : "";
+        if (/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t)) codeToken = t;
+    } catch (e) { log("backup token", e.message); }
+    if (!codeToken) codeToken = await loadGhToken().catch(() => null);
+    return codeToken;
+}
+// git with the token passed through the environment (never on the command line,
+// where any process on the VM could read it), at the lowest priority
+function codeGit(args, cwd, token) {
+    const env = { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_LFS_SKIP_SMUDGE: "1" };
+    if (token) Object.assign(env, { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader", GIT_CONFIG_VALUE_0: "Authorization: Basic " + Buffer.from("x-access-token:" + token).toString("base64") });
+    return run("ionice", ["-c3", "nice", "-n19", "git", "-c", "pack.threads=1", "-c", "index.threads=1", "-c", "gc.auto=0", ...args], { cwd: cwd || CODE_DIR, env, maxBuffer: 16 << 20 });
+}
+async function codeWanted() {
+    if (Date.now() - codeRun.listAt < 3600000 && codeRun.list) return codeRun.list;
+    let list = CODE_DEFAULT;
+    try {
+        const r = await fetch(SITE_RAW + "config/code-backups.json?t=" + Date.now(), { signal: AbortSignal.timeout(30000) });
+        if (r.ok) { const j = await r.json(); const l = (Array.isArray(j) ? j : j.repos || []).filter(x => /^[\w.-]+\/[\w.-]+$/.test(x)); if (l.length) list = l; }
+    } catch {}
+    codeRun.list = list; codeRun.listAt = Date.now();
+    return list;
+}
+const codeDirOf = full => path.join(CODE_DIR, full.replace("/", "__") + ".git");
+async function backupRepo(full) {
+    const info = code.repos[full] || {}, dir = codeDirOf(full), url = `https://github.com/${full}.git`;
+    const token = await loadCodeToken();
+    let heads;
+    try { heads = await codeGit(["ls-remote", url], CODE_DIR, token); }
+    catch (e) {
+        // Try once without the token: a token without access to a public repo can be refused
+        try { heads = await codeGit(["ls-remote", url], CODE_DIR, null); }
+        catch (e2) {
+            const missing = /not found|could not read Username|Authentication failed|403|404/i.test(e2.message);
+            if (missing && fs.existsSync(dir)) {
+                if (!info.gone) event("warn", `GitHub repo ${full} can't be reached any more (deleted, taken down or made private). Its full copy is safe on this server${info.r2At ? " and in Cloudflare R2" : ""}.`);
+                code.repos[full] = { ...info, gone: true, err: null, checkedAt: Date.now() };
+            } else code.repos[full] = { ...info, err: missing ? (token ? "the backup token can't read this repo" : "private: needs a GitHub token that can read it") : e2.message, checkedAt: Date.now() };
+            return;
+        }
+    }
+    const head = sha256hex(heads);
+    const fresh = !fs.existsSync(path.join(dir, "HEAD"));
+    if (!fresh && info.head === head) { code.repos[full] = { ...info, gone: false, err: null, checkedAt: Date.now() }; return; }
+    if (fresh) {
+        const tmp = dir + ".new";
+        await fsp.rm(tmp, { recursive: true, force: true });
+        await codeGit(["clone", "-q", "--mirror", url, tmp], CODE_DIR, token);
+        // Keep every ref ever seen: fetch without pruning, and never let git delete old objects
+        await codeGit(["config", "remote.origin.prune", "false"], tmp);
+        await codeGit(["config", "gc.pruneExpire", "never"], tmp);
+        await codeGit(["config", "gc.reflogExpireUnreachable", "never"], tmp);
+        await fsp.rename(tmp, dir);
+    } else {
+        await codeGit(["fetch", "-q", "--no-prune", "origin", "+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*"], dir, token);
+    }
+    code.repos[full] = { ...info, head, fetchedAt: Date.now(), checkedAt: Date.now(), gone: false, err: null, changed: true };
+}
+async function bundleRepo(full) {
+    const info = code.repos[full] || {}, dir = codeDirOf(full);
+    if (!info.changed && info.bundle && fs.existsSync(info.bundle)) return;
+    if (info.bundleAt && Date.now() - info.bundleAt < 20 * 3600000) return;   // at most one a day
+    if (!fs.existsSync(path.join(dir, "HEAD"))) return;
+    const out = path.join(CODE_DIR, "bundles", full.replace("/", "__"));
+    await fsp.mkdir(out, { recursive: true });
+    const file = path.join(out, `${today()}.bundle`);
+    await codeGit(["bundle", "create", file + ".tmp", "--all"], dir);
+    await codeGit(["bundle", "verify", "-q", file + ".tmp"], dir);
+    await fsp.rename(file + ".tmp", file);
+    const old = (await fsp.readdir(out)).filter(f => /^\d{4}-\d\d-\d\d\.bundle$/.test(f)).sort();
+    for (const f of old.slice(0, -CODE_KEEP)) await fsp.rm(path.join(out, f), { force: true });
+    code.repos[full] = { ...info, bundle: file, bundleAt: Date.now(), bundleBytes: fs.statSync(file).size, changed: false };
+}
+// R2 space the code backups take (or will take) there
+const codeR2Bytes = () => Object.values(code.repos).reduce((n, x) => n + (x.r2Bytes || 0), 0);
+async function codeToR2() {
+    if (!r2Cfg || Date.now() - offsiteRun.checkedAt > 10 * 60000) await loadR2Config();
+    if (!r2Cfg) return;
+    const skipped = [];
+    for (const [full, x] of Object.entries(code.repos)) {
+        if (!x.bundle || !fs.existsSync(x.bundle) || (x.r2At && x.r2At >= x.bundleAt)) continue;
+        if (offsiteRun.running) break;                                         // tonight's save backup goes first
+        if (r2Ops.a >= R2_FREE_A - 1000) break;
+        // Everything in R2 must stay under the free 10 GB: saves, deleted games, code
+        const libBytes = Object.values(offLib.done).reduce((n, b) => n + b, 0);
+        const used = (offsite.bytes || 0) * Math.max(offsite.kept || 0, R2_KEEP) + libBytes + codeR2Bytes() - (x.r2Bytes || 0);
+        if (used + x.bundleBytes > R2_FREE_BYTES) { skipped.push({ name: full, gb: +(x.bundleBytes / 1e9).toFixed(2) }); continue; }
+        codeRun.current = full + " (to R2)";
+        await r2Request(r2Cfg, "PUT", `gn2-code/${full.replace("/", "__")}.bundle`, { file: x.bundle, size: x.bundleBytes });
+        code.repos[full] = { ...code.repos[full], r2Bytes: x.bundleBytes, r2At: Date.now() };
+        await writeJson(CODE_FILE, code);
+    }
+    codeRun.skipped = skipped;
+}
+async function codeBackup() {
+    if (codeRun.running) return;
+    codeRun.running = true;
+    try {
+        for (const full of await codeWanted()) {
+            codeRun.current = full;
+            try { await backupRepo(full); await bundleRepo(full); }
+            catch (e) { code.repos[full] = { ...(code.repos[full] || {}), err: e.message, checkedAt: Date.now() }; log("code backup", full, e.message); }
+            await writeJson(CODE_FILE, code);
+        }
+        await codeToR2();
+        codeRun.err = null;
+    } catch (e) {
+        if (codeRun.err !== e.message) event("warn", "Code backup failed: " + e.message);
+        codeRun.err = e.message;
+        log("code backup failed", e.message);
+    } finally { codeRun.running = false; codeRun.current = null; await writeJson(CODE_FILE, code).catch(() => {}); }
+}
+const codeSummary = () => ({ running: codeRun.running, current: codeRun.current, err: codeRun.err, didntFit: codeRun.skipped,
+    repos: Object.entries(code.repos).map(([name, x]) => ({ name, ok: !!x.fetchedAt && !x.err, gone: !!x.gone, err: x.err || null, fetchedAt: x.fetchedAt || null, bundleAt: x.bundleAt || null, bundleBytes: x.bundleBytes || 0, inR2: !!x.r2At })) });
 
 let saveBytes = 0;
 async function countSaves() { saveBytes = (await walk(SAVES_DIR)).reduce((n, x) => n + x.size, 0); }
@@ -3885,6 +4025,7 @@ const httpServer = app.listen(8080, "127.0.0.1", () => {
     setTimeout(mirrorAll, 3 * 60000);
     setTimeout(offsiteLibrary, 8 * 60000); setInterval(offsiteLibrary, 30 * 60000);   // picks up where it stopped
     setTimeout(rescueRun, 5 * 60000); setInterval(rescueRun, 3600000);   // only downloads what it's missing
+    setTimeout(codeBackup, 4 * 60000); setInterval(codeBackup, 30 * 60000);   // full git copies of the GN repos
     // On restart (updates), write out error reports and source counts that are waiting
     for (const sig of ["SIGINT", "SIGTERM"]) process.once(sig, async () => {
         try { await Promise.race([Promise.all([flushErrors(), saveReach()]), new Promise(r => setTimeout(r, 4000))]); } catch {}

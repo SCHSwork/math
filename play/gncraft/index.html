@@ -28,6 +28,7 @@
   <div id="bar"><div id="fill"></div></div>
   <small id="sub">Checking your GN 2.0 sign-in…</small>
 </div>
+<script src="../../js/servers.js"></script>
 <script>
 "use strict";
 (async () => {
@@ -54,7 +55,7 @@
     firebase.initializeApp({ apiKey: "AIzaSyCVUtHKcMZCs7aaCcO_Gp8fmy41MZnjqcs", authDomain: "gn-math-dfd85.firebaseapp.com", projectId: "gn-math-dfd85" });
     const user = await new Promise(r => { const off = firebase.auth().onAuthStateChanged(u => { off(); r(u); }); });
     if (!user) return stop("Sign in to GN 2.0 to play GN Craft. Your GN 2.0 username is your name in the game.", true);
-    const r = await fetch("https://data.learnresearch.org/api/mc/ticket", { method: "POST", headers: { Authorization: "Bearer " + await user.getIdToken() } });
+    const r = await fetch(gnServerBase() + "/api/mc/ticket", { method: "POST", headers: { Authorization: "Bearer " + await user.getIdToken() } });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) return stop(d.error || "GN Craft can't be reached right now. Try again in a few minutes.", r.status === 401);
     pass = d;
