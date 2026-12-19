@@ -5197,6 +5197,33 @@ function tabCloak() {
     document.getElementById('popupOverlay').style.display = "flex";
 }
 
+// Game files the service worker keeps on this device (sw.js, "Game files kept on the device")
+function askGameFiles(type) {
+    const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+    if (!sw) return Promise.resolve(null);
+    return new Promise(resolve => {
+        const done = e => {
+            if (!e.data || e.data.type !== "gn-gamefiles") return;
+            navigator.serviceWorker.removeEventListener("message", done);
+            resolve(e.data);
+        };
+        navigator.serviceWorker.addEventListener("message", done);
+        sw.postMessage({ type });
+        setTimeout(() => { navigator.serviceWorker.removeEventListener("message", done); resolve(null); }, 5000);
+    });
+}
+function showGameFilesSize(info) {
+    const el = document.getElementById("gamefiles-size");
+    if (!el) return;
+    if (!info) { el.textContent = ""; return; }
+    const mb = info.bytes / 1048576;
+    el.textContent = info.files ? `Using ${mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : Math.round(mb) + " MB"} now.` : "Nothing saved yet.";
+}
+async function clearSavedGameFiles() {
+    showGameFilesSize(await askGameFiles("gn-gamefiles-clear"));
+    notify("Cleared. Games will download again the next time you play them.");
+}
+
 const settings = document.getElementById('settings');
 settings.addEventListener('click', () => openSettingsPanel());
 
@@ -5297,6 +5324,7 @@ function openSettingsPanel() {
             ${row("Reopen your game when you refresh", "Refreshing the page brings you back into the game you were playing instead of the home page", toggle(getReopenGameOnRefresh(), "setReopenGameOnRefresh(this.checked)"))}
             ${typeof getAutoPauseEnabled === "function" ? row("Pause when you leave the tab", "The game waits for you, then a 3-second countdown when you're back", toggle(getAutoPauseEnabled(), "setAutoPauseEnabled(this.checked)")) : ""}
             ${row("My stats", "Play time, favorites and most played", `<button class="theme-button set-mini" onclick="openStatsPanel()">${gnIcon("chart")} Open</button>`)}
+            ${row("Game files on this device", `Games you've played are kept here so they start faster next time. <span id="gamefiles-size">Checking…</span>`, `<button class="theme-button set-mini" onclick="clearSavedGameFiles()">Clear</button>`)}
             ${row("Reload the game list", "If games are missing or look out of date", `<button class="theme-button set-mini" onclick="listZones(); notify('Reloading games…')">↻ Reload</button>`)}
         </div>
     </div>
@@ -5376,6 +5404,7 @@ function openSettingsPanel() {
     if (panicUrlInput) panicUrlInput.value = getPanicUrl();
     const panicKeyLabel = document.getElementById('panic-key-label');
     if (panicKeyLabel) panicKeyLabel.textContent = panicKeyName(getPanicKey());
+    askGameFiles("gn-gamefiles-stats").then(showGameFilesSize);
     document.getElementById('popupOverlay').style.display = "flex";
     updateThemeButtons();
 }

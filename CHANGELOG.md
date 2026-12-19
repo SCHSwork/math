@@ -2,6 +2,13 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-18 — Games start faster the second time
+Game files are now kept on the player's device, the way Stellite keeps theirs:
+- Any game file whose address is pinned to a commit (jsDelivr, GitHub or the GN 2.0 Server, with a 40-character commit id) can never change, so the service worker saves it and never downloads it again. A copy saved from one source also answers the others, so a mirror switch doesn't download it twice.
+- Files stream straight to disk while the game gets its copy, so big files (Suroi, Godot games) don't sit in memory on a Chromebook. Games that ask for part of a file ("bytes=a-b") get that part from the saved copy.
+- Kept under 1.5 GB or 40% of the space the browser gives the site, whichever is smaller; the files used least recently go first. Its own cache, so site updates don't throw it away.
+- Settings > Games > "Game files on this device" shows how much is saved and has a Clear button.
+
 ## 2026-12-18 — Earn tokens without gambling
 New **Earn** tab in the shop (also linked as "Earn more" next to the balance in Gamble Zone). Everything is paid by the GN 2.0 Server, so a browser can't award itself tokens:
 - **Playing games:** 100 tokens a minute, up to 6,000 a day. Counted from the tab's "still here" check-ins every 2 minutes, only while signed in with a game open and the tab in front and focused (`a: 1`); per account, so extra tabs don't pay more, and a long gap pays nothing extra.
