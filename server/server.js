@@ -169,7 +169,9 @@ function tailscaleInfo() {
 const otherAddresses = () => { const t = tailscaleInfo(); return t.step === "done" && /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net$/.test(t.address || "") ? [t.address] : []; };
 app.get("/health", (req, res) => { res.set("Cache-Control", "no-store"); res.json({ ok: true, time: Date.now(), addrs: otherAddresses() }); });
 // Where the Tailscale setup is, without its links (those are owner only)
-app.get("/api/tailscale-step", (req, res) => { res.set("Cache-Control", "no-store"); const t = tailscaleInfo(); res.json({ step: t.step, state: t.state || "", note: t.note, address: t.address, at: t.at }); });
+app.get("/api/tailscale-step", (req, res) => { res.set("Cache-Control", "no-store"); const t = tailscaleInfo(); let log = [];
+    try { log = fs.readFileSync(path.join(STATE_DIR, "tailscale.log"), "utf8").trim().split("\n").slice(-15).map(l => l.replace(/https:\/\/\S+/g, "[link]")); } catch {}
+    res.json({ step: t.step, state: t.state || "", note: t.note, address: t.address, at: t.at, log }); });
 // Owner only: where the Tailscale setup is, with its sign-in link (anyone holding that
 // link could add the server to their own account, so it's never shown to others)
 app.get("/api/owner/tailscale", async (req, res) => {

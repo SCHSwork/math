@@ -27,7 +27,7 @@ sleep 2
 ts() { sudo -n tailscale "$@"; }
 STATE=$(ts status --json 2>/dev/null | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("BackendState",""))' 2>/dev/null)
 
-echo "$(stamp) tailscale state: ${STATE:-unknown}"
+echo "$(stamp) tailscale state: ${STATE:-unknown}; $(ts status 2>&1 | grep -v https:// | head -3 | tr '\n' ' ')"
 # Signed in before but disconnected (e.g. a sign-in wait that timed out): reconnect
 if [ "$STATE" = "Stopped" ] || [ "$STATE" = "Starting" ]; then
     timeout 60 sudo -n tailscale up --hostname=gn-server >/dev/null 2>&1
@@ -39,7 +39,7 @@ fi
 if [ "$STATE" != "Running" ]; then
     # Starts the sign-in (it waits for it in the background) and reads its link
     if ! pgrep -f "tailscale up" >/dev/null; then
-        setsid nohup sudo -n tailscale up --hostname=gn-server --timeout=600s >/dev/null 2>&1 < /dev/null &
+        setsid nohup sudo -n tailscale up --hostname=gn-server >> state/tailscale-up.log 2>&1 < /dev/null &
         sleep 8
     fi
     LINK=$(ts status --json 2>/dev/null | python3 -c 'import sys,json; print(json.load(sys.stdin).get("AuthURL",""))' 2>/dev/null)
