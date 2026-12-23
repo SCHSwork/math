@@ -135,6 +135,75 @@ const REPLACED_LIBRARY_GAMES = {
     // (all through the 78 MB download), which looked like a crash
     "427": "washed:washed/427.html"
 };
+// Small repairs to a game's page, made as it's opened (the game itself isn't changed).
+// "library page or repo path": [[text in the page, what it becomes], ...]
+const GAME_PAGE_FIXES = {
+    // osu!: opening another tab while the lists load leaves them nowhere to go, and it
+    // looks for the "liked" list before the page has one. The game works, but the site
+    // saw the error and said it couldn't start.
+    "130-fix2.html": [
+        ['let listhistory = document.getElementById("beatmap-list-history");', 'let listhistory = document.getElementById("beatmap-list-history") || document.createElement("div");'],
+        ['document.getElementById("beatmap-list-liked")', '(document.getElementById("beatmap-list-liked") || document.createElement("div"))']
+    ],
+    // Steal A Brainrot: the Yandex stand-in is ready before the game's split files are
+    // joined, so Unity was started without its settings. Now it waits for them.
+    "479-fix.html": [
+        ["createUnityInstance(canvas, config, (progress) => {", "new Promise(function (go) { (function wait() { config ? go() : setTimeout(wait, 100); })(); }).then(() => createUnityInstance(canvas, config, (progress) => {"],
+        [/(progressBarFull\.style\.width = `\$\{100 \* adjustedProgress\}%`;\s*\})\)/, "$1))"]
+    ],
+    // Squidward's Sizzlin' Scare: asks for assets/..., but its source keeps those
+    // folders next to the page
+    "528-fix.html": [[/<head>/i, "<head><script>(" + dropAssetsFolderHook.toString() + ")();<\/script>"]],
+    // Cat Connection: its source keeps the 42 MB game file in 3 parts, and nothing joined them
+    "536-fix.html": [[/<head>/i, "<head><script>(" + joinPartsHook.toString() + ')("index.wasm", 3, "application/wasm");<\/script>']],
+    // Pew Pew: calls exit() at game over, which browsers don't have. Start again instead.
+    "games/js13k/pew-pew/index.html": [[',t.lives<1&&(window.cancelAnimationFrame(this._render.bind(this)),alert("gameover"),exit()),t.playerMovement()', ';if(t.lives<1){alert("gameover");return main()}t.playerMovement()']],
+    // Escape Road 2: the script that starts its Firebase is taken out with its trackers,
+    // and later calls crashed it ("No Firebase App '[DEFAULT]' has been created"). It
+    // gets an empty app and a stand-in for its statistics, so nothing is sent anywhere.
+    "265-fix4.html": [[/(<script src="[^"]*\/firebase-app-compat\.js"[^>]*><\/script>)/i, '$1<script>try{firebase.initializeApp({apiKey:"none",projectId:"none",appId:"none"})}catch(e){}<\/script>'],
+        [/(<script src="[^"]*\/firebase-analytics-compat\.js"[^>]*><\/script>)/i, "$1<script>try{firebase.analytics=function(){return{logEvent:function(){},setUserId:function(){},setUserProperties:function(){},setCurrentScreen:function(){},setAnalyticsCollectionEnabled:function(){}}}}catch(e){}<\/script>"]],
+    // Aquatic Beast Force: its logo sat on top of the game once the game was sized to the window
+    "games/js13k/aquatic-beast-force/index.html": [["img{height:150px;image-rendering:pixelated;margin-left:-173px;margin-top:-450px;padding-bottom:250px}", "img{position:fixed;left:12px;top:12px;height:60px;image-rendering:pixelated}"]],
+    // Sandtrix: works out where its files are from the page's address, which here is
+    // GN 2.0's, not its own folder
+    "sandtrix/index.html": [[/<head>/i, "<head><script>(" + filesFromBaseHook.toString() + ")();<\/script>"]]
+};
+function filesFromBaseHook() {
+    var here = location.href.split(/[?#]/)[0].replace(/[^\/]*$/, "");
+    var fix = function (u) { u = u instanceof URL ? u.href : u; return typeof u === "string" && u.indexOf(here) === 0 ? document.baseURI.replace(/[^\/]*$/, "") + u.slice(here.length).replace(/^\?[^\/]*\/?/, "") : u; };
+    var xo = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (m, u) { arguments[1] = fix(u); return xo.apply(this, arguments); };
+    var of = window.fetch;
+    window.fetch = function (u, o) { return of.call(this, fix(u), o); };
+    [HTMLImageElement, HTMLMediaElement, HTMLScriptElement].forEach(function (C) {
+        var d = Object.getOwnPropertyDescriptor(C.prototype, "src");
+        Object.defineProperty(C.prototype, "src", { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) { d.set.call(this, fix(v)); } });
+    });
+}
+function dropAssetsFolderHook() {
+    var fix = function (u) { return typeof u === "string" ? u.replace(/(^|\/spongebob-sizzle\/)assets\//, "$1") : u; };
+    var xo = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (m, u) { arguments[1] = fix(u); return xo.apply(this, arguments); };
+    [HTMLImageElement, HTMLMediaElement].forEach(function (C) {
+        var d = Object.getOwnPropertyDescriptor(C.prototype, "src");
+        Object.defineProperty(C.prototype, "src", { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) { d.set.call(this, fix(v)); } });
+    });
+}
+function joinPartsHook(name, count, type) {
+    var of = window.fetch;
+    window.fetch = function (u, o) {
+        var s = typeof u === "string" ? u : (u && u.url) || String(u), self = this;
+        if (s.split(/[?#]/)[0].split("/").pop() !== name) return of.call(this, u, o);
+        var parts = [];
+        for (var i = 1; i <= count; i++) parts.push(of.call(self, s + ".part" + i).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status + " for part of " + name); return r.arrayBuffer(); }));
+        return Promise.all(parts).then(function (b) { return new Response(new Blob(b, { type: type }), { headers: { "Content-Type": type } }); });
+    };
+}
+function fixGamePage(html, key) {
+    for (const [from, to] of (Object.hasOwn(GAME_PAGE_FIXES, key) ? GAME_PAGE_FIXES[key] : [])) html = typeof from === "string" ? html.split(from).join(to) : html.replace(from, to);
+    return html;
+}
 // Replacements above that play at their own address (an https:// page, not a file GN 2.0 writes in)
 const REPLACED_IN_PLAYER = new Set(["370"]);
 // Games the library added after the clean version. They're hidden, and admins
@@ -461,14 +530,15 @@ const JSD_REFUSED_OWNERS = ["genizy", "gn-math", "tty67hlt6jf6", "AndreajnRcm4"]
 // giorgirick2-gif/game-webports-onawebsite (Bendy and the Ink Machine, #215):
 // jsDelivr answers with its "User genizy is blocked" text, which Unity then runs
 // as code ("Unexpected identifier 'genizy'"). Plays fine from GitHub.
-const JSD_REFUSED_REPOS = ["giorgirick2-gif/game-webports-onawebsite", "Nailington/3kh0-assets", "jargdev/openWheels", "web-ports/SLENDYTUBBIES", "thirstygithub/castlecrashers", "AlexBoops/Feed-and-Grow-Port"];
+const JSD_REFUSED_REPOS = ["giorgirick2-gif/game-webports-onawebsite", "Nailington/3kh0-assets", "web-ports/SLENDYTUBBIES", "thirstygithub/castlecrashers", "AlexBoops/Feed-and-Grow-Port"];
 const JSD_REFUSED_RE = new RegExp(`https?:\\/\\/(?:cdn|fastly|gcore|testingcf)\\.jsdelivr\\.net\\/gh\\/(?:${[...JSD_REFUSED_REPOS.map(r => r.replace(/[.\/]/g, "\\$&")), ...JSD_REFUSED_OWNERS.map(o => o.replace(/[.]/g, "\\$&") + "\\/[\\w.-]+")].join("|")})[@\\/][^\\s"'\`<>()\\\\]*`, "gi");
 async function avoidRefusedRepos(html) {
     JSD_REFUSED_RE.lastIndex = 0;
     if (!JSD_REFUSED_RE.test(html)) return html;
     JSD_REFUSED_RE.lastIndex = 0;
     // GitHub, or the GN 2.0 Server when GitHub is blocked
-    const target = mirrorDown.has("github") && !mirrorDown.has("home") ? "home" : "github";
+    // (a module script can't be copied in, so a page with one uses the server too)
+    const target = !mirrorDown.has("home") && (mirrorDown.has("github") || /<script\b[^>]*\btype\s*=\s*["']?module/i.test(html)) ? "home" : "github";
     html = html.replace(JSD_REFUSED_RE, u => gnMirrorUrl(u, target, ["jsdelivr", "fastly", "gcore", "testingcf"]));
     // GitHub labels every file as plain text, so scripts and stylesheets are copied in
     return target === "github" ? loadGithubScriptsAndStyles(html) : html;
@@ -539,7 +609,10 @@ const GAME_FILES_MOVED = [
     // UBZone's Bendy (#300044): its UnityLoader.js asks UNBL0CKEDZ0NE/ubassets for the
     // game code, which isn't there (404, "Invalid or unexpected token"). Same Unity
     // build as Bendy and the Ink Machine (#215), so it uses that copy's files.
-    ["https://cdn.jsdelivr.net/gh/UNBL0CKEDZ0NE/ubassets@main/bendy/Build/", "https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/bendy/Build/"]
+    ["https://cdn.jsdelivr.net/gh/UNBL0CKEDZ0NE/ubassets@main/bendy/Build/", "https://raw.githubusercontent.com/giorgirick2-gif/game-webports-onawebsite/b3042ae7a56b2ede39ea4b4371b1d0ab3af8828a/bendy/Build/"],
+    // Happy Sheepies: every copy of its runner.data on GitHub lost its Windows line
+    // endings, so it was 512 bytes short and the game crashed reading its fonts
+    ["https://cdn.jsdelivr.net/gh/freebuisness/assets@0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e/351/runner.data", "https://cdn.jsdelivr.net/gh/SCHSwork/GN-originals@e2abc0d5f4cad2ed965eb93934098cdf11e9d8e5/fixes/happy-sheepies/runner.data"]
 ];
 function refusedRepoHook(MAP, SRC, T, MOVED) {
     try {
@@ -547,7 +620,8 @@ function refusedRepoHook(MAP, SRC, T, MOVED) {
         var fix = function (u) {
             try {
                 if (typeof u !== "string") return u;
-                for (var i = 0; i < MOVED.length; i++) if (u.indexOf(MOVED[i][0]) === 0) return MOVED[i][1] + u.slice(MOVED[i][0].length);
+                var full = u; try { full = new URL(u, document.baseURI).href; } catch (e) {}
+                for (var i = 0; i < MOVED.length; i++) if (full.indexOf(MOVED[i][0]) === 0) return MOVED[i][1] + full.slice(MOVED[i][0].length);
                 if (RE.test(u)) return MAP(u, T, J) || u;
             } catch (e) {}
             return u;
@@ -560,6 +634,18 @@ function refusedRepoHook(MAP, SRC, T, MOVED) {
         };
         var xo = XMLHttpRequest.prototype.open;
         XMLHttpRequest.prototype.open = function (m, u) { if (typeof u === "string") arguments[1] = fix(u); return xo.apply(this, arguments); };
+        // Scripts the game adds while it runs (Pizza Tower and Andy's Apple Farm add
+        // index.js and runner.js once their files are joined): browsers won't run them
+        // straight from GitHub, so they run from a local copy
+        var d = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, "src");
+        Object.defineProperty(HTMLScriptElement.prototype, "src", { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) {
+            var el = this, a = v;
+            try { a = fix(new URL(v, document.baseURI).href); } catch (e) {}
+            if (!/^https:\/\/raw\.githubusercontent\.com\//.test(a) || el.type === "module") return d.set.call(el, v);
+            of(a).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+                .then(function (t) { d.set.call(el, URL.createObjectURL(new Blob([t], { type: "text/javascript" }))); })
+                .catch(function () { d.set.call(el, v); });
+        } });
     } catch (e) {}
 }
 // Called on every game page before it's written into the frame
@@ -2301,6 +2387,20 @@ function audioWorkletHook() {
         };
     } catch (e) {}
 }
+// Pictures a game draws with WebGL have to be asked for "anonymously" when they come
+// from another site, or the browser refuses them ("The image element contains
+// cross-origin data": EvoWars.io, RigBMX 1 and 2, PacMan (Horror)). Only for the
+// places game files come from, which all allow it.
+function gameImageHook() {
+    try {
+        var OK = /^https:\/\/((cdn|fastly|gcore|testingcf)\.jsdelivr\.net|raw\.githubusercontent\.com|data\.learnresearch\.org\/gh|[\w-]+\.[\w-]+\.ts\.net\/gh)\//;
+        var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+        Object.defineProperty(HTMLImageElement.prototype, "src", { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) {
+            try { if (this.crossOrigin === null && OK.test(new URL(v, document.baseURI).href)) this.crossOrigin = "anonymous"; } catch (e) {}
+            d.set.call(this, v);
+        } });
+    } catch (e) {}
+}
 function crossOriginWorkerHook() {
     var W = window.Worker;
     // Hand-patched Construct 3 copies glue the <base> address in front of an
@@ -2590,13 +2690,14 @@ function cleanGameHtml(html) {
         (typeof gameFitHook === "function" ? `<script>(${gameFitHook.toString()})();<\/script>` : "") +
         (/RuntimeInterface|c3runtime|supportcheck\.js/.test(html) ? `<script>(${construct3Hook.toString()})();<\/script>` : "") +
         (/GD_OPTIONS|gamedistribution-jssdk/.test(html) ? `<script>(${gdSdkStub.toString()})();<\/script>` : "") +
-        (/PokiSDK|poki-sdk|CrazyGames|gdsdk/.test(html) ? `<script>(${portalSdkStub.toString()})();<\/script>` : "") +
+        (/PokiSDK|poki-sdk|CrazyGames|crazygames-sdk|gdsdk/.test(html) ? `<script>(${portalSdkStub.toString()})();<\/script>` : "") +
         (/YaGames/.test(html) ? `<script>(${yandexSdkStub.toString()})();<\/script>` : "") +
         (/adBreak|adConfig|adsbygoogle/.test(html) ? `<script>(${h5AdsStub.toString()})();<\/script>` : "") +
         // GameAnalytics (gameanalytics.com is blocked as tracking): games built with
         // its Unity plugin call it and crash when it's missing (BoxRob). A stand-in
         // that accepts any call; a game that brings its own copy just replaces it.
         `<script>if(!window.gameanalytics){(function(){var p=new Proxy(function(){},{get:function(t,k){return k===Symbol.toPrimitive?function(){return 0}:k==="then"?undefined:p},apply:function(){return p}});window.gameanalytics=p;window.GameAnalytics=window.GameAnalytics||p})()}<\/script>` +
+        `<script>(${gameImageHook.toString()})();<\/script>` +
         `<script>(${crossOriginWorkerHook.toString()})();<\/script>` +
         (/audioWorklet|AudioWorklet|\.worklet/.test(html) || /godot|\.pck\b/i.test(html) ? `<script>(${audioWorkletHook.toString()})();<\/script>` : "") +
         `<script>(${softwareDrawHook.toString()})();<\/script>` +
@@ -2635,6 +2736,7 @@ async function fetchWithFallback(rawUrl, onTry) {
         // Flash games listed as a .swf (checked collections): the page is made here
         const swfPage = typeof isUbzoneGhUrl === "function" && isUbzoneGhUrl(rawUrl) && typeof mirrorSwfPage === "function" ? mirrorSwfPage(rawUrl) : null;
         let html = swfPage || await fetchOriginalHtml(rawUrl, onTry);
+        html = fixGamePage(html, parseGhUrl(rawUrl).path);
         // Checked collections (UBZone, Selenite, 55GMS): keep their own links on the
         // checked version (ubzone.js); Selenite and 55GMS pages also get the ad cleaner
         if (typeof isUbzoneGhUrl === "function" && isUbzoneGhUrl(rawUrl)) {
@@ -2652,7 +2754,7 @@ async function fetchWithFallback(rawUrl, onTry) {
         ? mirrorUrls("freebuisness", "html", LIBRARY_REF, suffix)
         : [rawUrl.replace("{COVER_URL}", coverURL).replace("{HTML_URL}", htmlURL)];
     const html = await fetchFirst(candidates, { timeoutMs: 30000, stagger: 2500, onTry, validate: res => res.text() });
-    return adaptGameToMirrors(cleanGameHtml(html));
+    return adaptGameToMirrors(cleanGameHtml(isHtml ? fixGamePage(html, suffix) : html));
 }
 
 // Game pages started early (card hover). Kept briefly, at most a few.
@@ -3203,7 +3305,13 @@ const HIDDEN_GAMES = {
     // too big for jsDelivr to have kept a copy, and the copies found elsewhere only
     // have the page, pointing back at it (checked Dec 17, 2026)
     "530": "SpongeBob SquarePants: Tasty Pastry Party: game files gone everywhere",
-    "533": "SpongeBob SquarePants: Krabby Katch: game files gone everywhere"
+    "533": "SpongeBob SquarePants: Krabby Katch: game files gone everywhere",
+    // Checked Dec 22, 2026
+    "523": "Touhou Mother: its source (aukak/gameports) was deleted and its files are gone everywhere",
+    "300059": "Flying Gorilla: half its game data is gone everywhere (Flying Gorilla 3D still works)",
+    "276": "Drift Boss: only runs on the sites its maker allows, blank everywhere else",
+    "990185": "You Are Jeff Bezos: itch.io doesn't let it play on other sites",
+    "370": "Smash Karts: only runs on Tall Team's own servers, which are too unreliable (stuck on Loading...)"
 };
 
 // The same game listed twice (from two collections, or twice in the library),

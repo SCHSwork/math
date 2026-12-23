@@ -60,7 +60,8 @@ jobs:
           ARGS="--batch=$BATCH --minutes=140"
           if [[ "$IDS" =~ ^[0-9,]+$ ]]; then ARGS="$ARGS --ids=$IDS"; fi
           if [[ "$REPORTED" == "true" ]]; then ARGS="$ARGS --reported"; fi
-          node tools/check_games.mjs $ARGS
+          # A crash gets one more try; results so far are saved as it goes, so nothing is lost
+          node tools/check_games.mjs $ARGS || { echo "Crashed, trying once more"; sleep 60; node tools/check_games.mjs $ARGS; }
       - name: Save the results
         if: always()
         run: |

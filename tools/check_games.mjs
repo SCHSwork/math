@@ -331,15 +331,24 @@ async function openSite(old) {
             return { browser, ...await withTimeout(makePage(browser), 240000, "open the site") };
         } catch (e) {
             await closeBrowser(browser); browser = null;
-            if (tries >= 3) throw e;
+            if (tries >= 4) throw e;
+            await new Promise(r => setTimeout(r, tries * 15000));   // a hiccup on the machine or the network can take a moment to pass
             console.log(`Couldn't open the site (${String(e.message).split("\n")[0]}); trying again with a new browser`);
         }
     }
 }
 
+// Say why on the run's own page (its log can only be read signed in)
+process.on("uncaughtException", e => {
+    console.error(e);
+    console.log(`::error::The game check crashed: ${String(e && e.stack || e).slice(0, 900).replace(/\n/g, "%0A")}`);
+    process.exit(1);
+});
+
 const w0 = await openSite();
 const all = await w0.page.evaluate(() => zones
-    .filter(z => Number(z.id) >= 0 && z.url && !(typeof isPartnerZone === "function" && isPartnerZone(z)) && !String(z.url).startsWith("http") && !z.newTab)
+    .filter(z => Number(z.id) >= 0 && z.url && !(typeof isPartnerZone === "function" && isPartnerZone(z)) && !String(z.url).startsWith("http") && !z.newTab
+        && !(typeof HIDDEN_GAMES !== "undefined" && HIDDEN_GAMES[String(z.id)]))   // hidden in the site's code: nobody can open them
     .map(z => ({ id: String(z.id), name: z.name })));
 all.sort((a, b) => Number(a.id) - Number(b.id));
 await closeBrowser(w0.browser);

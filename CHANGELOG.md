@@ -2,6 +2,16 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-22 — Broken games fixed
+The game check listed 19 broken games and 3 slow ones. All are fixed, or hidden where the game can't be saved, except BitGun.io, which plays but is heavy enough to freeze the test browser:
+- **EvoWars.io, RigBMX, RigBMX 2, PacMan (Horror):** their pictures are asked for in a way browsers let WebGL use (`gameImageHook`).
+- **Pizza Tower, Andy's Apple Farm:** never started for anyone. Scripts a game adds while it runs, from a repo jsDelivr refuses, now run from a local copy (`refusedRepoHook`).
+- **Happy Wheels:** jsDelivr serves its repo again, so it's off the refused list. Pages that use module scripts take them from the GN 2.0 Server when their repo is refused.
+- **Happy Sheepies:** every copy of its data file on GitHub had lost 512 bytes. The original was rebuilt (it matches the checksum in the game) and is in GN Originals.
+- **osu!, Steal A Brainrot, Squidward's Sizzlin' Scare, Cat Connection, Sandtrix, Pew Pew, Escape Road 2, Aquatic Beast Force:** small repairs to their pages as they open, listed with the reason for each in `GAME_PAGE_FIXES` (js/app.js).
+- **Hidden:** Smash Karts (needs Tall Team's servers, which are too unreliable), Touhou Mother and Flying Gorilla (files gone everywhere), Drift Boss and You Are Jeff Bezos (don't run on other sites).
+- **Game check:** it was sending test plays, errors and "game not loading" reports to the GN 2.0 Server through the new Tailscale address. It doesn't any more. It can use game files kept on the server (OMORI only failed in the test because it couldn't), skips hidden games, tries again after a crash with Playwright's own Chromium if Chrome won't start, and says why it crashed on the run's page.
+
 ## 2026-12-19 — Backups and more ways to reach everything
 So a takedown of GitHub, the domain or one host can't take GN 2.0 down with it:
 - **Code backups:** the GN 2.0 Server keeps a full git copy (every branch, tag and commit) of each GN repo listed in `config/code-backups.json`, refreshed every 30 minutes. Branches deleted on GitHub stay in the copy. Once a day per changed repo it also writes a bundle file (the whole history in one file, restored with `git clone NAME.bundle`); the newest 5 stay on the server and the newest goes to Cloudflare R2, ahead of the deleted-games copy, always inside the free 10 GB. If a repo disappears from GitHub, the server says so in its events. Status is in Owner Panel > Server, next to the save backup. Private repos need a read-only token (Owner Panel > Code Backups).
