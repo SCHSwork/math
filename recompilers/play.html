@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Playing - GN 2.0 Recompilers</title>
+<style>
+  html, body { margin:0; height:100%; background:#0f1117; color:#e6e8ef; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
+  [hidden] { display:none !important; }
+  #desk { position:fixed; inset:0; }
+  #load { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; background:#0f1117; z-index:2; padding:20px; text-align:center; }
+  #bar { width:min(420px,80vw); height:8px; background:#262b38; border-radius:4px; overflow:hidden; }
+  #fill { height:100%; width:0; background:#7c9cff; transition:width .2s; }
+  #what { color:#9aa1b2; font-size:13px; min-height:1.5em; }
+  #err { color:#ff7b7b; white-space:pre-wrap; max-width:720px; max-height:40vh; overflow:auto; font-size:13px; text-align:left; }
+  #top { position:fixed; top:8px; left:8px; z-index:3; display:flex; gap:8px; }
+  #top a, #top button { background:#171a23cc; color:#e6e8ef; border:1px solid #262b38; border-radius:8px; padding:5px 10px; font:inherit; font-size:13px; text-decoration:none; cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="desk"></div>
+<div id="top"><a href="./">Back</a><button id="full">Full screen</button></div>
+<div id="load">
+  <div id="title">Starting...</div>
+  <div id="bar"><div id="fill"></div></div>
+  <div id="what"></div>
+  <div id="err" hidden></div>
+</div>
+<script type="module">
+// Runs one of the player's programs on 64-bit Wine with Stellite's engine
+// (BrowserPorts/stellite-gex, AGPL-3.0), through its app library's start()
+// (runtime/app/README.md). Everything here is served by ./sw.js: the engine
+// from ./engine/, Wine from ./wine/, the program from ./user/.
+const BASE = new URL("./", location.href).pathname;
+const id = new URLSearchParams(location.search).get("id") || "";
+const $ = (x) => document.getElementById(x);
+const fail = (msg) => { $("err").hidden = false; $("err").textContent = msg; $("title").textContent = "It didn't start"; };
+
+async function main() {
+  if (!navigator.serviceWorker.controller || !self.crossOriginIsolated) { location.replace(BASE); return; }
+  if (!/^[a-z0-9]+$/.test(id)) { fail("No program chosen."); return; }
+  const metaRes = await (await caches.open("gn-recomp-user-v1")).match(`${BASE}user/${id}.json`);
+  if (!metaRes) { fail("That program is no longer on this device. Add it again."); return; }
+  const p = await metaRes.json();
+  document.title = `${p.name} - GN 2.0 Recompilers`;
+  $("title").textContent = `Starting ${p.name}...`;
+  const { start } = await import("./engine/lib/app.mjs");
+  const engine = new URL("./engine/", location.href);
+  // Paths below are relative to the engine's folder
+  const app = await start({
+    container: $("desk"),
+    size: "fit",
+    filesystem: "memory",
+    baseUrl: engine,
+    onProgress: (pr) => {
+      const d = pr.download;
+      const pct = pr.phase === "download" && d.total ? (d.done / d.total) * 70
+        : pr.phase === "compile" ? 75 : pr.phase === "boot" ? 85 : 100;
+      $("fill").style.width = `${pct.toFixed(0)}%`;
+      $("what").textContent = pr.phase === "download" ? `Downloading ${(d.done / 1048576).toFixed(0)} of ${(d.total / 1048576).toFixed(0)} MB`
+        : pr.phase === "compile" ? "Getting the engine ready"
+        : pr.phase === "boot" ? `Starting Wine${pr.boot?.program ? ` (${pr.boot.program})` : ""}` : "";
+      if (pr.phase === "first-frame" || pr.phase === "ready") $("load").hidden = true;
+    },
+    onCrash: (c) => fail(`${c.name || "The program"} stopped working (${c.reason || "crashed"}).`),
+    onNotice: (n) => console.warn("[recompilers]", n.name, n.text),
+    build: {
+      // xkb.tar: Debian's xkb-data 2.42-1 (the version stellite-gex pins),
+      // the keyboard layouts Wine's display driver reads the page's keymap with
+      tar: ["../wine/wine64.tar", "../xkb.tar", `../user/${id}.tar`],
+      lazy: `../user/${id}-lazy.json`,
+      exe: "/wine64/lib/wine/x86_64-unix/wine",
+      argv: [`C:\\${p.name}\\${p.exe.replace(/\//g, "\\")}`],
+      // The page's compositor is a Wayland server, where Wine's display
+      // driver finds it (runtime/src/windows/x11.js xEnv)
+      env: ["WINEPREFIX=/pfx", "WINEDEBUG=err+all,fixme-all", "WINEGEX_DOOR=1", "XDG_RUNTIME_DIR=/tmp", "WAYLAND_DISPLAY=wayland-0"],
+      cwd: p.cwd,
+      size: "fit",
+      // Wine checks the prefix's file times against its install's
+      mtimes: true,
+      featuresOff: [],
+      compositor: true,
+      jitFallback: true,
+      gl: true,
+      glLazy: true,
+      glBackend: "wgpu",
+      zstd: "vendor/zstddec-stream.mjs",
+      switches: {},
+    },
+  });
+  globalThis.__gnApp = app;
+  const status = await app.exited;
+  $("load").hidden = false;
+  $("fill").style.width = "100%";
+  $("title").textContent = `${p.name} closed`;
+  $("what").textContent = status ? `Exit code ${status}` : "";
+}
+
+$("full").onclick = () => document.documentElement.requestFullscreen?.().catch(() => {});
+main().catch((e) => fail(String(e && e.message || e)));
+</script>
+</body>
+</html>

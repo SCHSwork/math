@@ -27,8 +27,11 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
-      // gn-backups holds the offline copies of the game lists (gnBackup in js/ui.js)
-      if (!key.startsWith(VERSION) && key !== "gn-backups" && key !== GAME_CACHE) await caches.delete(key);
+      // gn-backups holds the offline copies of the game lists (gnBackup in js/ui.js);
+      // gn-recomp-* are the Recompilers page's (recompilers/sw.js): the player's
+      // own programs and the engine's files, which that worker looks after;
+      // gex-* the engine's own (the parts of Wine a program has read)
+      if (!key.startsWith(VERSION) && key !== "gn-backups" && key !== GAME_CACHE && !key.startsWith("gn-recomp-") && !key.startsWith("gex-")) await caches.delete(key);
     }
     await self.clients.claim();
     trimGameFiles();   // the size limit and the 2-week rule, also for files saved before

@@ -2,6 +2,12 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-23 — Recompilers: Windows games in the browser
+- **New page, `recompilers/`** (home page tab "Windows games"): add a game's folder or a single .exe you own, press Play, and it runs on 64-bit Wine in the browser. It uses Stellite's open-source engine (BrowserPorts/stellite-gex, AGPL-3.0), which translates the program to WebAssembly and draws with WebGPU. The engine and Wine are built by GN-originals' "Build Recompilers engine" workflow onto its `recompilers-page` and `recompilers-wine` branches, and the page downloads them through jsDelivr (then GitHub, then the GN 2.0 Server), pinned to a commit.
+- The player's files never leave their device: they're kept in the browser's storage for this page only, with a Remove button each, and a button to clear the downloaded engine files.
+- The page checks the device first (WebGPU and the isolated page the engine needs) and says plainly when it can't run, as on Chromebooks with WebGPU turned off.
+- `recompilers/` has its own service worker, which gives only that page the cross-origin isolation headers the engine needs, so the rest of the site and its embedded games are unaffected.
+- The site's service worker no longer deletes the Recompilers page's storage (or the engine's) when the site updates.
 ## 2026-12-22 — Broken games fixed
 The game check listed 19 broken games and 3 slow ones. All are fixed, or hidden where the game can't be saved, except BitGun.io, which plays but is heavy enough to freeze the test browser:
 - **EvoWars.io, RigBMX, RigBMX 2, PacMan (Horror):** their pictures are asked for in a way browsers let WebGL use (`gameImageHook`).

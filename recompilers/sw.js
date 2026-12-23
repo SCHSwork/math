@@ -1,0 +1,188 @@
+// GN 2.0 Recompilers: the service worker for /recompilers/ only.
+//
+// The engine (Stellite's open-source gex, BrowserPorts/stellite-gex, AGPL-3.0)
+// runs Windows programs in the page through 64-bit Wine. Its files are built by
+// SCHSwork/GN-originals' "Build Recompilers engine" workflow onto two branches,
+// and this worker serves them as if they were on this site:
+//
+//   /recompilers/engine/...  and the engine's own /gex/ /fs/ /rootfs/ /assets/
+//                            -> the recompilers-page branch (the engine's page)
+//   /recompilers/wine/...    -> the recompilers-wine branch (64-bit Wine, laid
+//                            out by .github/recompilers/publish-wine.py)
+//   /recompilers/user/...    -> programs the player chose, kept on this device
+//
+// Each file comes from the first source that answers (jsDelivr's mirrors,
+// GitHub, the GN 2.0 Server), pinned to a commit so it can never change, and
+// is kept on the device after its first use. Files too big for jsDelivr were
+// split into NAME.part000, NAME.part001, ... (parts.json): they are joined
+// here, and part-of-file requests (the engine reads big files in 1 MiB
+// ranges) are answered from just the piece they need.
+//
+// The engine needs SharedArrayBuffer, so every response here carries the
+// cross-origin isolation headers. Only pages under /recompilers/ get them:
+// the rest of GN 2.0 (and its embedded games) is not affected.
+const REPO = "SCHSwork/GN-originals";
+// Commits of the two branches. Updated when the engine or Wine is rebuilt.
+const ENGINE_SHA = "5f42aec273793411fb69ed00ff8ce1a55ee2a532";
+const WINE_SHA = "7ed1cca76838bea28aa604045b5a8a8a6abb7db0";
+const FILES_CACHE = "gn-recomp-files-v1";
+const USER_CACHE = "gn-recomp-user-v1";
+const SCOPE = new URL("./", self.location).pathname; // "/recompilers/"
+const ENGINE_TOP = ["/gex/", "/fs/", "/rootfs/", "/assets/"];
+
+const ISOLATION = {
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Embedder-Policy": "require-corp",
+  "Cross-Origin-Resource-Policy": "same-origin",
+};
+const TYPES = { html: "text/html", js: "text/javascript", mjs: "text/javascript", css: "text/css",
+  json: "application/json", wasm: "application/wasm", svg: "image/svg+xml", png: "image/png",
+  ttf: "font/ttf", woff2: "font/woff2", tar: "application/x-tar", txt: "text/plain" };
+const typeOf = (p) => TYPES[(/\.([a-z0-9]+)$/i.exec(p) || [])[1]?.toLowerCase()] || "application/octet-stream";
+
+function sources(branchSha, path) {
+  const p = path.split("/").map(encodeURIComponent).join("/");
+  return [
+    `https://cdn.jsdelivr.net/gh/${REPO}@${branchSha}/${p}`,
+    `https://fastly.jsdelivr.net/gh/${REPO}@${branchSha}/${p}`,
+    `https://raw.githubusercontent.com/${REPO}/${branchSha}/${p}`,
+    `https://data.learnresearch.org/gh/${REPO}@${branchSha}/${p}`,
+  ];
+}
+
+// Wine's big files are not kept on the device by this worker: the engine
+// keeps the pieces a program actually reads (its own lazy-file cache), so a
+// copy here would take the space twice. The last few parts fetched stay in
+// memory, since the engine reads a file 1 MiB at a time.
+const recentParts = new Map();
+const RECENT_MAX = 3;
+
+// One file (or one part of one) from the first source that has it; `keep`:
+// kept on the device after its first use
+async function fetchPinned(sha, path, keep = true) {
+  const key = `https://recomp.invalid/${sha}/${path}`;
+  const cache = keep ? await caches.open(FILES_CACHE) : null;
+  const hit = cache ? await cache.match(key) : recentParts.get(key)?.clone();
+  if (hit) return hit;
+  let last = null;
+  for (const url of sources(sha, path)) {
+    try {
+      const r = await fetch(url, { mode: "cors", credentials: "omit" });
+      if (r.ok) {
+        const body = await r.arrayBuffer();
+        const res = new Response(body, { headers: { "Content-Type": typeOf(path), "Content-Length": String(body.byteLength) } });
+        if (cache) cache.put(key, res.clone()).catch(() => {});
+        else {
+          recentParts.set(key, res.clone());
+          while (recentParts.size > RECENT_MAX) recentParts.delete(recentParts.keys().next().value);
+        }
+        return res;
+      }
+      last = `${r.status} from ${new URL(url).host}`;
+      if (r.status === 404 && url.includes("raw.githubusercontent")) break; // GitHub is the source of truth
+    } catch (e) { last = String(e); }
+  }
+  return new Response(`Not found: ${path} (${last})`, { status: 404 });
+}
+
+let partsPromise = null;
+function wineParts() {
+  if (!partsPromise) partsPromise = fetchPinned(WINE_SHA, "parts.json")
+    .then((r) => (r.ok ? r.json() : {}))
+    .catch(() => { partsPromise = null; return {}; });
+  return partsPromise;
+}
+
+const PART = 19 * 1024 * 1024; // publish-wine.py's piece size
+
+// A Wine file, joined from its parts when it was split, or a range of it
+async function wineFile(path, rangeHeader) {
+  const parts = (await wineParts())[path];
+  const keep = path === "wine64.tar" || path.endsWith(".json");
+  if (!parts) {
+    const whole = await fetchPinned(WINE_SHA, path, keep);
+    return rangeHeader && whole.ok ? sliceRange(await whole.arrayBuffer(), rangeHeader, path) : whole;
+  }
+  const [size, n] = parts;
+  let start = 0, end = size - 1;
+  const m = rangeHeader && /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+  if (m) {
+    if (m[1] === "") { start = Math.max(0, size - Number(m[2])); }
+    else { start = Number(m[1]); end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1); }
+    if (start > end) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+  }
+  const out = new Uint8Array(end - start + 1);
+  for (let i = Math.floor(start / PART); i <= Math.min(n - 1, Math.floor(end / PART)); i++) {
+    const r = await fetchPinned(WINE_SHA, `${path}.part${String(i).padStart(3, "0")}`, keep);
+    if (!r.ok) return r;
+    const piece = new Uint8Array(await r.arrayBuffer());
+    const from = Math.max(start, i * PART), to = Math.min(end, i * PART + piece.length - 1);
+    out.set(piece.subarray(from - i * PART, to - i * PART + 1), from - start);
+  }
+  const headers = { "Content-Type": typeOf(path), "Content-Length": String(out.length), "Accept-Ranges": "bytes" };
+  if (m) headers["Content-Range"] = `bytes ${start}-${end}/${size}`;
+  return new Response(out, { status: m ? 206 : 200, headers });
+}
+
+function sliceRange(buf, rangeHeader, path) {
+  const size = buf.byteLength;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+  if (!m) return new Response(buf, { headers: { "Content-Type": typeOf(path) } });
+  let start, end;
+  if (m[1] === "") { start = Math.max(0, size - Number(m[2])); end = size - 1; }
+  else { start = Number(m[1]); end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1); }
+  if (start > end) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+  return new Response(buf.slice(start, end + 1), { status: 206, headers: {
+    "Content-Type": typeOf(path), "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1) } });
+}
+
+// The page's own files (index.html, this worker) come from the site as usual,
+// with the isolation headers added
+async function isolated(resPromise) {
+  const res = await resPromise;
+  const h = new Headers(res.headers);
+  for (const [k, v] of Object.entries(ISOLATION)) h.set(k, v);
+  return new Response(res.status === 204 || res.status === 304 ? null : res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
+
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (e) => e.waitUntil((async () => {
+  for (const k of await caches.keys()) {
+    if (k.startsWith("gn-recomp-files-") && k !== FILES_CACHE) await caches.delete(k);
+  }
+  await self.clients.claim();
+})()));
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) {
+    // Other sites' files: the page's own requests only; nothing to add
+    return;
+  }
+  const p = url.pathname;
+  if (req.method !== "GET") return;
+  const range = req.headers.get("range");
+  if (p.startsWith(SCOPE + "engine/")) {
+    event.respondWith(isolated(fetchPinned(ENGINE_SHA, decodeURIComponent(p.slice((SCOPE + "engine/").length)) || "index.html")));
+  } else if (ENGINE_TOP.some((t) => p.startsWith(t))) {
+    // The engine names some of its files from the site's root
+    event.respondWith(isolated(fetchPinned(ENGINE_SHA, decodeURIComponent(p.slice(1)))));
+  } else if (p.startsWith(SCOPE + "wine/")) {
+    event.respondWith(isolated(wineFile(decodeURIComponent(p.slice((SCOPE + "wine/").length)), range)));
+  } else if (p.startsWith(SCOPE + "user/")) {
+    event.respondWith(isolated(caches.open(USER_CACHE).then((c) => c.match(url.pathname))
+      .then((r) => r || new Response("That program is no longer on this device", { status: 404 }))));
+  } else if (p.startsWith(SCOPE)) {
+    event.respondWith(isolated(fetch(req)));
+  }
+});
+
+// The page asks how much is kept here, or to clear it
+self.addEventListener("message", (event) => {
+  const msg = event.data || {};
+  const reply = (d) => event.source && event.source.postMessage({ type: "gn-recomp", ...d });
+  if (msg.type === "gn-recomp-clear-files") {
+    event.waitUntil(caches.delete(FILES_CACHE).then(() => reply({ cleared: true })));
+  }
+});

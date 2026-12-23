@@ -4472,3 +4472,9 @@ body:not(#z) .pl-search input { flex: 1; min-width: 0; border: 0; outline: 0; bo
 .tsh-log > div { display: grid; grid-template-columns: 1fr auto auto; gap: 0.6rem; align-items: center; padding: 0.4rem 0.7rem; border-radius: 10px; background: var(--bg-secondary); font-size: 13px; }
 .tsh-log b { color: #4ade80; font-variant-numeric: tabular-nums; }
 .tsh-log small { color: var(--text-muted); font-size: 11.5px; }
+
+/* Home: the Windows games tab's card (recompilers/) */
+.recomp-card { display: flex; flex-direction: column; gap: .3rem; max-width: 560px; padding: 1rem 1.15rem; border-radius: 14px; background: var(--surface); border: 1px solid var(--accent-light); color: inherit; text-decoration: none; }
+.recomp-card:hover { background: var(--surface-hover); }
+.recomp-card strong { color: var(--accent); font-size: 1.05rem; }
+.recomp-card span { opacity: .85; font-size: .92rem; line-height: 1.45; }

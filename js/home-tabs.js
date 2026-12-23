@@ -21,6 +21,7 @@
         { id: "recent", label: "Recent", icon: "history", panel: "yourGames", ok: () => shelfCount("recentZones") > 0, your: "recent" },
         { id: "favorites", label: "Favorites", icon: "heart", panel: "yourGames", ok: () => shelfCount("favoriteZones") > 0, your: "favorites", count: () => String(shelfCount("favoriteZones") || "") },
         { id: "originals", label: "GN Originals", icon: "home", panel: "originalsWrapper", ok: () => !$("originalsWrapper").hidden },
+        { id: "recompilers", label: "Windows games", icon: "desktop", panel: "recompilersWrapper", ok: () => !!$("recompilersWrapper") },
         { id: "multiplayer", label: "Multiplayer", icon: "joystick", panel: "multiplayerWrapper", ok: () => !!$("multiplayerWrapper") && !$("multiplayerWrapper").hidden }
     ];
     let current = null;
