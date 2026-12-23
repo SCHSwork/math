@@ -10,6 +10,7 @@ The game check listed 19 broken games and 3 slow ones. All are fixed, or hidden 
 - **Happy Sheepies:** every copy of its data file on GitHub had lost 512 bytes. The original was rebuilt (it matches the checksum in the game) and is in GN Originals.
 - **osu!, Steal A Brainrot, Squidward's Sizzlin' Scare, Cat Connection, Sandtrix, Pew Pew, Escape Road 2, Aquatic Beast Force:** small repairs to their pages as they open, listed with the reason for each in `GAME_PAGE_FIXES` (js/app.js).
 - **Schools that block jsDelivr and the GN 2.0 Server:** game code over jsDelivr's 20 MB limit now comes from GitHub there. AdVenture Capitalist crashed on every load on those networks.
+- **Mad Skills Motocross 2, Fish Eat Fish, Knife Merge, Reel Tycoon:** they start from their Poki script's `onload`, which went away with the script when it was removed, so they sat on a loading or white screen (`sdkTagOnload` in js/ubzone.js).
 - **Hidden:** Smash Karts (needs Tall Team's servers, which are too unreliable), Touhou Mother and Flying Gorilla (files gone everywhere), Drift Boss and You Are Jeff Bezos (don't run on other sites).
 - **Game check:** it was sending test plays, errors and "game not loading" reports to the GN 2.0 Server through the new Tailscale address. It doesn't any more. It can use game files kept on the server (OMORI only failed in the test because it couldn't), skips hidden games, tries again after a crash with Playwright's own Chromium if Chrome won't start, and says why it crashed on the run's page.
 

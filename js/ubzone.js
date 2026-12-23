@@ -78,6 +78,12 @@ const UBZONE_TRACKER_INLINE = /<script\b(?![^>]*\bsrc=)[^>]*>(?:(?!<\/script>)[\
 // Game-portal ad SDK files some Selenite/55GMS games bring along (Poki,
 // CrazyGames, GameDistribution). They're removed; the site's stand-in SDK
 // (portalSdkStub in app.js) answers the games' calls instead, with no ads.
+// Some pages start the game from the SDK tag's onload (Mad Skills Motocross 2 stayed on
+// a white screen without it), so that still runs, once the page is in.
+function sdkTagOnload(tag) {
+    const run = (tag.match(/\sonload\s*=\s*(?:"([^"]*)"|'([^']*)')/i) || []).slice(1).find(Boolean);
+    return run ? `<script>window.addEventListener("load",function(){${run}});<\/script>` : "";
+}
 const MIRROR_SDK_TAGS = /<script\b[^>]*\bsrc\s*=\s*["']?[^"'\s>]*(?:poki-sdk[\w.-]*\.js|game-cdn\.poki\.com\/scripts\/[^"'\s>]*|crazygames-sdk[\w.-]*\.js|sdk\.crazygames\.com\/[^"'\s>]*|html5\.api\.gamedistribution\.com\/[^"'\s>]*|GameAnalytics\.js|analytics_ubg[\w.-]*\.js)["']?[^>]*>\s*<\/script\s*>/gi;
 // Pages that hide themselves unless they're the whole tab ("antiClickjack")
 const MIRROR_FRAME_BUSTER = /<style id=["']antiClickjack["'][^>]*>[\s\S]*?<\/style>|<script\b[^>]*>(?:(?!<\/script>)[\s\S])*?antiClickjack(?:(?!<\/script>)[\s\S])*?<\/script>/gi;
@@ -122,7 +128,7 @@ function pinUbzoneRefs(html, rawUrl) {
         html = html.replace(new RegExp(`(["'])${esc}([\\w./-]*)\\1`, "g"), (m, q, rest) => `${q}https://cdn.jsdelivr.net/gh/${to}${rest}${q}`);
     }
     let cleaned = html.replace(UBZONE_TRACKER_TAGS, "").replace(UBZONE_TRACKER_INLINE, "");
-    if (c.clean) cleaned = cleaned.replace(MIRROR_SDK_TAGS, "").replace(MIRROR_FRAME_BUSTER, "");
+    if (c.clean) cleaned = cleaned.replace(MIRROR_SDK_TAGS, sdkTagOnload).replace(MIRROR_FRAME_BUSTER, "");
     if (cleaned === html) return html;
     return /<head\b[^>]*>/i.test(cleaned) ? cleaned.replace(/<head\b[^>]*>/i, m => m + UBZONE_TRACKER_STUB) : UBZONE_TRACKER_STUB + cleaned;
 }
