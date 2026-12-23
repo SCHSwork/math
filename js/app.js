@@ -1671,8 +1671,18 @@ function partGuardHook(SIZES, BIG) {
         // The GN 2.0 Server copies big files from GitHub too, with the right type for
         // scripts (AdVenture Capitalist's 32 MB webgl.js); GitHub labels them as text
         var home = "https://data.learnresearch.org/gh/" + w.repo + "@" + (ref === "HEAD" ? "latest" : ref) + "/" + path;
-        if (forScript) return home;
+        if (forScript) return forScript === "github" ? (down("home") && !down("github") ? "https://raw.githubusercontent.com/" + w.repo + "/" + ref + "/" + path : null) : home;
         return !down("github") ? "https://raw.githubusercontent.com/" + w.repo + "/" + ref + "/" + path : home;
+    }
+    // A big script where the GN 2.0 Server is blocked too: downloaded from GitHub and run
+    // from a local copy (AdVenture Capitalist crashed there: jsDelivr's backups answer
+    // "File size exceeded" as if it were the script)
+    function bigCopy(v, set) {
+        var gh = bigAlt(String(v), "github"); if (!gh) return false;
+        fetch(gh).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+            .then(function (t) { set(URL.createObjectURL(new Blob([t], { type: "text/javascript" }))); })
+            .catch(function () { set(bigAlt(String(v), true)); });
+        return true;
     }
     try {
         var xo = XMLHttpRequest.prototype.open;
@@ -1683,10 +1693,10 @@ function partGuardHook(SIZES, BIG) {
         };
         var SD = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, "src");
         if (SD && SD.set) Object.defineProperty(HTMLScriptElement.prototype, "src", { configurable: true, enumerable: SD.enumerable, get: SD.get,
-            set: function (v) { var alt = bigAlt(String(v), true); SD.set.call(this, alt || v); } });
+            set: function (v) { var el = this; if (bigCopy(v, function (u) { SD.set.call(el, u); })) return; var alt = bigAlt(String(v), true); SD.set.call(this, alt || v); } });
         var sa = Element.prototype.setAttribute;
         Element.prototype.setAttribute = function (n, v) {
-            if (this instanceof HTMLScriptElement && /^src$/i.test(n)) { var alt = bigAlt(String(v), true); if (alt) v = alt; }
+            if (this instanceof HTMLScriptElement && /^src$/i.test(n)) { var el = this; if (bigCopy(v, function (u) { sa.call(el, n, u); })) return; var alt = bigAlt(String(v), true); if (alt) v = alt; }
             return sa.call(this, n, v);
         };
     } catch (e) {}
@@ -2095,6 +2105,8 @@ function rewriteBigScripts(html, big) {
         const ref = m[3] || "latest", path = decodeURIComponent(m[4]);
         const list = big[`${m[1]}/${m[2]}@${ref}`];
         if (!list || !list.includes(path)) return all;
+        // Server blocked: GitHub (loadGithubScriptsAndStyles makes it a local copy)
+        if (mirrorDown.has("home") && !mirrorDown.has("github")) return a + `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${ref === "latest" ? "HEAD" : ref}/${m[4]}` + b;
         return a + `${HOME_SERVER}/gh/${m[1]}/${m[2]}@${ref === "HEAD" ? "latest" : ref}/${m[4]}` + b;
     });
 }
