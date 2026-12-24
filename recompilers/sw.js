@@ -29,6 +29,10 @@ const ENGINE_SHA = "5f42aec273793411fb69ed00ff8ce1a55ee2a532";
 const WINE_SHA = "7ed1cca76838bea28aa604045b5a8a8a6abb7db0";
 // The ready-to-play games (recompilers-games, .github/recompilers/build-games.py)
 const GAMES_SHA = "e739a991608acce1228e7d48b2e363978be26ba5";
+// Big games have a branch each (recompilers-game-<id>): jsDelivr turns away a
+// commit over 150 MB
+const OWN_SHA = { quake: "0a52c798a406440e31742848e01b473484cb9406" };
+const GAME_SHAS = new Set([GAMES_SHA, ...Object.values(OWN_SHA)]);
 const FILES_CACHE = "gn-recomp-files-v1";
 const USER_CACHE = "gn-recomp-user-v1";
 const SCOPE = new URL("./", self.location).pathname; // "/recompilers/"
@@ -124,7 +128,7 @@ const PART = 19 * 1024 * 1024; // publish-wine.py's piece size
 // A Wine file, joined from its parts when it was split, or a range of it
 async function splitFile(sha, path, rangeHeader) {
   const parts = (await splitParts(sha))[path];
-  const keep = sha === GAMES_SHA || path === "wine64.tar" || path.endsWith(".json");
+  const keep = GAME_SHAS.has(sha) || path === "wine64.tar" || path.endsWith(".json");
   if (!parts) {
     const whole = await fetchPinned(sha, path, keep);
     return rangeHeader && whole.ok ? sliceRange(await whole.arrayBuffer(), rangeHeader, path) : whole;
@@ -153,7 +157,7 @@ async function splitFile(sha, path, rangeHeader) {
 // A ready-to-play game's NAME.tar, kept as NAME.tar.gz and unpacked here
 async function gameFile(path, range) {
   if (!path.endsWith(".tar")) return splitFile(GAMES_SHA, path, range);
-  const r = await splitFile(GAMES_SHA, `${path}.gz`, null);
+  const r = await splitFile(OWN_SHA[path.slice(0, -4)] || GAMES_SHA, `${path}.gz`, null);
   if (!r.ok) return r;
   return new Response(r.body.pipeThrough(new DecompressionStream("gzip")), { headers: { "Content-Type": typeOf(path) } });
 }
