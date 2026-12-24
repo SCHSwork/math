@@ -1,5 +1,5 @@
 {
- "washedFrom": "e85b03e",
+ "washedFrom": "3e724c7",
  "checked": "2026-10-25",
  "games": {
   "615": {
@@ -2024,6 +2024,104 @@
     "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7"
    },
    "sha256": "b4da5eb6b885615be1239cd62abb14edf6593f80862ce211264645897e34669a"
+  },
+  "927": {
+   "name": "New Super Mario Bros",
+   "file": "927.html",
+   "path": "washed/927.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/emu": "c9b2578607be4177ecf02a109fb5ee6d148e78a9",
+    "ap-math-class/exams": "e23d6130a94a7095c62fcc063d741514777d3b81",
+    "bubbls/UGS-file-encryption": "3dc79d9addc4c73eaa5850f556c15826028f7b10",
+    "a456pur/seraph": "ae2fcc6d6a9cd051654fcc0519080db1f79cf2a7"
+   },
+   "sha256": "3150a308ad0be5bf4f70c619c26f9869777096ec2a3a39ac5e4af8053039881e",
+   "testing": true
+  },
+  "928": {
+   "name": "Pok\u00e9mon ROWE",
+   "file": "928.html",
+   "path": "washed/928.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "e23d6130a94a7095c62fcc063d741514777d3b81"
+   },
+   "sha256": "3e410bc1680020c307fdbba7d11537bd5445b7a6b18fd7c03d07700d15be1a13",
+   "testing": true
+  },
+  "929": {
+   "name": "Pok\u00e9mon Too Many Types",
+   "file": "929.html",
+   "path": "washed/929.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "e23d6130a94a7095c62fcc063d741514777d3b81"
+   },
+   "sha256": "4890fd69f69b2923071323f0e1cbd77567dcc41f796a75f4c2816ca776df7dd7",
+   "testing": true
+  },
+  "930": {
+   "name": "Pok\u00e9mon Too Many Types 2",
+   "file": "930.html",
+   "path": "washed/930.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "e23d6130a94a7095c62fcc063d741514777d3b81"
+   },
+   "sha256": "73d077009850b7e5dbf373b6f3749f06f51c8cb60192501035c54a1ccbfaaf79",
+   "testing": true
+  },
+  "931": {
+   "name": "Super Mario Mon",
+   "file": "931.html",
+   "path": "washed/931.html",
+   "removed": [],
+   "lockedTo": {
+    "bubbls/ugss": "65f7f71c95dad2ccaf223847fd45fee953e00326",
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d"
+   },
+   "sha256": "bf4eae2e213e5ac3cfdacfd668530d18e3a8999399fd1490551fe7911b11519c",
+   "testing": true
+  },
+  "932": {
+   "name": "Pokemon Generation 3 Evolved",
+   "file": "932.html",
+   "path": "washed/932.html",
+   "removed": [],
+   "lockedTo": {
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "ap-math-class/exams": "e23d6130a94a7095c62fcc063d741514777d3b81"
+   },
+   "sha256": "fd9f81753bf4a0c6c25f0a552b11b9bc3f063b550efc28afc02fc1cfad0494eb",
+   "testing": true
+  },
+  "933": {
+   "name": "Need for Speed 2",
+   "file": "933.html",
+   "path": "washed/933.html",
+   "removed": [],
+   "lockedTo": {
+    "ap-math-class/exams": "e23d6130a94a7095c62fcc063d741514777d3b81",
+    "bubblfan/emu": "7bf5cbb0b94866568d2aaa1fd42ebb5acd517e0d",
+    "Abdess/retroarch_system": "5f96368f6dbad5851cdb16a5041fefec4bdcd305"
+   },
+   "sha256": "37e9de2435a2d72b46b67ca78e625a470f4d2ff45c734e462a117d92a11113a5",
+   "testing": true
+  },
+  "934": {
+   "name": "Mario vs Luigi Online",
+   "file": "934.html",
+   "path": "washed/934.html",
+   "removed": [],
+   "lockedTo": {
+    "DominumNetwork/MarioVsLuigi-Web": "ff1576655bf1df9bd0623e29af9d05e5843b8e6b"
+   },
+   "sha256": "95d84c3f586aff7995c4b5813a030672ceaddae4e4733e24593d26fc82d3670f",
+   "testing": true
   }
  }
 }
