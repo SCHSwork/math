@@ -140,6 +140,10 @@ function sliceRange(buf, rangeHeader, path) {
 // with the isolation headers added
 async function isolated(resPromise) {
   const res = await resPromise;
+  // A host that drops ".html" from addresses (Cloudflare does) answers with a
+  // redirect. It can't be copied with new headers, so the browser gets it as it
+  // is and asks again for the new address, which comes back through here.
+  if (res.type === "opaqueredirect") return res;
   const h = new Headers(res.headers);
   for (const [k, v] of Object.entries(ISOLATION)) h.set(k, v);
   return new Response(res.status === 204 || res.status === 304 ? null : res.body, { status: res.status, statusText: res.statusText, headers: h });

@@ -83,16 +83,21 @@ const $ = (id) => document.getElementById(id);
 async function ensureWorker() {
   if (!("serviceWorker" in navigator)) throw new Error("This browser can't run the engine (no service workers).");
   const reg = await navigator.serviceWorker.register(BASE + "sw.js", { scope: BASE });
-  if (!navigator.serviceWorker.controller) {
-    // First visit: the page has to load once more under the worker
-    await navigator.serviceWorker.ready;
-    if (!sessionStorage.getItem("gn-recomp-reloaded")) {
-      sessionStorage.setItem("gn-recomp-reloaded", "1");
-      location.reload();
-      return new Promise(() => {});
+  // Only a page loaded through this worker is isolated. Don't go by
+  // navigator.serviceWorker.controller: coming from the home page, that's the
+  // site's own worker (/sw.js), which doesn't add the isolation headers.
+  if (!self.crossOriginIsolated && !sessionStorage.getItem("gn-recomp-reloaded")) {
+    const w = reg.active || reg.waiting || reg.installing;
+    if (w && w.state !== "activated") {
+      await new Promise((done) => w.addEventListener("statechange", () => {
+        if (w.state === "activated" || w.state === "redundant") done();
+      }));
     }
+    sessionStorage.setItem("gn-recomp-reloaded", "1");
+    location.reload();
+    return new Promise(() => {});
   }
-  sessionStorage.removeItem("gn-recomp-reloaded");
+  if (self.crossOriginIsolated) sessionStorage.removeItem("gn-recomp-reloaded");
   return reg;
 }
 

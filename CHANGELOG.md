@@ -13,6 +13,8 @@ All the changes to GN 2.0, newest first.
 - The page checks the device first (WebGPU and the isolated page the engine needs) and says plainly when it can't run, as on Chromebooks with WebGPU turned off.
 - `recompilers/` has its own service worker, which gives only that page the cross-origin isolation headers the engine needs, so the rest of the site and its embedded games are unaffected.
 - The site's service worker no longer deletes the Recompilers page's storage (or the engine's) when the site updates.
+- Fixed: coming from the home page, Play stayed gray until the page was reloaded by hand. The page now reloads itself once when it isn't isolated yet.
+- Fixed: Play opened a "This site can't be reached" page on hosts that drop `.html` from addresses (learnresearch.org). The Recompilers service worker now passes the redirect through.
 ## 2026-12-22 — Broken games fixed
 The game check listed 19 broken games and 3 slow ones. All are fixed, or hidden where the game can't be saved, except BitGun.io, which plays but is heavy enough to freeze the test browser:
 - **EvoWars.io, RigBMX, RigBMX 2, PacMan (Horror):** their pictures are asked for in a way browsers let WebGL use (`gameImageHook`).
