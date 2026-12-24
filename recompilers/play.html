@@ -12,6 +12,7 @@
   #bar { width:min(420px,80vw); height:8px; background:#262b38; border-radius:4px; overflow:hidden; }
   #fill { height:100%; width:0; background:#7c9cff; transition:width .2s; }
   #what { color:#9aa1b2; font-size:13px; min-height:1.5em; }
+  #time { color:#9aa1b2; font-size:13px; max-width:460px; }
   #err { color:#ff7b7b; white-space:pre-wrap; max-width:720px; max-height:40vh; overflow:auto; font-size:13px; text-align:left; }
   #top { position:fixed; top:8px; left:8px; z-index:3; display:flex; gap:8px; }
   #busy { color:#ffcf6b; font-size:13px; align-self:center; }
@@ -25,6 +26,7 @@
   <div id="title">Starting...</div>
   <div id="bar"><div id="fill"></div></div>
   <div id="what"></div>
+  <div id="time"></div>
   <div id="err" hidden></div>
 </div>
 <script type="module">
@@ -37,7 +39,58 @@ const params = new URLSearchParams(location.search);
 const id = params.get("id") || "";          // a program the player added
 const gameId = params.get("game") || "";    // or one of games.json, &p= its programs[p]
 const $ = (x) => document.getElementById(x);
-const fail = (msg) => { $("err").hidden = false; $("err").textContent = msg; $("title").textContent = "It didn't start"; };
+let ticker = 0;
+const fail = (msg) => { clearInterval(ticker); $("time").textContent = ""; $("err").hidden = false; $("err").textContent = msg; $("title").textContent = "It didn't start"; };
+
+// ---- The loading screen
+// Starting Wine loads about the same Windows files each time, so how many are in
+// says how far along it is. Each program's last start (files and time) is kept
+// on the device, for a better guess the next time.
+const LAST_KEY = `gn-recomp-start-${gameId ? `game-${gameId}` : id}`;
+let last = null;
+try { last = JSON.parse(localStorage.getItem(LAST_KEY)); } catch {}
+const USUAL_FILES = 100;
+const loaded = new Set();
+const began = performance.now();
+let shown = 0;
+const span = (ms) => { const s = Math.round(ms / 1000); return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`; };
+const fill = (pct) => { shown = Math.max(shown, pct); $("fill").style.width = `${shown.toFixed(0)}%`; }; // never backwards
+function tick() {
+  const spent = performance.now() - began;
+  let left = "A first start can take a few minutes. Keep this tab open and in front.";
+  if (last?.ms) {
+    // By the clock, or by how fast files are coming in this time if that's sooner
+    // (they're quicker once the browser has them)
+    const byFiles = loaded.size > 10 ? spent * Math.max(0, last.files / loaded.size - 1) : Infinity;
+    const ms = Math.min(last.ms - spent, byFiles);
+    left = last.ms < spent ? "Taking a little longer than last time." : ms > 5000 ? `About ${span(ms)} left.` : "A few more seconds.";
+  }
+  if (spent > Math.max(240000, (last?.ms || 0) * 3)) left = "This is taking much longer than usual. You can keep waiting, or go back and press Play again.";
+  $("time").textContent = `${span(spent)} so far. ${left}`;
+}
+function progress(pr) {
+  if ($("load").hidden) return;
+  for (const l of pr.log || []) if (l.kind === "image") loaded.add(l.text);
+  if (pr.phase === "download") {
+    const d = pr.download;
+    fill(d.total ? (d.done / d.total) * 30 : 0);
+    $("what").textContent = `Step 1 of 3: getting Wine${d.total ? `, ${(d.done / 1048576).toFixed(0)} of ${(d.total / 1048576).toFixed(0)} MB` : ""}`;
+  } else if (pr.phase === "compile") {
+    fill(32);
+    $("what").textContent = "Step 2 of 3: getting the engine ready";
+  } else if (pr.phase === "boot") {
+    const all = last?.files || USUAL_FILES;
+    fill(35 + 62 * Math.min(1, loaded.size / all));
+    $("what").textContent = loaded.size < all
+      ? `Step 3 of 3: starting Windows, ${loaded.size} of about ${all} files${pr.fetch?.name ? ` (${pr.fetch.name})` : ""}`
+      : "Step 3 of 3: waiting for the program's window";
+  } else if (pr.phase === "first-frame" || pr.phase === "ready") {
+    $("load").hidden = true;
+    clearInterval(ticker);
+    $("time").textContent = "";
+    try { localStorage.setItem(LAST_KEY, JSON.stringify({ files: loaded.size, ms: Math.round(performance.now() - began) })); } catch {}
+  }
+}
 
 async function main() {
   if (!navigator.serviceWorker.controller || !self.crossOriginIsolated) { location.replace(BASE); return; }
@@ -67,6 +120,7 @@ async function main() {
   caches.open("gn-recomp-used").then((c) => c.put("https://recomp.invalid/last-used", new Response(String(Date.now())))).catch(() => {});
   document.title = `${p.name} - GN 2.0 Recompilers`;
   $("title").textContent = `Starting ${p.name}...`;
+  tick(); ticker = setInterval(tick, 1000);
   const { start } = await import("./engine/lib/app.mjs");
   const engine = new URL("./engine/", location.href);
   // Paths below are relative to the engine's folder
@@ -86,16 +140,7 @@ async function main() {
       return "memory";
     },
     baseUrl: engine,
-    onProgress: (pr) => {
-      const d = pr.download;
-      const pct = pr.phase === "download" && d.total ? (d.done / d.total) * 70
-        : pr.phase === "compile" ? 75 : pr.phase === "boot" ? 85 : 100;
-      $("fill").style.width = `${pct.toFixed(0)}%`;
-      $("what").textContent = pr.phase === "download" ? `Downloading ${(d.done / 1048576).toFixed(0)} of ${(d.total / 1048576).toFixed(0)} MB`
-        : pr.phase === "compile" ? "Getting the engine ready"
-        : pr.phase === "boot" ? `Starting Wine${pr.boot?.program ? ` (${pr.boot.program})` : ""}` : "";
-      if (pr.phase === "first-frame" || pr.phase === "ready") $("load").hidden = true;
-    },
+    onProgress: progress,
     onCrash: (c) => fail(`${c.name || "The program"} stopped working (${c.reason || "crashed"}).`),
     onNotice: (n) => console.warn("[recompilers]", n.name, n.text),
     build: {
@@ -125,6 +170,8 @@ async function main() {
   });
   globalThis.__gnApp = app;
   const status = await app.exited;
+  clearInterval(ticker);
+  $("time").textContent = "";
   $("load").hidden = false;
   $("fill").style.width = "100%";
   $("title").textContent = `${p.name} closed`;

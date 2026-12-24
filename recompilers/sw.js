@@ -89,6 +89,28 @@ async function fetchPinned(sha, path, keep = true) {
   return new Response(`Not found: ${path} (${last})`, { status: 404 });
 }
 
+// The engine's sound player, with a cushion. As built, it tells Wine a slice of
+// sound has been played only once it has, so a program that hands over 10 ms at
+// a time is always one slice behind: 10 ms of sound, 10 ms of silence (measured
+// with a steady tone: half of it missing). Here the player starts with CUSHION
+// seconds queued and reports sound as played that much early, so the next slice
+// arrives in time. It costs that much delay. If a rebuilt engine words this
+// differently, its file is served as it is.
+const CUSHION = 0.06;
+const PLAYER_FILE = /^lib\/runtime-[^/]+\.js$/;
+async function enginePart(path) {
+  const res = await fetchPinned(ENGINE_SHA, path);
+  if (!res.ok || !PLAYER_FILE.test(path)) return res;
+  const was = await res.text();
+  const start = "this.clock ? 0.006 : 0.04";
+  const played = "Atomics.store(W, b + 4, sl.ri)";
+  const known = was.includes(start) && was.includes(played);
+  if (!known) console.warn("[recompilers] the engine's sound player has changed: no cushion added");
+  const now = !known ? was : was.replace(start, String(CUSHION))
+    .replaceAll(played, `Atomics.store(W, b + 4, (sl.ri + Math.min((w - sl.ri) >>> 0, Math.floor(${CUSHION} * rate))) >>> 0)`);
+  return new Response(now, { headers: { "Content-Type": typeOf(path) } });
+}
+
 const partsOf = new Map(); // branch commit -> its parts.json
 function splitParts(sha) {
   if (!partsOf.has(sha)) partsOf.set(sha, fetchPinned(sha, "parts.json")
@@ -180,7 +202,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const range = req.headers.get("range");
   if (p.startsWith(SCOPE + "engine/")) {
-    event.respondWith(isolated(fetchPinned(ENGINE_SHA, decodeURIComponent(p.slice((SCOPE + "engine/").length)) || "index.html")));
+    event.respondWith(isolated(enginePart(decodeURIComponent(p.slice((SCOPE + "engine/").length)) || "index.html")));
   } else if (ENGINE_TOP.some((t) => p.startsWith(t))) {
     // The engine names some of its files from the site's root
     event.respondWith(isolated(fetchPinned(ENGINE_SHA, decodeURIComponent(p.slice(1)))));

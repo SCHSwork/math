@@ -7,6 +7,8 @@ All the changes to GN 2.0, newest first.
 - **Command & Conquer: Red Alert and Tiberian Dawn:** the open-source engine (Vanilla Conquer) is here, and players choose the folder with their own game files or the free demo. EA never licensed the game files for sharing, so GN 2.0 doesn't host them.
 - **32-bit Windows programs work now** (most older games): Wine turned them away before (`WINEGEX_WOW64`).
 - **Saves are kept on the device** between plays, for these games and for programs players add.
+- **Fixed choppy sound:** it played 10 ms of sound, then 10 ms of silence. The engine's sound player now keeps 60 ms queued, a change `recompilers/sw.js` makes as it serves the engine (`enginePart`).
+- **The loading screen says more:** which step it's on, how many Windows files are loaded, the time so far and, from a game's second start on a device, about how long is left.
 
 ## 2026-12-24 — Low memory warning
 - **Games too heavy for the device ask first:** on a device with about 4 GB of memory, games over 200 MB say they may freeze or crash the tab, with "Play anyway" and "Go back" (from 60 MB on 2 GB devices). It asks once per game. Sizes are the nightly game check's (`config/game-sizes.json`); browsers that don't say how much memory there is (Firefox, Safari) get no warning. `lowRamWarning` in `js/library.js`.
