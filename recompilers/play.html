@@ -58,7 +58,8 @@ async function main() {
   if (!metaRes) { fail("That program is no longer on this device. Add it again."); return; }
   p = await metaRes.json();
   p.dir = p.name;
-  tars = [`../user/${id}.tar`];
+  // An engine from games.json with the player's own game files ("bring")
+  tars = [...(p.engine ? [`../games/${p.engine}.tar`] : []), `../user/${id}.tar`];
   lazy = `../user/${id}-lazy.json`;
   store = "gn-user";
   }

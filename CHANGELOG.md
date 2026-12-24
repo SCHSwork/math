@@ -4,6 +4,7 @@ All the changes to GN 2.0, newest first.
 
 ## 2026-12-24 — Free games in Recompilers
 - **Eight ready-to-play open-source games** on the Recompilers page: Freedoom (Phase 1 and 2), The Powder Toy, OpenTTD, C-Dogs SDL, Brogue, Angband, NetHack and Simon Tatham's Puzzle Collection (18 puzzles). `recompilers/games.json` lists them; their files are GN-originals' `recompilers-games` branch, built by `.github/recompilers/build-games.py` from each project's own download.
+- **Command & Conquer: Red Alert and Tiberian Dawn:** the open-source engine (Vanilla Conquer) is here, and players choose the folder with their own game files or the free demo. EA never licensed the game files for sharing, so GN 2.0 doesn't host them.
 - **32-bit Windows programs work now** (most older games): Wine turned them away before (`WINEGEX_WOW64`).
 - **Saves are kept on the device** between plays, for these games and for programs players add.
 

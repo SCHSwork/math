@@ -28,7 +28,7 @@ const REPO = "SCHSwork/GN-originals";
 const ENGINE_SHA = "5f42aec273793411fb69ed00ff8ce1a55ee2a532";
 const WINE_SHA = "7ed1cca76838bea28aa604045b5a8a8a6abb7db0";
 // The ready-to-play games (recompilers-games, .github/recompilers/build-games.py)
-const GAMES_SHA = "e85f26446348bc622923651f830b0dc39cd5ab40";
+const GAMES_SHA = "e739a991608acce1228e7d48b2e363978be26ba5";
 const FILES_CACHE = "gn-recomp-files-v1";
 const USER_CACHE = "gn-recomp-user-v1";
 const SCOPE = new URL("./", self.location).pathname; // "/recompilers/"

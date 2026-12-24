@@ -48,7 +48,7 @@
 
   <section class="panel">
     <h2>Free games</h2>
-    <p class="note">Ready to play: nothing to find or install. These are all open source, shared under their own licenses. The first start downloads Wine too (about 100 MB), then it's quicker.</p>
+    <p class="note">Ready to play: nothing to find or install. They are open source, shared under their own licenses (Command &amp; Conquer needs your own game files). The first start downloads Wine too (about 100 MB), then it's quicker.</p>
     <div class="games" id="games"></div>
   </section>
 
@@ -213,14 +213,25 @@ function offerExes() {
 
 $("addBtn").onclick = async () => {
   if (!picked) return;
-  const exe = $("exeSelect").value;
   $("addBtn").disabled = true;
   $("addMsg").textContent = "Adding...";
   try {
+    await addProgram(picked, $("exeSelect").value);
+    $("addMsg").textContent = `Added ${picked.name}.`;
+    picked = null; $("choose").hidden = true;
+  } catch (e) {
+    $("addMsg").textContent = String(e.message || e);
+  } finally {
+    $("addBtn").disabled = false;
+  }
+};
+// Keeps a program's files on this device. `engine`: one of games.json's, whose
+// own files (the .exe) come from the games branch
+async function addProgram(from, exe, engine) {
     const id = `${Date.now().toString(36)}`;
-    const root = `pfx/drive_c/${picked.name}`;
+    const root = `pfx/drive_c/${from.name}`;
     const entries = [];
-    for (const f of picked.files) entries.push({ path: `${root}/${f.rel}`, data: new Uint8Array(await f.file.arrayBuffer()) });
+    for (const f of from.files) entries.push({ path: `${root}/${f.rel}`, data: new Uint8Array(await f.file.arrayBuffer()) });
     // The engine starts the program from a tar, not a lazy file: when Wine
     // keeps its loader lazy, it goes into this program's tar too.
     const list = await (await fetch(BASE + "wine/wine64-lazy.json")).json();
@@ -236,18 +247,33 @@ $("addBtn").onclick = async () => {
     const cache = await caches.open(USER_CACHE);
     await cache.put(`${BASE}user/${id}.tar`, new Response(tarEntries(entries)));
     await cache.put(`${BASE}user/${id}-lazy.json`, new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json" } }));
-    const meta = { id, name: picked.name, exe, cwd: `/${root}/${exe.split("/").slice(0, -1).join("/")}`.replace(/\/$/, ""),
-      bytes: picked.files.reduce((n, f) => n + f.file.size, 0), added: Date.now() };
+    const meta = { id, name: from.name, exe, cwd: `/${root}/${exe.split("/").slice(0, -1).join("/")}`.replace(/\/$/, ""),
+      bytes: from.files.reduce((n, f) => n + f.file.size, 0), added: Date.now(), ...(engine ? { engine } : {}) };
     await cache.put(`${BASE}user/${id}.json`, new Response(JSON.stringify(meta), { headers: { "Content-Type": "application/json" } }));
-    $("addMsg").textContent = `Added ${picked.name}.`;
-    picked = null; $("choose").hidden = true;
     renderPrograms();
-  } catch (e) {
-    $("addMsg").textContent = String(e.message || e);
-  } finally {
-    $("addBtn").disabled = false;
+}
+// A game whose engine is here but whose files are the player's: the ones it
+// reads (.MIX, .AUD), laid out as the engine looks for them (each CD's in a
+// folder named for it, the rest beside the .exe)
+async function bringFiles(g, input, meta) {
+  const files = new Map();
+  for (const f of input.files) {
+    if (!/\.(mix|aud)$/i.test(f.name)) continue;
+    const cd = f.webkitRelativePath.toLowerCase().split("/").slice(0, -1).find((d) => g.bring.keep.includes(d));
+    const rel = (cd ? `${cd}/` : "") + f.name.toUpperCase();
+    if (!files.has(rel) || files.get(rel).size < f.size) files.set(rel, f);
   }
-};
+  const have = new Set([...files.keys()].map((r) => r.split("/").pop()));
+  const missing = g.bring.need.filter((n) => !have.has(n));
+  if (missing.length) { meta.textContent = `That folder doesn't have ${missing.join(" or ")}. Unzip the game first, then choose its folder.`; meta.classList.add("warn"); return; }
+  meta.classList.remove("warn");
+  meta.textContent = "Adding...";
+  try {
+    await addProgram({ name: g.dir, files: [...files].map(([rel, file]) => ({ rel, file })) }, g.exe, g.id);
+    meta.textContent = "Added. Press Play under Your programs.";
+    $("programs").scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (e) { meta.textContent = String(e.message || e); meta.classList.add("warn"); }
+}
 
 // ---- The player's programs
 async function programs() {
@@ -280,6 +306,20 @@ function renderGames() {
       sel.setAttribute("aria-label", `Which ${g.name} game`);
       g.programs.forEach((x, i) => sel.add(new Option(x[0], i)));
       el.querySelector(".row").append(sel);
+    }
+    if (g.bring) {
+      const input = document.createElement("input");
+      input.type = "file"; input.webkitdirectory = true; input.multiple = true;
+      input.setAttribute("aria-label", `${g.name} game folder`);
+      const pick = document.createElement("button");
+      pick.textContent = "Choose your game folder";
+      pick.onclick = () => input.click();
+      input.onchange = () => { if (input.files.length) bringFiles(g, input, el.querySelector(".meta")); };
+      const demo = document.createElement("a");
+      demo.textContent = "Get the free demo"; demo.href = g.bring.demo; demo.target = "_blank"; demo.rel = "noopener";
+      el.querySelector(".meta").textContent = "Needs your game files";
+      el.querySelector(".row").append(pick, input, demo);
+      return el;
     }
     const play = document.createElement("button");
     play.textContent = "Play";
