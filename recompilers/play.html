@@ -42,6 +42,8 @@ async function main() {
   const metaRes = await (await caches.open("gn-recomp-user-v1")).match(`${BASE}user/${id}.json`);
   if (!metaRes) { fail("That program is no longer on this device. Add it again."); return; }
   const p = await metaRes.json();
+  // When the engine was last used: the site's sw.js deletes its files after 2 weeks
+  caches.open("gn-recomp-used").then((c) => c.put("https://recomp.invalid/last-used", new Response(String(Date.now())))).catch(() => {});
   document.title = `${p.name} - GN 2.0 Recompilers`;
   $("title").textContent = `Starting ${p.name}...`;
   const { start } = await import("./engine/lib/app.mjs");

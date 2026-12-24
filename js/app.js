@@ -2800,9 +2800,17 @@ function openRandomZone() {
     openZone(playable[Math.floor(Math.random() * playable.length)]);
 }
 
-function openZone(file) {
+function openZone(file, ramOk) {
     if (isZoneDisabled(file.id)) {
         notify(takedownRemovedIds.has(String(file.id)) ? "This game was removed after a request from its owner." : "This game has been turned off by the site owner.");
+        return;
+    }
+
+    // Too heavy for this device's memory: ask first, once per game (js/library.js)
+    const ramNote = !ramOk && typeof lowRamWarning === "function" ? lowRamWarning(file) : "";
+    if (ramNote) {
+        askConfirm(ramNote, { title: "This game may be too much for this device", confirmText: "Play anyway", cancelText: "Go back" })
+            .then(yes => { if (yes) { rememberLowRamOk(file.id); openZone(file, true); } });
         return;
     }
 

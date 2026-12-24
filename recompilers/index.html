@@ -244,6 +244,14 @@ async function programs() {
   }
   return out.sort((a, b) => b.added - a.added);
 }
+// Wine and the engine reserve about 2 GB, and the program's files are held in
+// memory too; about half of a device's memory is free for a tab. Browsers that
+// don't say how much memory there is get no warning.
+function lowMemory(p) {
+  const ram = navigator.deviceMemory;
+  if (!ram || 2 + p.bytes / 1024 ** 3 <= ram / 2) return "";
+  return `This device has about ${ram} GB of memory, which may not be enough: it could freeze or crash the tab. Close other tabs first.`;
+}
 async function renderPrograms() {
   const list = await programs();
   const box = $("programs");
@@ -259,7 +267,14 @@ async function renderPrograms() {
       const [play, remove] = el.querySelectorAll("button");
       play.disabled = !canRun;
       play.title = canRun ? "" : "This device can't run the engine (see above)";
-      play.onclick = () => launch(p);
+      play.onclick = () => {
+        const warn = lowMemory(p);
+        if (!warn || play.dataset.sure) return launch(p);
+        play.dataset.sure = "1";
+        play.textContent = "Play anyway";
+        const m = el.querySelector(".meta");
+        m.textContent = warn; m.className = "meta warn"; m.style.whiteSpace = "normal";
+      };
       remove.onclick = async () => {
         const c = await caches.open(USER_CACHE);
         for (const s of [".tar", "-lazy.json", ".json"]) await c.delete(`${BASE}user/${p.id}${s}`);

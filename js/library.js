@@ -483,6 +483,29 @@ function bigGameNote(file) {
     if (!kb || kb < BIG_GAME_KB) return "";
     return `This is a big game (${formatGameSize(kb)}), so it can take a minute to load. It's not stuck.`;
 }
+// ── Not enough memory (RAM) for a game ──────────────────────────────────────
+// Browsers only say roughly how much memory the device has (2, 4, 8 GB...), and
+// Firefox and Safari don't say at all: no warning there. How much a game needs
+// isn't known, so it goes by the measured download, which unpacks to several
+// times its size. "8" can mean more than 8 on some browsers, so it never warns.
+const LOW_RAM_KB = [[2, 60 * 1024], [4, 200 * 1024]];   // up to this many GB: warn from this size
+const LOW_RAM_OK_KEY = "gnmath-low-ram-ok";              // games the player chose to play anyway
+function lowRamWarning(file) {
+    const ram = navigator.deviceMemory;
+    const kb = typeof gameSizeKb === "function" ? gameSizeKb(file) : null;
+    if (!ram || !kb) return "";
+    const rule = LOW_RAM_KB.find(([gb]) => ram <= gb);
+    if (!rule || kb < rule[1]) return "";
+    try { if (JSON.parse(localStorage.getItem(LOW_RAM_OK_KEY) || "[]").includes(String(file.id))) return ""; } catch {}
+    return `This device has about ${ram} GB of memory, and ${file.name} is a heavy game (${formatGameSize(kb)} download). It may run slowly, freeze or crash the tab. Closing other tabs first helps.`;
+}
+function rememberLowRamOk(id) {
+    try {
+        const list = JSON.parse(localStorage.getItem(LOW_RAM_OK_KEY) || "[]").filter(x => x !== String(id));
+        list.push(String(id));
+        localStorage.setItem(LOW_RAM_OK_KEY, JSON.stringify(list.slice(-200)));
+    } catch {}
+}
 function gameLoadingScreenHtml(file) {
     const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const cover = coverSources(file.cover)[0] || "";

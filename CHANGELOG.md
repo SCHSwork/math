@@ -2,6 +2,11 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-24 — Low memory warning
+- **Games too heavy for the device ask first:** on a device with about 4 GB of memory, games over 200 MB say they may freeze or crash the tab, with "Play anyway" and "Go back" (from 60 MB on 2 GB devices). It asks once per game. Sizes are the nightly game check's (`config/game-sizes.json`); browsers that don't say how much memory there is (Firefox, Safari) get no warning. `lowRamWarning` in `js/library.js`.
+- **Recompilers** warns the same way before a program starts, counting the 2 GB the engine reserves.
+- **Recompilers' downloaded engine files are deleted after 2 weeks unused**, like game files. Programs players added stay.
+
 ## 2026-12-23 — Recompilers: Windows games in the browser
 - **New page, `recompilers/`** (home page tab "Windows games"): add a game's folder or a single .exe you own, press Play, and it runs on 64-bit Wine in the browser. It uses Stellite's open-source engine (BrowserPorts/stellite-gex, AGPL-3.0), which translates the program to WebAssembly and draws with WebGPU. The engine and Wine are built by GN-originals' "Build Recompilers engine" workflow onto its `recompilers-page` and `recompilers-wine` branches, and the page downloads them through jsDelivr (then GitHub, then the GN 2.0 Server), pinned to a commit.
 - The player's files never leave their device: they're kept in the browser's storage for this page only, with a Remove button each, and a button to clear the downloaded engine files.

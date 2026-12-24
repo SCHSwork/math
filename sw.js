@@ -121,10 +121,21 @@ function touchGameFile(key, size) {
     r.onsuccess = () => { if (r.result) s.put({ t: now, size: r.result.size }, key); };
   }).catch(() => {});
 }
+// The Recompilers page's engine and Wine files, not used for 2 weeks: deleted
+// (they download again). The player's own programs (gn-recomp-user-*) stay.
+async function trimRecompilers() {
+  if (!await caches.has("gn-recomp-used")) return;
+  const r = await (await caches.open("gn-recomp-used")).match("https://recomp.invalid/last-used");
+  if (!r || Number(await r.text()) > Date.now() - GAME_MAX_AGE) return;
+  for (const key of await caches.keys()) {
+    if (key.startsWith("gn-recomp-files-") || key.startsWith("gex-") || key === "gn-recomp-used") await caches.delete(key);
+  }
+}
 let trimming = null;
 function trimGameFiles() {
   if (trimming) return trimming;
   trimming = (async () => {
+    await trimRecompilers().catch(() => {});
     const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => ({})) : {};
     const budget = Math.min(GAME_MAX_BYTES, (est.quota || GAME_MAX_BYTES / GAME_MAX_SHARE) * GAME_MAX_SHARE);
     const entries = [];
