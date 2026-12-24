@@ -9,6 +9,8 @@
 //                            -> the recompilers-page branch (the engine's page)
 //   /recompilers/wine/...    -> the recompilers-wine branch (64-bit Wine, laid
 //                            out by .github/recompilers/publish-wine.py)
+//   /recompilers/games/...   -> the recompilers-games branch (the ready-to-play
+//                            open-source games in games.json)
 //   /recompilers/user/...    -> programs the player chose, kept on this device
 //
 // Each file comes from the first source that answers (jsDelivr's mirrors,
@@ -25,6 +27,8 @@ const REPO = "SCHSwork/GN-originals";
 // Commits of the two branches. Updated when the engine or Wine is rebuilt.
 const ENGINE_SHA = "5f42aec273793411fb69ed00ff8ce1a55ee2a532";
 const WINE_SHA = "7ed1cca76838bea28aa604045b5a8a8a6abb7db0";
+// The ready-to-play games (recompilers-games, .github/recompilers/build-games.py)
+const GAMES_SHA = "e85f26446348bc622923651f830b0dc39cd5ab40";
 const FILES_CACHE = "gn-recomp-files-v1";
 const USER_CACHE = "gn-recomp-user-v1";
 const SCOPE = new URL("./", self.location).pathname; // "/recompilers/"
@@ -85,22 +89,22 @@ async function fetchPinned(sha, path, keep = true) {
   return new Response(`Not found: ${path} (${last})`, { status: 404 });
 }
 
-let partsPromise = null;
-function wineParts() {
-  if (!partsPromise) partsPromise = fetchPinned(WINE_SHA, "parts.json")
-    .then((r) => (r.ok ? r.json() : {}))
-    .catch(() => { partsPromise = null; return {}; });
-  return partsPromise;
+const partsOf = new Map(); // branch commit -> its parts.json
+function splitParts(sha) {
+  if (!partsOf.has(sha)) partsOf.set(sha, fetchPinned(sha, "parts.json")
+    .then((r) => { if (r.ok) return r.json(); partsOf.delete(sha); return {}; })
+    .catch(() => { partsOf.delete(sha); return {}; }));
+  return partsOf.get(sha);
 }
 
 const PART = 19 * 1024 * 1024; // publish-wine.py's piece size
 
 // A Wine file, joined from its parts when it was split, or a range of it
-async function wineFile(path, rangeHeader) {
-  const parts = (await wineParts())[path];
-  const keep = path === "wine64.tar" || path.endsWith(".json");
+async function splitFile(sha, path, rangeHeader) {
+  const parts = (await splitParts(sha))[path];
+  const keep = sha === GAMES_SHA || path === "wine64.tar" || path.endsWith(".json");
   if (!parts) {
-    const whole = await fetchPinned(WINE_SHA, path, keep);
+    const whole = await fetchPinned(sha, path, keep);
     return rangeHeader && whole.ok ? sliceRange(await whole.arrayBuffer(), rangeHeader, path) : whole;
   }
   const [size, n] = parts;
@@ -113,7 +117,7 @@ async function wineFile(path, rangeHeader) {
   }
   const out = new Uint8Array(end - start + 1);
   for (let i = Math.floor(start / PART); i <= Math.min(n - 1, Math.floor(end / PART)); i++) {
-    const r = await fetchPinned(WINE_SHA, `${path}.part${String(i).padStart(3, "0")}`, keep);
+    const r = await fetchPinned(sha, `${path}.part${String(i).padStart(3, "0")}`, keep);
     if (!r.ok) return r;
     const piece = new Uint8Array(await r.arrayBuffer());
     const from = Math.max(start, i * PART), to = Math.min(end, i * PART + piece.length - 1);
@@ -122,6 +126,14 @@ async function wineFile(path, rangeHeader) {
   const headers = { "Content-Type": typeOf(path), "Content-Length": String(out.length), "Accept-Ranges": "bytes" };
   if (m) headers["Content-Range"] = `bytes ${start}-${end}/${size}`;
   return new Response(out, { status: m ? 206 : 200, headers });
+}
+
+// A ready-to-play game's NAME.tar, kept as NAME.tar.gz and unpacked here
+async function gameFile(path, range) {
+  if (!path.endsWith(".tar")) return splitFile(GAMES_SHA, path, range);
+  const r = await splitFile(GAMES_SHA, `${path}.gz`, null);
+  if (!r.ok) return r;
+  return new Response(r.body.pipeThrough(new DecompressionStream("gzip")), { headers: { "Content-Type": typeOf(path) } });
 }
 
 function sliceRange(buf, rangeHeader, path) {
@@ -173,7 +185,9 @@ self.addEventListener("fetch", (event) => {
     // The engine names some of its files from the site's root
     event.respondWith(isolated(fetchPinned(ENGINE_SHA, decodeURIComponent(p.slice(1)))));
   } else if (p.startsWith(SCOPE + "wine/")) {
-    event.respondWith(isolated(wineFile(decodeURIComponent(p.slice((SCOPE + "wine/").length)), range)));
+    event.respondWith(isolated(splitFile(WINE_SHA, decodeURIComponent(p.slice((SCOPE + "wine/").length)), range)));
+  } else if (p.startsWith(SCOPE + "games/")) {
+    event.respondWith(isolated(gameFile(decodeURIComponent(p.slice((SCOPE + "games/").length)), range)));
   } else if (p.startsWith(SCOPE + "user/")) {
     event.respondWith(isolated(caches.open(USER_CACHE).then((c) => c.match(url.pathname))
       .then((r) => r || new Response("That program is no longer on this device", { status: 404 }))));

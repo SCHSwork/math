@@ -14,6 +14,7 @@
   #what { color:#9aa1b2; font-size:13px; min-height:1.5em; }
   #err { color:#ff7b7b; white-space:pre-wrap; max-width:720px; max-height:40vh; overflow:auto; font-size:13px; text-align:left; }
   #top { position:fixed; top:8px; left:8px; z-index:3; display:flex; gap:8px; }
+  #busy { color:#ffcf6b; font-size:13px; align-self:center; }
   #top a, #top button { background:#171a23cc; color:#e6e8ef; border:1px solid #262b38; border-radius:8px; padding:5px 10px; font:inherit; font-size:13px; text-decoration:none; cursor:pointer; }
 </style>
 </head>
@@ -32,16 +33,35 @@
 // (runtime/app/README.md). Everything here is served by ./sw.js: the engine
 // from ./engine/, Wine from ./wine/, the program from ./user/.
 const BASE = new URL("./", location.href).pathname;
-const id = new URLSearchParams(location.search).get("id") || "";
+const params = new URLSearchParams(location.search);
+const id = params.get("id") || "";          // a program the player added
+const gameId = params.get("game") || "";    // or one of games.json, &p= its programs[p]
 const $ = (x) => document.getElementById(x);
 const fail = (msg) => { $("err").hidden = false; $("err").textContent = msg; $("title").textContent = "It didn't start"; };
 
 async function main() {
   if (!navigator.serviceWorker.controller || !self.crossOriginIsolated) { location.replace(BASE); return; }
+  let p, tars, lazy, args = [], store;
+  if (gameId) {
+    const g = (await (await fetch("games.json")).json()).find((x) => x.id === gameId);
+    if (!g) { fail("That game isn't in the list."); return; }
+    const pick = (g.programs || [])[Number(params.get("p")) || 0];
+    p = { name: g.name, dir: g.dir, exe: pick ? pick[1] : g.exe };
+    if (pick) args = pick[2] || [];
+    p.cwd = `/pfx/drive_c/${g.dir}/${p.exe.split("/").slice(0, -1).join("/")}`.replace(/\/$/, "");
+    tars = ["../games/wine-loader.tar", ...(g.builtin ? [] : [`../games/${g.id}.tar`])];
+    lazy = "../games/wine-lazy.json";
+    store = "gn-games";
+  } else {
   if (!/^[a-z0-9]+$/.test(id)) { fail("No program chosen."); return; }
   const metaRes = await (await caches.open("gn-recomp-user-v1")).match(`${BASE}user/${id}.json`);
   if (!metaRes) { fail("That program is no longer on this device. Add it again."); return; }
-  const p = await metaRes.json();
+  p = await metaRes.json();
+  p.dir = p.name;
+  tars = [`../user/${id}.tar`];
+  lazy = `../user/${id}-lazy.json`;
+  store = "gn-user";
+  }
   // When the engine was last used: the site's sw.js deletes its files after 2 weeks
   caches.open("gn-recomp-used").then((c) => c.put("https://recomp.invalid/last-used", new Response(String(Date.now())))).catch(() => {});
   document.title = `${p.name} - GN 2.0 Recompilers`;
@@ -52,7 +72,18 @@ async function main() {
   const app = await start({
     container: $("desk"),
     size: "fit",
-    filesystem: "memory",
+    // What the program changes (saves, settings) is kept on this device, in the
+    // browser's own file storage. Open in another tab: this run keeps nothing.
+    // A store takes 64 MB even with one small save in it, so all the ready-made
+    // games share one, and the player's own programs another.
+    // Wine's own files are left out: they come with every start.
+    filesystem: { kind: "opfs", name: store, exclude: ["/wine64", "/usr", "/pfx/drive_c/windows"] },
+    onStoreBusy: () => {
+      const n = document.createElement("div");
+      n.id = "busy"; n.textContent = "Another game is open in a different tab, so this one won't save.";
+      $("top").append(n);
+      return "memory";
+    },
     baseUrl: engine,
     onProgress: (pr) => {
       const d = pr.download;
@@ -69,13 +100,14 @@ async function main() {
     build: {
       // xkb.tar: Debian's xkb-data 2.42-1 (the version stellite-gex pins),
       // the keyboard layouts Wine's display driver reads the page's keymap with
-      tar: ["../wine/wine64.tar", "../xkb.tar", `../user/${id}.tar`],
-      lazy: `../user/${id}-lazy.json`,
+      tar: ["../wine/wine64.tar", "../xkb.tar", ...tars],
+      lazy,
       exe: "/wine64/lib/wine/x86_64-unix/wine",
-      argv: [`C:\\${p.name}\\${p.exe.replace(/\//g, "\\")}`],
+      argv: [`C:\\${`${p.dir}/${p.exe}`.replace(/\//g, "\\")}`, ...args],
+      // WINEGEX_WOW64: 32-bit programs too (test/lib/winerun.mjs WINE_ENV).
       // The page's compositor is a Wayland server, where Wine's display
       // driver finds it (runtime/src/windows/x11.js xEnv)
-      env: ["WINEPREFIX=/pfx", "WINEDEBUG=err+all,fixme-all", "WINEGEX_DOOR=1", "XDG_RUNTIME_DIR=/tmp", "WAYLAND_DISPLAY=wayland-0"],
+      env: ["WINEPREFIX=/pfx", "WINEDEBUG=err+all,fixme-all", "WINEGEX_DOOR=1", "WINEGEX_WOW64=1", "XDG_RUNTIME_DIR=/tmp", "WAYLAND_DISPLAY=wayland-0"],
       cwd: p.cwd,
       size: "fit",
       // Wine checks the prefix's file times against its install's

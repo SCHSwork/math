@@ -22,6 +22,9 @@
   button:disabled { opacity:.45; cursor:default; }
   .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
   .list { display:flex; flex-direction:column; gap:8px; }
+  .games { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px; }
+  .game { display:flex; flex-direction:column; gap:6px; padding:12px; border:1px solid var(--line); border-radius:10px; }
+  .game p { margin:0; font-size:14px; flex:1; }
   .item { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; }
   .item .name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .item .meta { color:var(--dim); font-size:13px; }
@@ -41,6 +44,12 @@
     <h2>This device</h2>
     <div class="checks" id="checks"><div>Checking...</div><div></div></div>
     <p class="note msg" id="checkNote"></p>
+  </section>
+
+  <section class="panel">
+    <h2>Free games</h2>
+    <p class="note">Ready to play: nothing to find or install. These are all open source, shared under their own licenses. The first start downloads Wine too (about 100 MB), then it's quicker.</p>
+    <div class="games" id="games"></div>
   </section>
 
   <section class="panel">
@@ -121,6 +130,8 @@ async function runChecks() {
     : !gpu ? "This browser has no WebGPU, which the engine draws with. A newer Chrome usually fixes this; some school Chromebooks have it turned off."
     : "The engine could not start on this page. Reload it once; if that doesn't help, this browser can't run it.";
   renderPrograms();
+  try { games = await (await fetch("games.json")).json(); } catch { games = []; }
+  renderGames();
 }
 
 // ---- A small tar writer (ustar with pax names for long paths)
@@ -249,6 +260,47 @@ async function programs() {
   }
   return out.sort((a, b) => b.added - a.added);
 }
+// ---- The ready-to-play games (games.json; their files: the recompilers-games
+// branch of SCHSwork/GN-originals)
+let games = [];
+function renderGames() {
+  $("games").replaceChildren(...games.map((g) => {
+    const el = document.createElement("div");
+    el.className = "game";
+    el.innerHTML = `<strong></strong><p></p><div class="meta note"></div><div class="row"></div><div class="note"><a target="_blank" rel="noopener">Website</a> · <a target="_blank" rel="noopener">Source</a> · <span></span></div>`;
+    el.querySelector("strong").textContent = g.name;
+    el.querySelector("p").textContent = g.about;
+    el.querySelector(".meta").textContent = g.mb ? `${g.mb} MB download` : "No extra download";
+    const [home, src] = el.querySelectorAll("a");
+    home.href = g.home; src.href = g.source;
+    el.querySelector("span").textContent = g.license;
+    let sel = null;
+    if (g.programs) {
+      sel = document.createElement("select");
+      sel.setAttribute("aria-label", `Which ${g.name} game`);
+      g.programs.forEach((x, i) => sel.add(new Option(x[0], i)));
+      el.querySelector(".row").append(sel);
+    }
+    const play = document.createElement("button");
+    play.textContent = "Play";
+    play.disabled = !canRun;
+    play.title = canRun ? "" : "This device can't run the engine (see above)";
+    playButton(play, el.querySelector(".meta"), { bytes: g.mb * 3 * 1048576 },
+      () => { location.href = `${BASE}play.html?game=${g.id}${sel ? `&p=${sel.value}` : ""}`; });
+    el.querySelector(".row").append(play);
+    return el;
+  }));
+}
+// Play, or on a device short on memory, a warning first and "Play anyway"
+function playButton(play, meta, p, go) {
+  play.onclick = () => {
+    const warn = lowMemory(p);
+    if (!warn || play.dataset.sure) return go();
+    play.dataset.sure = "1";
+    play.textContent = "Play anyway";
+    meta.textContent = warn; meta.classList.add("warn"); meta.style.whiteSpace = "normal";
+  };
+}
 // Wine and the engine reserve about 2 GB, and the program's files are held in
 // memory too; about half of a device's memory is free for a tab. Browsers that
 // don't say how much memory there is get no warning.
@@ -272,17 +324,14 @@ async function renderPrograms() {
       const [play, remove] = el.querySelectorAll("button");
       play.disabled = !canRun;
       play.title = canRun ? "" : "This device can't run the engine (see above)";
-      play.onclick = () => {
-        const warn = lowMemory(p);
-        if (!warn || play.dataset.sure) return launch(p);
-        play.dataset.sure = "1";
-        play.textContent = "Play anyway";
-        const m = el.querySelector(".meta");
-        m.textContent = warn; m.className = "meta warn"; m.style.whiteSpace = "normal";
-      };
+      playButton(play, el.querySelector(".meta"), p, () => launch(p));
       remove.onclick = async () => {
         const c = await caches.open(USER_CACHE);
         for (const s of [".tar", "-lazy.json", ".json"]) await c.delete(`${BASE}user/${p.id}${s}`);
+        // The last one gone: the space for their saves too (play.html's store)
+        if (!(await programs()).length) {
+          try { await (await navigator.storage.getDirectory()).removeEntry("gex-fs-gn-user", { recursive: true }); } catch {}
+        }
         renderPrograms();
       };
       box.appendChild(el);
