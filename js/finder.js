@@ -25,7 +25,7 @@ function randomSettingsChanged(s = getRandomSettings()) {
 }
 function randomPool(s = getRandomSettings()) {
     const currentId = zoneViewer.style.display === "flex" ? document.getElementById("zoneId").textContent : null;
-    let pool = zones.filter(z => z.url && !z.url.startsWith("http") && !isZoneDisabled(z.id) && String(z.id) !== currentId);
+    let pool = zones.filter(z => opensInRandom(z) && !isZoneDisabled(z.id) && String(z.id) !== currentId);
     if (s.useFilters) {
         const tag = filterOptions.value;
         if (tag && tag !== "none") pool = pool.filter(z => z.special?.includes(tag));
@@ -364,7 +364,7 @@ function findGames(text, limit = 40, { stable = false } = {}) {
     const playedRecently = new Set(typeof getRecent === "function" ? getRecent().slice(0, 5) : []);
     const scored = [];
     for (const z of zones) {
-        if (!z.url || z.url.startsWith("http") || isZoneDisabled(z.id)) continue;
+        if (!opensInPlayer(z) || isZoneDisabled(z.id)) continue;
         if (wants.similarTo && z === wants.similarTo) continue;
         if (wants.unplayed && !showMatches(z, "unplayed")) continue;
         if (wants.favorites && !showMatches(z, "favorites")) continue;
@@ -413,7 +413,7 @@ function setAiFinderOn(on) { try { localStorage.setItem(AI_FINDER_PREF, on ? "on
 // text mentions any word of the request, then popular games, all still
 // following the hard rules (haven't played, favorites, no horror…).
 function aiCandidates(text, wants, local) {
-    const ok = z => z && z.url && !z.url.startsWith("http") && !isZoneDisabled(z.id) &&
+    const ok = z => opensInPlayer(z) && !isZoneDisabled(z.id) &&
         (!wants.unplayed || showMatches(z, "unplayed")) && (!wants.favorites || showMatches(z, "favorites")) &&
         (!wants.liked || showMatches(z, "liked")) && (!wants.source || zoneSource(z) === wants.source) &&
         ![...wants.avoidGenres].some(g => zoneGenres(z).has(g));
@@ -624,8 +624,9 @@ const SEARCH_INSTEAD = [
     [/^(smash karts?|kart.*)$/, "kart racing"],
     [/^(brawl stars|among us 3d|stumble guys|fall guys)$/, "multiplayer action"],
     [/^(grow a garden|hay ?day|farm.*)$/, "farming"],
-    [/^(sudoku|crosswords?|word ?scapes|nonograms?)$/, "logic puzzle"],
-    [/^(connect ?(4|four)|monopoly|battleship)$/, "board games"],
+    [/^(crosswords?|word ?scapes|nonograms?)$/, "logic puzzle"],
+    [/^connect ?(4|four)$/, "four in a row"],
+    [/^(monopoly|battleship)$/, "board games"],
     [/^(human fall flat|only up|jump king|a difficult game.*)$/, "like getting over it"],
     [/^(poppy playtime.*|garten of.*|hello neighbor.*)$/, "horror"],
     [/^(cat mario|syobon.*|i wanna be.*)$/, "hard platformer"],
@@ -657,6 +658,7 @@ function searchMore(query, direct, bestScore, filtered) {
         const limit = kind ? SEARCH_MORE_MAX : 18;
         const found = findGames(instead ? instead[1] : query, kind ? 300 : limit + have.size, { stable: true });
         let list = found.results.map(r => r.z).filter(z => !have.has(String(z.id)));
+        if (instead) list.sort((a, b) => (normText(b.name) === instead[1]) - (normText(a.name) === instead[1]));
         // "typing" means the learning genre, "drifting" racing: games about the word itself first
         if (kind) {
             const words = query.split(" ").map(stem).filter(w => w.length > 3 && !FINDER_STOP.has(w) && !GENRES.some(g => normText(g.id + " " + g.label).split(" ").map(stem).includes(w)));
@@ -694,6 +696,7 @@ function searchMoreNote(text) {
     const note = document.createElement("div");
     note.className = "search-more";
     const t = document.createElement("h3");
+    t.className = "section-title";       // each site style colors these to be read on its page
     t.textContent = text;
     note.appendChild(t);
     return note;

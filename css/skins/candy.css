@@ -10,7 +10,7 @@ body.st-candy:not(#z) {
     --primary: #ff5fa2; --primary-hover: #ff3d8b; --primary-light: rgba(255,95,162,.16); --primary-lighter: rgba(255,95,162,.08);
     --text: #5a2546; --text-muted: #8a4f73; --text-light: #8a4f73; --accent-text: #c4185f;
     --bg: #ffe6f2; --bg-secondary: #fff5fa; --surface: #ffffff; --surface-hover: #fff0f7; --border: #ffc2dd; --border-light: #ffd9ea;
-    --glass: #ffffff; --gradient-surface: #ffffff; --gradient-primary: linear-gradient(90deg, #ff8ac0, #b48cff);
+    --glass: #ffffff; --gradient-surface: #ffffff; --gradient-primary: linear-gradient(90deg, #ee5a9d, #9a6bf0);
     --shadow-sm: 0 4px 0 #ffc2dd; --shadow: 0 6px 0 #ffb3d4; --shadow-lg: 0 8px 0 #ffb3d4; --shadow-xl: 0 10px 0 #ffa6cc;
     --radius: 22px; --radius-sm: 16px; --radius-lg: 26px; --radius-xl: 32px;
     font-family: "GN Candy", "Trebuchet MS", sans-serif;
@@ -38,6 +38,6 @@ body.st-candy:not(#z) :is(#searchBar, #searchBar:focus, input, select, textarea,
 body.st-candy:not(#z) #searchBar { border-radius: 999px; }
 body.st-candy:not(#z) #searchBar:focus { border-color: #ff8ac0 !important; box-shadow: 0 0 0 4px rgba(255,138,192,.3) !important; }
 body.st-candy:not(#z) :is(#searchBar, input, textarea)::placeholder { color: #8a4f73; }
-body.st-candy:not(#z) .popup-header { background: linear-gradient(90deg, #ff8ac0, #c79bff) !important; color: #fff !important; }
+body.st-candy:not(#z) .popup-header { background: linear-gradient(90deg, #ee5a9d, #9a6bf0) !important; color: #fff !important; }
 body.st-candy:not(#z) footer { background: #fff5fa !important; border-top: 3px solid #ffc2dd; }
 body.reduced-motion.st-candy:not(#z) * { transition: none !important; }

@@ -56,10 +56,10 @@ await step("a search that matches no names shows related games", async () => {
         await new Promise(r => setTimeout(r, 3000));
         return { note: document.querySelector(".search-more h3")?.textContent || "", cards: document.querySelectorAll("#container .zone-item").length };
     }, q);
-    const kind = await look("two player games"), missing = await look("sudoku"), exact = await look("retro bowl");
+    const kind = await look("two player games"), missing = await look("fortnite"), exact = await look("retro bowl");
     await page.evaluate(() => { searchBar.value = ""; filterZones(); });
     if (kind.cards < 20) throw new Error(`"two player games" shows ${kind.cards} games`);
-    if (!missing.cards || !missing.note) throw new Error(`"sudoku" shows ${missing.cards} games and the note "${missing.note}"`);
+    if (!missing.cards || !missing.note) throw new Error(`"fortnite" shows ${missing.cards} games and the note "${missing.note}"`);
     if (exact.note || !exact.cards) throw new Error(`"retro bowl" shows ${exact.cards} games and the note "${exact.note}"`);
 });
 
@@ -116,6 +116,29 @@ await step("volume, graphics and movement keys work in a game", async () => {
     if (fast.keys !== "ArrowUp") wrong.push(`W as an arrow gave "${fast.keys}"`);
     if (back.dots !== full.dots || back.gain !== 1) wrong.push("Full didn't put everything back");
     if (wrong.length) throw new Error(wrong.join("; "));
+});
+
+await step("Sudoku and Four in a Row play in the normal player", async () => {
+    for (const [name, game, key] of [["Sudoku", "__sudoku", "sudoku"], ["Four in a Row", "__four", "connect 4"]]) {
+        const found = await page.evaluate(async q => {
+            searchBar.value = q; filterZones();
+            await new Promise(r => setTimeout(r, 1500));
+            const first = document.querySelector("#container .zone-item")?.textContent || "";
+            searchBar.value = ""; filterZones();
+            return first;
+        }, key);
+        if (!found.includes(name)) throw new Error(`searching "${key}" shows ${found || "nothing"} first`);
+        await page.evaluate(n => openZone(zones.find(z => z.name === n)), name);
+        await wait(g => { try { return !!zoneFrame.contentWindow[g]; } catch (e) { return false; } }, game);
+        const wrong = await page.evaluate(g => {
+            const G = zoneFrame.contentWindow[g];
+            if (g === "__sudoku") { const p = G.make(30), s = G.solve(p.given, 2); return s.n === 1 ? "" : `a puzzle has ${s.n} answers`; }
+            const t = G.newGame(); for (const [x, p] of [[0, 1], [6, 2], [1, 1], [6, 2], [2, 1]]) G.play(t, x, p);
+            return G.think(t, 2, "medium") === 3 ? "" : "the computer didn't block three in a row";
+        }, game);
+        await page.evaluate(() => closeZone());
+        if (wrong) throw new Error(`${name}: ${wrong}`);
+    }
 });
 
 // Each file loaded on demand, used the way the site does it: by calling its

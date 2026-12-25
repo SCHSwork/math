@@ -2,6 +2,18 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-25 — Sudoku, Four in a Row, a clock in games, and readable text in every style
+- **Sudoku** and **Four in a Row**, made for GN 2.0 (`play/sudoku/`, `play/four/`), since players search for them and there were none. Sudoku has four levels, notes, hints, undo and best times; every puzzle has exactly one answer. Four in a Row plays against the computer (Easy, Medium, Hard) or a friend on the same keyboard. Searching "connect 4" finds it.
+- **The time in games, and a reminder** (⋯ More → Volume, speed and keys): show the clock over the game, or set one reminder ("Remind me at 10:43") for the end of class, so there's time to save. Both show in fullscreen, where the Chromebook's own clock is hidden.
+- **Text you couldn't read, in 27 of the 36 site styles.** Every panel was checked in every style:
+  - Denim hid the ⋯ More menu, dialogs, the GN Craft banner and the home tabs (cream on cream). Soft UI and Spreadsheet hid the whole bar above a game (white on white).
+  - Buttons in a light accent color had white text (yellow, mint, sky blue). `--on-primary` (js/ui.js) now picks white or near-black for the color in use, custom colors included.
+  - Links in panels were the browser's dark blue, on dark panels.
+- **The finder and Random include GN 2.0's own games.** Agar Arena, Draw & Guess, nitro.car, King Dies Rich and others were skipped as if they were links to other sites. (Random leaves out the ones that need other players or an account.)
+- **The home page starts faster on slow Chromebooks:** the NEW badge recounted every game's date for every card.
+- **Settings:** switches and menus have names for screen readers.
+- **GN 2.0 Server:** the library copy tries again when GitHub answers 503, instead of being skipped until the next run.
+
 ## 2026-12-24 — Better search, and less to download
 - **Searches that match no names show games anyway** (`searchMore` in `js/finder.js`). The search box only knew names, so "horror" found one game and "two player games", "mini golf" and "sudoku" found none. It now shows every game of that kind, or the closest ones, using the game finder's descriptions. Well-known games GN 2.0 doesn't have ("fortnite", "btd6") lead to the nearest thing (`SEARCH_INSTEAD`), with an "Ask for this game" button. A game that's turned off says so.
 - **Filters that hide what you searched for say so**, with a button to clear them.

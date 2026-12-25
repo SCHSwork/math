@@ -419,3 +419,40 @@ window.gnBackup = (function () {
     }
     return { put, get, remove };
 })();
+
+// ── Text on the accent color ────────────────────────────────────────────────
+// Buttons in the accent color had white text whatever the color was: on the yellow,
+// mint and sky-blue ones (11 site styles, and light custom colors) you couldn't read
+// it. --on-primary is white, or near-black where white wouldn't be readable.
+(function () {
+    const probe = document.createElement("canvas");
+    probe.width = probe.height = 1;
+    const ctx = probe.getContext("2d", { willReadFrequently: true });
+    const channel = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    let last = "", queued = false;
+    function update() {
+        queued = false;
+        if (!ctx || !document.body) return;
+        // As the browser works it out (it can be a color-mix of other colors)
+        const el = document.createElement("i");
+        el.style.cssText = "position:absolute;visibility:hidden;color:var(--primary)";
+        document.body.appendChild(el);
+        const color = getComputedStyle(el).color;
+        el.remove();
+        if (!color || color === last) return;
+        last = color;
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+        const light = 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+        // 2.6: the usual red, green and blue keep their white text
+        document.body.style.setProperty("--on-primary", 1.05 / (light + 0.05) < 2.6 ? "#14161a" : "#ffffff");
+    }
+    const soon = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+    new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
+    // A style's own file can arrive after its class is set
+    document.addEventListener("load", e => { if (e.target && e.target.tagName === "LINK") soon(); }, true);
+    window.addEventListener("load", soon);
+    update();
+})();

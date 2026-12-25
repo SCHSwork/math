@@ -75,9 +75,12 @@ function compareAdded(a, b) {
     if (da !== db) return da < db ? 1 : -1;
     return Number(b.id) - Number(a.id);
 }
-let newZoneIds = null, newZoneSource = null;
+let newZoneIds = null, newZoneSource = null, addedDatesSeen = null, haveAddedDates = false;
 function isNewZone(id) {
-    if (addedDates && Object.keys(addedDates).length) return isAddedWithinDays(id, NEW_BADGE_DAYS);
+    // Asked once per card: counting all 2,300 dates each time took over half a second
+    // of the page's start on a slow Chromebook
+    if (addedDates !== addedDatesSeen) { addedDatesSeen = addedDates; haveAddedDates = !!addedDates && Object.keys(addedDates).length > 0; }
+    if (haveAddedDates) return isAddedWithinDays(id, NEW_BADGE_DAYS);
     if (newZoneSource !== zones || !newZoneIds) {
         newZoneSource = zones;
         newZoneIds = new Set(zones.map(z => Number(z.id)).filter(n => n >= 0 && n < 100000)   // not GN Originals (own row)
@@ -423,7 +426,7 @@ function openStatsPanel() {
         .sort((a, b) => b.sec - a.sec);
     const total = played.reduce((n, x) => n + x.sec, 0) + (typeof achBonus === "function" ? achBonus().sec : 0);
     const tried = new Set([...played.filter(x => x.sec >= 60).map(x => x.id), ...getRecent().filter(id => zoneById(id))]);
-    const library = zones.filter(z => !isZoneDisabled(z.id) && z.url && !z.url.startsWith("http")).length;
+    const library = zones.filter(z => !isZoneDisabled(z.id) && opensInPlayer(z)).length;
     const pct = library ? Math.round(tried.size / library * 100) : 0;
     const favs = getFavorites().filter(id => zoneById(id)).length;
     let votes = 0, reports = 0;

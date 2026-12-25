@@ -7681,6 +7681,22 @@
 "size": 32486,
 "v": "70df3c87"
 },
+"SCHSwork/math@21f09b496ca80d99eebea7191753e6ad87d24f1d/play/four/cover.jpg": {
+"etag": "f1138f9a3c5c1318a0dab1cb4d5faacec83ac7bc00c1afb08bd75acb48796029",
+"in": 44570,
+"out": "254fd163a9752e10",
+"r": "400q82",
+"size": 12404,
+"v": "4293764a"
+},
+"SCHSwork/math@21f09b496ca80d99eebea7191753e6ad87d24f1d/play/sudoku/cover.jpg": {
+"etag": "2ceb4a17cb75a65d10bc0ed427e6c4c438dc822f6617232d6f6467ee2148c1fc",
+"in": 49916,
+"out": "ef0719766efe8f59",
+"r": "400q82",
+"size": 11328,
+"v": "37319a2c"
+},
 "SCHSwork/math@352038601c4e7c5cb45989e636f1e8c99ec42b1d/play/gamblezone/cover.jpg": {
 "etag": "4fb9db7b62fcc6519daf9bd523aeaf2df841bcb18e0bede37b956da7721cf0a4",
 "in": 24535,

@@ -1042,6 +1042,28 @@
    "noSaves": true,
    "multiplayer": true,
    "by": "Gamble Zone"
+  },
+  {
+   "id": 300104,
+   "name": "Sudoku",
+   "play": "play/sudoku/",
+   "cover": "SCHSwork/math@21f09b496ca80d99eebea7191753e6ad87d24f1d/play/sudoku/cover.jpg",
+   "sources": [
+    "SCHSwork/math@21f09b496ca80d99eebea7191753e6ad87d24f1d/play/sudoku"
+   ],
+   "inPlayer": true,
+   "by": "GN 2.0"
+  },
+  {
+   "id": 300105,
+   "name": "Four in a Row",
+   "play": "play/four/",
+   "cover": "SCHSwork/math@21f09b496ca80d99eebea7191753e6ad87d24f1d/play/four/cover.jpg",
+   "sources": [
+    "SCHSwork/math@21f09b496ca80d99eebea7191753e6ad87d24f1d/play/four"
+   ],
+   "inPlayer": true,
+   "by": "GN 2.0"
   }
  ],
  "pins": {

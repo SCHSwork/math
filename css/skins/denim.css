@@ -10,8 +10,11 @@
 body.st-denim:not(#z) {
     --primary: #c0392b; --primary-hover: #a93226; --primary-light: rgba(192,57,43,.15); --primary-lighter: rgba(192,57,43,.08);
     --text: #f4efe4; --text-muted: #d5dbe6; --text-light: #c3cad8; --accent-text: #ffd36e;
-    --bg: #2f4a73; --bg-secondary: #f4efe4; --surface: #f4efe4; --surface-hover: #faf6ee; --border: #b9ad97; --border-light: #d8cfbd;
-    --glass: #f4efe4; --gradient-surface: #f4efe4; --gradient-primary: #5a3720;
+    /* Dark by default, to go with the light text. The canvas panels below set light ones
+       of their own; with light here, everything not in that list (the More menu, dialogs,
+       the GN Craft banner, the home tabs) had cream text on cream */
+    --bg: #2f4a73; --bg-secondary: #1f3352; --surface: #243a5c; --surface-hover: #2f4a73; --border: rgba(244,239,228,.35); --border-light: rgba(244,239,228,.2);
+    --glass: #243a5c; --gradient-surface: #243a5c; --gradient-primary: #5a3720;
     --shadow-sm: 0 3px 0 rgba(0,0,0,.25); --shadow: 0 6px 14px rgba(0,0,0,.35); --shadow-lg: 0 10px 24px rgba(0,0,0,.4); --shadow-xl: 0 16px 34px rgba(0,0,0,.45);
     --radius: 16px; --radius-sm: 12px; --radius-lg: 18px; --radius-xl: 22px;
     --stitch: 2px dashed rgba(255,255,255,.8);
@@ -39,12 +42,14 @@ body.st-denim:not(#z) .zone-item:hover { transform: rotate(0) translateY(-3px) !
 body.st-denim:not(#z) .zone-item::before { display: none; }
 body.st-denim:not(#z) .zone-item img { border-radius: 12px; }
 body.st-denim:not(#z) .zone-item button { color: var(--ink); font-weight: 800; }
+body.st-denim:not(#z) .zone-item .card-meta { color: var(--ink); }
 body.reduced-motion.st-denim:not(#z) .zone-item { transform: none !important; }
 body.st-denim:not(#z) .section-title { color: #f4efe4; font-weight: 900; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
 body.st-denim:not(#z) .section-title .section-count { color: #ffd36e; }
 body.st-denim:not(#z) summary.section-title::after { border-color: #ffd36e; }
 /* light canvas panels for everything you read */
 body.st-denim:not(#z) :is(#gotd, .settings-section, .filter-menu, .popup, .status-panel, .toast) { --text: #2a2a2a; --text-muted: #4f4a40; --text-light: #5c564b; --accent-text: #9b2c20;
+    --bg-secondary: #e9e2d2; --surface: #f4efe4; --surface-hover: #faf6ee; --border: #b9ad97; --border-light: #d8cfbd;
     background: #f4efe4 !important; color: #2a2a2a; border: 0 !important; outline: 2px dashed #b9ad97; outline-offset: -6px; box-shadow: 0 6px 16px rgba(0,0,0,.35) !important; }
 body.st-denim:not(#z) :is(.settings-button, #gotd .gotd-play) { background: #c0392b !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; outline: var(--stitch); outline-offset: -4px; box-shadow: 0 3px 0 #7d241b !important; font-weight: 800; }
 body.st-denim:not(#z) :is(.theme-button:not(.scene-pick), .finder-chip, .filter-button, .control-button) { background: #243a5c !important; color: #f4efe4 !important; border: 0 !important; outline: 2px dashed rgba(244,239,228,.6); outline-offset: -4px; box-shadow: 0 3px 0 rgba(0,0,0,.3) !important; }

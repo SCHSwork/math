@@ -108,7 +108,7 @@
         const plainOpenZone = openZone;
         window.openZone = openZone = function (file, ...rest) {
             const wasOpen = viewer.style.display === "flex";
-            const card = !wasOpen && !reduced() && file && !String(file.url || "").startsWith("http") ? cardFor(file.id) : null;
+            const card = !wasOpen && !reduced() && file && opensInPlayer(file) ? cardFor(file.id) : null;
             clearFx();
             viewer.classList.toggle("zv-from-card", !!card);
             const result = plainOpenZone.call(this, file, ...rest);

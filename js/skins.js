@@ -592,8 +592,10 @@ if (typeof MutationObserver !== "undefined") {
             d.className = "dice3d";
             d.setAttribute("aria-hidden", "true");
             d.innerHTML = '<span class="d3"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+            // Its face is set before it's on the page, so there's nothing to animate (snap
+            // makes the browser lay out the whole page)
+            d.firstChild.style.transform = pose();
             btn.appendChild(d);
-            snap(d.firstChild);
         });
     }
     window.stCubeDice = function () { if (on()) addDice(); };

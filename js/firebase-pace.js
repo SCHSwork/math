@@ -30,10 +30,17 @@ function fbReadJson(key) { try { return JSON.parse(localStorage.getItem(key) || 
 function fbWriteJson(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} }
 
 // ── The Firebase day (it resets at midnight US Pacific time) ────────────────
+// Asked on every Firebase call; making a date formatter is slow, so it's kept, and so
+// is the last answer (for the same minute)
+let fbDayFormat = null, fbDayMinute = -1, fbDayLast = "";
 function fbDayKey(at = Date.now()) {
-    const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(at));
+    const minute = Math.floor(at / 60000);
+    if (minute === fbDayMinute) return fbDayLast;
+    if (!fbDayFormat) fbDayFormat = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });
+    const p = fbDayFormat.formatToParts(new Date(at));
     const get = t => p.find(x => x.type === t).value;
-    return get("year") + get("month") + get("day");
+    fbDayMinute = minute;
+    return fbDayLast = get("year") + get("month") + get("day");
 }
 function fbMsUntilReset() {
     const now = Date.now(), today = fbDayKey(now);

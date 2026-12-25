@@ -14,7 +14,7 @@ body.st-neu:not(#z) {
     --primary: #5b6cf0; --primary-hover: #4a5ae0; --primary-light: rgba(91,108,240,.14); --primary-lighter: rgba(91,108,240,.07);
     --text: #2f3646; --text-muted: #4e586b; --text-light: #545e72; --accent-text: #3f4fd6;
     --bg: #e4e8ef; --bg-secondary: #e4e8ef; --surface: #e4e8ef; --surface-hover: #e8ecf3; --border: #d3d8e1; --border-light: #dce1e8;
-    --glass: #e4e8ef; --gradient-surface: #e4e8ef; --gradient-primary: #e4e8ef;
+    --glass: #e4e8ef; --gradient-surface: #e4e8ef; --gradient-primary: #e4e8ef; --bar-text: #2f3646;
     --raise: 7px 7px 14px #c3c8d1, -7px -7px 14px #ffffff;
     --raise-sm: 4px 4px 8px #c3c8d1, -4px -4px 8px #ffffff;
     --press: inset 4px 4px 8px #c3c8d1, inset -4px -4px 8px #ffffff;

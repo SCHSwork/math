@@ -17,7 +17,7 @@ body.st-fresh:not(#z) {
     --primary: var(--fr-teal); --primary-dark: var(--fr-teal-deep); --primary-light: color-mix(in srgb, var(--fr-teal) 75%, white);
     --text: var(--fr-ink); --text-muted: var(--fr-slate); --text-light: color-mix(in srgb, var(--fr-slate) 85%, var(--fr-mist)); --accent-text: var(--fr-teal-deep);
     --bg: var(--fr-mist); --bg-secondary: color-mix(in srgb, var(--fr-mist) 93%, var(--fr-ink)); --surface: var(--fr-surface); --surface-hover: color-mix(in srgb, var(--fr-surface) 95%, var(--fr-ink)); --border: var(--fr-line); --border-light: color-mix(in srgb, var(--fr-line) 60%, var(--fr-surface));
-    --glass: var(--fr-surface); --gradient-surface: var(--fr-surface); --gradient-primary: var(--fr-teal);
+    --glass: var(--fr-surface); --gradient-surface: var(--fr-surface); --gradient-primary: var(--fr-teal); --bar-text: var(--fr-on-teal);
     --shadow-sm: none; --shadow: 0 1px 2px rgba(22,32,42,.06); --shadow-lg: 0 10px 30px rgba(22,32,42,.12); --shadow-xl: 0 18px 50px rgba(22,32,42,.16);
     --radius: 12px; --radius-sm: 8px; --radius-lg: 14px; --radius-xl: 16px;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

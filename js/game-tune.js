@@ -10,12 +10,15 @@
 //    Kept on this device only: a faster computer doesn't need it.
 //  • Keys: WASD can work as the arrow keys (a Chromebook's up and down arrows are
 //    half size), or the arrows as WASD, for games that only take one of them.
-// Also a frames-per-second counter, for all games, to see whether it helped.
+// Also, for all games: a frames-per-second counter, to see whether it helped; the time;
+// and one reminder at a time you pick ("the bell's at 10:45"). They're drawn inside the
+// game page, so they show in fullscreen, where you can't see the Chromebook's clock.
 // When a game runs very slowly the site says so once and offers Faster.
 // ═════════════════════════════════════════════════════════════════════════════
 const TUNE_KEY = "gnmath-game-tune";        // { gameId: { v: 0-100, k: "wasd" | "arrows" } }
 const SPEED_KEY = "gnmath-game-speed";      // { gameId: "fast" | "fastest" | "asked" }, not in cloud saves
-const FPS_KEY = "gnmath-show-fps";
+const FPS_KEY = "gnmath-show-fps", CLOCK_KEY = "gnmath-show-clock";
+const REMIND_KEY = "gnmath-remind-at";      // when to remind (ms), this device only
 const SPEED_SCALE = { fast: 0.7, fastest: 0.5 };
 
 function tuneRead(key) {
@@ -172,12 +175,15 @@ function gameCanvasDots() {
     new MutationObserver(applyGameSpeed).observe(zoneViewer, { childList: true });
 })();
 
-// ── Frames per second ───────────────────────────────────────────────────────
-function getShowFps() { try { return localStorage.getItem(FPS_KEY) === "1"; } catch { return false; } }
-function setShowFps(on) {
-    try { if (on) localStorage.setItem(FPS_KEY, "1"); else localStorage.removeItem(FPS_KEY); } catch {}
+// ── Frames per second, and the clock ────────────────────────────────────────
+function tuneFlag(key) { try { return localStorage.getItem(key) === "1"; } catch { return false; } }
+function setTuneFlag(key, on) {
+    try { if (on) localStorage.setItem(key, "1"); else localStorage.removeItem(key); } catch {}
     fpsTick();
 }
+const getShowFps = () => tuneFlag(FPS_KEY), setShowFps = on => setTuneFlag(FPS_KEY, on);
+const getShowClock = () => tuneFlag(CLOCK_KEY), setShowClock = on => setTuneFlag(CLOCK_KEY, on);
+const clockText = (at = Date.now()) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 // How many frames the open game's page drew in `ms`, or null if it was closed meanwhile
 function countFrames(ms) {
     const w = tuneWindow();
@@ -195,9 +201,10 @@ async function fpsTick() {
     if (fpsRunning) return;
     fpsRunning = true;
     try {
-        while (getShowFps() && tuneWindow()) {
-            const fps = await countFrames(1000), w = tuneWindow();
-            if (fps == null || !w) { if (!w) break; continue; }
+        while ((getShowFps() || getShowClock()) && tuneWindow()) {
+            const fps = getShowFps() ? await countFrames(1000) : null, w = tuneWindow();
+            if (!w) break;
+            if (getShowFps() && fps == null) { await new Promise(r => setTimeout(r, 300)); continue; }
             // Inside the game page, so it shows in fullscreen too
             const doc = w.document;
             let el = doc.getElementById("gn-fps");
@@ -208,11 +215,13 @@ async function fpsTick() {
                 el.style.cssText = "position:fixed;top:6px;left:6px;z-index:2147483646;padding:2px 7px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff;font:600 13px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none;";
                 doc.documentElement.appendChild(el);
             }
-            if (el) el.textContent = Math.round(fps) + " FPS";
+            const text = [getShowClock() ? clockText() : "", fps == null ? "" : Math.round(fps) + " FPS"].filter(Boolean).join("  ");
+            if (el && el.textContent !== text) el.textContent = text;
+            if (fps == null) await new Promise(r => setTimeout(r, 1000));
         }
     } finally {
         fpsRunning = false;
-        if (!getShowFps()) { try { tuneWindow().document.getElementById("gn-fps")?.remove(); } catch {} }
+        if (!getShowFps() && !getShowClock()) { try { tuneWindow().document.getElementById("gn-fps")?.remove(); } catch {} }
     }
 }
 // Looks at the open game every 15 seconds from its second minute on. Three slow looks in
@@ -222,8 +231,8 @@ async function fpsTick() {
     setInterval(async () => {
         const id = tuneGameId();
         if (!id || !tuneOpen()) { openId = ""; return; }
-        if (id !== openId) { openId = id; openAt = Date.now(); slow = 0; if (getShowFps()) fpsTick(); return; }
-        if (getShowFps()) fpsTick();
+        if (id !== openId) { openId = id; openAt = Date.now(); slow = 0; fpsTick(); return; }
+        fpsTick();                               // (does nothing when it's off or already going)
         if (Date.now() - openAt < 60000 || document.hidden || tuneRead(SPEED_KEY)[id] || document.fullscreenElement) return;
         const w = tuneWindow();
         try { if (!w || (w.__gnPaused && w.__gnPaused())) return; } catch { return; }
@@ -237,6 +246,46 @@ async function fpsTick() {
             { type: "info", duration: 15000, action: { label: "Use Faster", onClick: () => { if (tuneGameId() === id) { setGameSpeed("fast"); if (typeof focusGame === "function") focusGame(); } } } });
     }, 15000);
 })();
+
+// The counter and clock start with the game, not up to 15 seconds later
+new MutationObserver(() => setTimeout(fpsTick, 1500)).observe(zoneViewer, { childList: true });
+
+// ── One reminder ────────────────────────────────────────────────────────────
+function getReminder() { try { return Number(localStorage.getItem(REMIND_KEY)) || 0; } catch { return 0; } }
+// "HH:MM" today, or tomorrow when that's already past; "" turns it off
+function setReminder(hhmm) {
+    const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || "");
+    let at = 0;
+    if (m) {
+        const d = new Date();
+        d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+        if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+        at = d.getTime();
+    }
+    try { if (at) localStorage.setItem(REMIND_KEY, String(at)); else localStorage.removeItem(REMIND_KEY); } catch {}
+    return at;
+}
+function checkReminder() {
+    const at = getReminder();
+    if (!at || Date.now() < at) return;
+    setReminder("");
+    if (Date.now() - at > 10 * 60000) return;            // the site wasn't open then: too late to matter
+    const text = `It's ${clockText()}. This is your reminder` + (tuneOpen() ? " to save your game." : ".");
+    const w = tuneWindow();
+    let shown = false;
+    // Inside the game page, so it shows in fullscreen too. Clicks go through to the game.
+    try {
+        const doc = w.document, el = doc.createElement("div");
+        el.setAttribute("role", "alert");
+        el.style.cssText = "position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483647;max-width:90%;padding:12px 20px;border-radius:12px;background:#111827;color:#fff;border:2px solid #fbbf24;box-shadow:0 10px 40px rgba(0,0,0,.6);font:600 17px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;";
+        el.textContent = text;
+        doc.documentElement.appendChild(el);
+        setTimeout(() => el.remove(), 15000);
+        shown = true;
+    } catch {}
+    if (!shown || !document.fullscreenElement) notify(text, { type: "info", duration: 15000 });
+}
+setInterval(checkReminder, 5000);
 
 // ── The panel ───────────────────────────────────────────────────────────────
 // Next to the ⋯ More button and not over the whole page, so the game stays in view
@@ -265,7 +314,9 @@ function openGameTune() {
         ${hasSound ? `<div class="gt-row"><label for="gt-vol">Volume <output id="gt-vol-n">${gameVolume(id)}%</output></label><input id="gt-vol" type="range" min="0" max="100" step="5" value="${gameVolume(id)}"></div>` : ""}
         ${choice("speed", "Graphics", [["full", "Full"], ["fast", "Faster"], ["fastest", "Fastest"]], gameSpeed(id), FAST_NOTE)}
         ${hasKeys ? choice("keys", "Movement keys", [["", "Normal"], ["wasd", "WASD as arrows"], ["arrows", "Arrows as WASD"]], gameTune(id).k || "", "For games that only take one of them.") : ""}
-        <label class="gt-check"><input type="checkbox" id="gt-fps"${getShowFps() ? " checked" : ""}> Show frames per second (all games)</label>`;
+        <div class="gt-row gt-remind"><label for="gt-remind">Remind me at</label><input type="time" id="gt-remind"><p class="gt-note" id="gt-remind-note" role="status"></p></div>
+        <label class="gt-check"><input type="checkbox" id="gt-clock"${getShowClock() ? " checked" : ""}> Show the time in games</label>
+        <label class="gt-check"><input type="checkbox" id="gt-fps"${getShowFps() ? " checked" : ""}> Show frames per second in games</label>`;
     document.body.appendChild(el);
     const btn = document.getElementById("gameMenuButton");
     const r = btn.getBoundingClientRect();
@@ -290,6 +341,12 @@ function openGameTune() {
         }, 1500);
     });
     el.querySelector("#gt-fps").onchange = e => setShowFps(e.target.checked);
+    el.querySelector("#gt-clock").onchange = e => setShowClock(e.target.checked);
+    const remind = el.querySelector("#gt-remind"), remindNote = el.querySelector("#gt-remind-note");
+    const sayRemind = at => { remindNote.textContent = at ? `Set for ${clockText(at)}${new Date(at).getDate() !== new Date().getDate() ? " tomorrow" : ""}. Shows over the game, fullscreen too.` : "For the end of class, so you can save first."; };
+    if (getReminder() > Date.now()) { const d = new Date(getReminder()); remind.value = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+    sayRemind(getReminder() > Date.now() ? getReminder() : 0);
+    remind.onchange = () => sayRemind(setReminder(remind.value));
     (vol || el.querySelector("input:checked")).focus();
 }
 document.addEventListener("click", e => { if (e.target.isConnected && !e.target.closest?.("#gameTune, #gameMenu")) closeGameTune(); });

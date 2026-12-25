@@ -843,7 +843,18 @@ async function mirrorRepo(owner, repo, ref) {
 
 // Every repo the library uses, from the site's own lists
 async function mirrorWanted() {
-    const getText = async p => { const r = await fetch(SITE_RAW + p + "?t=" + Date.now(), { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(p + " " + r.status); return r.text(); };
+    // GitHub answers 503 now and then; without another try, the whole copy was skipped
+    // until the next run (4 times in 2 days in December 2026)
+    const getText = async (p, tries = 4) => {
+        for (let i = 1; ; i++) {
+            try {
+                const r = await fetch(SITE_RAW + p + "?t=" + Date.now(), { signal: AbortSignal.timeout(30000) });
+                if (r.ok) return await r.text();
+                throw Object.assign(new Error(p + " " + r.status), { gone: r.status === 404 });
+            } catch (e) { if (e.gone || i >= tries) throw e; }
+            await new Promise(res => setTimeout(res, i * 20000));
+        }
+    };
     const want = new Map();   // key -> [owner, repo, ref]
     const add = (o, r, ref) => { if (o && r && ref && /^[\w.-]+$/.test(o) && /^[\w.-]+$/.test(r) && /^[\w.\-\/]+$/.test(ref)) want.set(mkey(o, r, ref), [o, r, ref]); };
     const app = await getText("js/app.js");

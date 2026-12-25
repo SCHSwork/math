@@ -10,7 +10,7 @@ body.st-sheet:not(#z) {
     --primary: #188038; --primary-hover: #137333; --primary-light: rgba(24,128,56,.12); --primary-lighter: rgba(24,128,56,.06);
     --text: #202124; --text-muted: #5f6368; --text-light: #5f6368; --accent-text: #137333;
     --bg: #ffffff; --bg-secondary: #f8f9fa; --surface: #ffffff; --surface-hover: #e8f0fe; --border: #dadce0; --border-light: #e8eaed;
-    --glass: #ffffff; --gradient-surface: #ffffff; --gradient-primary: #ffffff;
+    --glass: #ffffff; --gradient-surface: #ffffff; --gradient-primary: #ffffff; --bar-text: #202124;
     --shadow-sm: none; --shadow: 0 1px 3px rgba(60,64,67,.3); --shadow-lg: 0 2px 8px rgba(60,64,67,.3); --shadow-xl: 0 4px 14px rgba(60,64,67,.3);
     --radius: 0; --radius-sm: 4px; --radius-lg: 0; --radius-xl: 8px;
     font-family: Arial, "Roboto", Helvetica, sans-serif; font-size: 13px;

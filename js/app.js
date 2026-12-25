@@ -2786,6 +2786,13 @@ async function fetchWithFallback(rawUrl, onTry) {
     return adaptGameToMirrors(cleanGameHtml(isHtml ? fixGamePage(html, suffix) : html));
 }
 
+// Games that open in the player: game files, and GN 2.0's own pages (play/<name>/, which
+// have a full address). The finder and Random took those for links to other sites and
+// never showed them (Agar Arena, Draw & Guess, nitro.car, King Dies Rich...).
+function opensInPlayer(z) { return !!(z && z.url && (z.inPlayer || !String(z.url).startsWith("http"))); }
+// Random leaves out the ones that need other people or an account
+function opensInRandom(z) { return opensInPlayer(z) && !(z.inPlayer && (z.noSaves || z.multiplayer)); }
+
 // Game pages started early (card hover). Kept briefly, at most a few.
 const zonePrefetch = new Map();
 function prefetchZone(file) {
@@ -2809,7 +2816,7 @@ function openRandomZone() {
     // Skip external links and owner-disabled games
     // If a game is open, don't pick that same game again
     const currentId = zoneViewer.style.display === "flex" ? document.getElementById('zoneId').textContent : null;
-    const playable = zones.filter(zone => zone.url && !zone.url.startsWith("http") && !isZoneDisabled(zone.id) && zone.id + '' !== currentId);
+    const playable = zones.filter(zone => opensInRandom(zone) && !isZoneDisabled(zone.id) && zone.id + '' !== currentId);
     if (playable.length === 0) {
         notify("Games are still loading. Try again in a second.");
         return;
@@ -5399,7 +5406,7 @@ function openSettingsPanel() {
     const showPlayCount          = getShowPlayCount();
 
     const row = (label, hint, control) => `
-        <div class="set-row"><div class="set-text"><span class="set-label">${label}</span>${hint ? `<small>${hint}</small>` : ""}</div><div class="set-control">${control}</div></div>`;
+        <div class="set-row"><div class="set-text"><span class="set-label">${label}</span>${hint ? `<small>${hint}</small>` : ""}</div><div class="set-control">${String(control).replace(/<(input|select)\b(?![^>]*aria-label)/, `<$1 aria-label="${String(label).replace(/<[^>]*>/g, "").replace(/"/g, "&quot;")}"`)}</div></div>`;
     const toggle = (checked, onchange, id = "") => `<label class="set-switch"><input type="checkbox" ${id ? `id="${id}"` : ""} ${checked ? "checked" : ""} onchange="${onchange}"><span></span></label>`;
     const select = (value, onchange, options, id = "") => `<select ${id ? `id="${id}"` : ""} class="settings-select set-select" onchange="${onchange}">${options.map(([v, l]) => `<option value="${v}" ${value === v ? "selected" : ""}>${l}</option>`).join("")}</select>`;
     const isDark = document.body.classList.contains("dark-mode");
