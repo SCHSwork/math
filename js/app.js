@@ -1059,7 +1059,8 @@ async function listZones() {
         container.textContent = "Couldn't reach the game library from any source. Check your internet connection and refresh the page in a few minutes.";
     }
 }
-// Play counts come from jsDelivr's download stats for the game library.
+// Play counts, when neither the GN 2.0 Server nor config/play-counts.json has them,
+// come from jsDelivr's download stats for the game library.
 // Game files are named like "70.html", "33-ff.html" or "253-update2.html";
 // every file for the same game number is added together. Stats are paged
 // (100 files per page), so all pages are read, and the result is cached.
@@ -1092,12 +1093,23 @@ async function fetchOwnPopularity(duration) {
         return total >= (OWN_PLAYS_MIN[duration] || 300) ? map : null;
     } catch { return null; }
 }
+// The same counts, saved on the site itself once a day (tools/build_play_counts.mjs), for
+// networks that block the GN 2.0 Server and for quiet days. Reading a year of them from
+// jsDelivr took 20 requests and 2.4 MB, unpacking to over 20 MB of text on a Chromebook.
+let savedPlayCounts = null;
+function loadSavedPlayCounts() {
+    if (!savedPlayCounts) savedPlayCounts = fetch("config/play-counts.json").then(r => r.ok ? r.json() : null)
+        .then(j => j && Date.now() - Date.parse(j.at) < 21 * 86400000 ? j : null).catch(() => null);
+    return savedPlayCounts;
+}
 async function fetchPopularity(duration) {
     const own = await fetchOwnPopularity(duration);
     if (own) { popularityData[duration] = own; popularitySource[duration] = "gn2"; return true; }
+    const saved = (await loadSavedPlayCounts())?.periods?.[duration];
+    if (saved && saved.plays && Object.keys(saved.plays).length) { popularityData[duration] = saved.plays; popularitySource[duration] = saved.src; return true; }
     popularitySource[duration] = "jsdelivr";
     const map = {};
-    const url = p => `https://data.jsdelivr.com/v1/stats/packages/gh/freebuisness/html@main/files?period=${duration}&limit=100&page=${p}`;
+    const url = p => `https://data.jsdelivr.com/v1/stats/packages/gh/freebuisness/html@main/files?period=${duration === "year" ? "month" : duration}&limit=100&page=${p}`;   // a month ranks the same as a year, for a tenth of the download
     let page = 1, done = false, ok = false;
     while (!done && page <= 20) {
         const batch = [page, page + 1, page + 2, page + 3];
@@ -1534,6 +1546,7 @@ function applyFilters() {
     // Typing "new" (or "new games", "recently added", "latest"…) lists the newest games
     const newSearch = NEW_GAME_QUERIES.has(query) && typeof isAddedWithinDays === "function";
     const show = document.getElementById("showOptions")?.value;
+    let bestScore = 0;
     if (newSearch) {
         const tokens = query.split(" ");
         const recent = list.filter(z => isAddedWithinDays(z, 14)).sort(compareAdded);
@@ -1544,10 +1557,11 @@ function applyFilters() {
         list = list.slice().sort(compareAdded);   // New filter: newest first unless another sort was picked
     } else if (query) {
         const tokens = query.split(" ");
-        list = list.map(zone => [zone, searchScore(zone, query, tokens)])
-            .filter(([, sc]) => sc > 0)
-            .sort((a, b) => b[1] - a[1])          // stable: equal scores keep the chosen sort order
-            .map(([zone]) => zone);
+        const scored = list.map(zone => [zone, searchScore(zone, query, tokens)])
+            .filter(([zone, sc]) => sc > 0 && !isZoneDisabled(zone.id))
+            .sort((a, b) => b[1] - a[1]);         // stable: equal scores keep the chosen sort order
+        bestScore = scored.length ? scored[0][1] : 0;
+        list = scored.map(([zone]) => zone);
     }
     // Searching or filtering: the home rows step aside so the results come first
     const homeTabs = document.getElementById("homeTabs");
@@ -1559,6 +1573,8 @@ function applyFilters() {
     if (!query && extra && summary) setSectionTitle(summary, "Filtered games", list.filter(z => !isZoneDisabled(z.id)).length);
     if (query && !list.length) container.textContent = `No games match "${searchBar.value.trim()}".`;
     else if (!list.length && (extra || (tag && tag !== "none"))) container.textContent = "No games match these filters. Try Reset in the Sort & filter menu.";
+    // Few or no names match: the closest games, or every game of that kind (js/finder.js)
+    if (typeof searchMore === "function") searchMore(newSearch ? "" : query, list, bestScore, extra || !!(tag && tag !== "none"));
     if (typeof updateFilterDot === "function") updateFilterDot();
 }
 // Kept for the existing oninput/onchange handlers
@@ -5689,72 +5705,6 @@ function loadDMCA() {
     document.getElementById('popupOverlay').style.display = "flex";
 }
 
-let _allStatsCache = null;
-
-async function getAllStats() {
-  if (_allStatsCache) {
-    return _allStatsCache;
-  }
-
-  const BASE_URL =
-    "https://data.jsdelivr.com/v1/stats/packages/gh/freebuisness/html@main/files";
-  const PERIOD = "year";
-  const PAGE_BATCH = 5;
-
-  let page = 1;
-  let done = false;
-  const combinedMap = Object.create(null);
-
-  while (!done) {
-    const pages = Array.from({ length: PAGE_BATCH }, (_, i) => page + i);
-
-    const responses = await Promise.all(
-      pages.map(p =>
-        fetch(`${BASE_URL}?period=${PERIOD}&page=${p}&limit=100`)
-          .then(r => (r.ok ? r.json() : []))
-      )
-    );
-
-    for (const data of responses) {
-      if (!Array.isArray(data) || data.length === 0) {
-        done = true;
-        break;
-      }
-
-      for (const item of data) {
-        if (!item?.name) continue;
-
-        const match = item.name.match(/^\/(\d+)([.-])/);
-        if (!match) continue;
-
-        const id = match[1];
-
-        if (!combinedMap[id]) {
-          combinedMap[id] = {
-            hits: 0,
-            bandwidth: 0
-          };
-        }
-
-        combinedMap[id].hits += item.hits?.total ?? 0;
-        combinedMap[id].bandwidth += item.bandwidth?.total ?? 0;
-      }
-    }
-
-    page += PAGE_BATCH;
-  }
-
-  _allStatsCache = combinedMap;
-  return combinedMap;
-}
-
-async function getStats(id) {
-  id = String(id);
-  const allStats = await getAllStats();
-
-  return allStats[id]?.hits ?? 0;
-}
-
 function showZoneInfo() {
     let id = Number(document.getElementById('zoneId').textContent);
     document.getElementById('popupTitle').textContent = "Info";
@@ -5771,31 +5721,43 @@ function showZoneInfo() {
     // Washed games from other collections (ids 990000+): not in the library repo
     const extra = id >= 990000 ? zones.find(z => Number(z.id) === id) : null;
     if (extra) { showExtraGameInfo(extra); return; }
-    fetch(`https://api.github.com/repos/freebuisness/html/commits?path=${id}.html`).then(res => res.json()).then(async json => {
-        let stats = await getStats (id);
-        idjson = zones.filter(a=>a.id===id)[0]
-        document.getElementById('popupTitle').textContent = `${idjson.name} Info`;
-        const date = new Date(json.at(-1).commit.author.date);
-        let formatteddate = new Intl.DateTimeFormat("en-US", {
-  month: "long",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true
-}).format(date);
+    showLibraryGameInfo(zones.find(z => Number(z.id) === id));
+}
+// A library game, from what the site already has. This used to ask GitHub when the game
+// was added and jsDelivr for a year of download counts (over 2 MB). GitHub answers 60
+// questions an hour per network, and a school is one network, so for most players the
+// panel stayed on "Loading..." for good.
+async function showLibraryGameInfo(zone) {
+    const popupBody = document.getElementById("popupBody");
+    if (!zone) { popupBody.innerHTML = "<p>There's nothing to show for this game.</p>"; return; }
+    document.getElementById("popupTitle").textContent = `${zone.name} Info`;
+    const draw = () => {
+        const esc = escapeHtmlText, info = typeof getGameInfo === "function" ? getGameInfo(zone.id) : null;
+        const day = typeof zoneAddedDay === "function" ? zoneAddedDay(zone) : "";
+        const added = day ? new Date(day + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
+        const kinds = typeof zoneGenres === "function" && typeof GENRES !== "undefined" ? [...zoneGenres(zone)].map(g => GENRES.find(x => x.id === g)?.label).filter(Boolean).join(", ") : "";
+        const kb = typeof gameSizeKb === "function" ? gameSizeKb(zone) : null;
+        const plays = popularityData["year"]?.[zone.id] ?? 0;
+        const mine = typeof getPlaytime === "function" ? getPlaytime(zone.id) : 0;
+        const link = /^https?:\/\//i.test(zone.authorLink || "") ? zone.authorLink : "";
+        const row = (label, html) => html ? `<b>${label}</b>: ${html}<br>` : "";
         popupBody.innerHTML = `
-        <p>
-        <b>Id</b>: ${id}<br>
-        <b>Name</b>: ${idjson.name}<br>
-        ${idjson.author?`<b>Game Author</b>: ${idjson.author}<br>`:""}
-        ${idjson.authorLink?`<b>Game Author Link</b>: <a style="color:#FFFF00;" href=${idjson.authorLink}>${idjson.authorLink}</a><br>`:""}
-        ${idjson.special?`<b>Tags</b>: ${idjson.special}<br>`:""}
-        <b>Added By</b>: ${json.at(-1).commit.author.name}<br>
-        <b>Date Added</b>: ${formatteddate}<br>
-        <b>Times Played (Globally)</b>: ${Number(stats).toLocaleString("en-US")}
-        </p>`;
-    })
+            ${info?.d ? `<p>${esc(info.d)}</p>` : ""}
+            <p>
+            ${row("Made by", zone.author ? (link ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(zone.author)}</a>` : esc(zone.author)) : "")}
+            ${row("Kind", esc(kinds))}
+            ${row("Added", added)}
+            ${row("Download", kb ? esc(formatGameSize(kb)) : "")}
+            ${row(popularitySource["year"] === "gn2" ? "Plays on GN 2.0 this year" : "Plays this year, on every site with this game library", plays ? Number(plays).toLocaleString("en-US") : "")}
+            ${row("Your play time", mine >= 60 ? esc(formatPlaytime(mine)) : "")}
+            ${row("Game number", esc(zone.id))}
+            </p>`;
+    };
+    draw();
+    // The one-line description loads the first time it's needed
+    if (typeof loadGameInfoDetails !== "function") return;
+    await loadGameInfoDetails();
+    if (document.getElementById("popupTitle").textContent === `${zone.name} Info` && document.getElementById("popupOverlay").style.display === "flex") draw();
 }
 
 function showExtraGameInfo(zone) {

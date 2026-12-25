@@ -791,6 +791,11 @@ summary.section-title:focus-visible { outline: 2px solid var(--primary); outline
 #gameMenu .gm-danger { color: #f87171; }
 #gameMenu .gm-sep { height: 1px; margin: 0.3rem 0.4rem; background: var(--border, #334155); }
 
+/* Under a search that matched few names (searchMore in js/finder.js) */
+.search-more { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 0.9rem; margin: 0.4rem 0 -0.2rem; }
+.search-more h3 { margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.search-more .finder-chip { font-size: 13.5px; padding: 0.4rem 0.9rem; }
+
 /* ⋯ More → Volume, speed and keys (js/game-tune.js) */
 #gameTune {
     position: fixed;

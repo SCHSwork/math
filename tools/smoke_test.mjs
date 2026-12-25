@@ -50,6 +50,36 @@ await step("search finds a game", async () => {
     await page.evaluate(() => filterZones());
 });
 
+await step("a search that matches no names shows related games", async () => {
+    const look = q => page.evaluate(async q => {
+        searchBar.value = q; filterZones();
+        await new Promise(r => setTimeout(r, 3000));
+        return { note: document.querySelector(".search-more h3")?.textContent || "", cards: document.querySelectorAll("#container .zone-item").length };
+    }, q);
+    const kind = await look("two player games"), missing = await look("sudoku"), exact = await look("retro bowl");
+    await page.evaluate(() => { searchBar.value = ""; filterZones(); });
+    if (kind.cards < 20) throw new Error(`"two player games" shows ${kind.cards} games`);
+    if (!missing.cards || !missing.note) throw new Error(`"sudoku" shows ${missing.cards} games and the note "${missing.note}"`);
+    if (exact.note || !exact.cards) throw new Error(`"retro bowl" shows ${exact.cards} games and the note "${exact.note}"`);
+});
+
+await step("Game info works without asking other sites", async () => {
+    const asked = [], listen = r => { if (/api\.github\.com|data\.jsdelivr\.com/.test(r.url())) asked.push(r.url()); };
+    page.on("request", listen);
+    const text = await page.evaluate(async () => {
+        const z = zones.find(z => Number(z.id) >= 0 && Number(z.id) < 900 && z.author && !isZoneDisabled(z.id));
+        document.getElementById("zoneId").textContent = z.id;
+        showZoneInfo();
+        await new Promise(r => setTimeout(r, 1000));
+        const t = document.getElementById("popupBody").innerText;
+        closePopup();
+        return t.includes(z.author) ? "" : t;
+    });
+    page.off("request", listen);
+    if (text) throw new Error(`Game info shows: ${text.slice(0, 200)}`);
+    if (asked.length) throw new Error(`Game info asked ${asked[0]}`);
+});
+
 await step("a game opens and closes", async () => {
     await page.evaluate(() => openZone(zones.find(z => /^2048$/i.test(z.name)) || zones.find(z => Number(z.id) > 0 && z.url && !z.newTab)));
     await wait(() => document.getElementById("zoneViewer").style.display === "flex");

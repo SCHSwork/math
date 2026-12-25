@@ -1,0 +1,31 @@
+# Saves how much each game is played to config/play-counts.json, once a day, for players
+# whose network blocks the GN 2.0 Server (tools/build_play_counts.mjs). Counts per game
+# only, nothing about players.
+name: Save play counts
+on:
+  schedule:
+    - cron: "41 9 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: play-counts
+  cancel-in-progress: false
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Read the counts
+        run: node tools/build_play_counts.mjs
+      - name: Save them
+        run: |
+          git add config/play-counts.json
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898888+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: save play counts"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done

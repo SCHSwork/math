@@ -19,10 +19,13 @@ where they come from ("owner/repo@ref/path"); smallCoverHash in js/app.js
 computes the same hash.
 
 Covers on a branch (the library's covers are on main) can change, so each run
-checks every cover's ETag and redoes the ones that changed. Runs daily from
+checks every cover's ETag and redoes the ones that changed. A cover whose source is
+gone keeps the copy it has: until December 2026 the copy was deleted too, so when the
+UBZone repo disappeared, its games went back to full-size pictures (74 MB of them),
+or none where jsDelivr had lost them. Runs daily from
 .github/workflows/small-covers.yml, or by hand:  python3 tools/build_small_covers.py
 """
-import concurrent.futures, hashlib, io, json, os, pathlib, re, ssl, sys, time, urllib.request
+import concurrent.futures, hashlib, io, json, os, pathlib, re, ssl, sys, time, urllib.parse, urllib.request
 
 from PIL import Image, ImageOps
 
@@ -73,9 +76,19 @@ def key_hash(key):
     return f"{fnv(key):08x}{fnv('gn2-cover:' + key):08x}"
 
 
-def raw_url(key):
+def cover_urls(key):
+    """Where a cover can be read. GitHub first; when its repo was deleted, jsDelivr and
+    the GN 2.0 Server may still have it."""
     m = re.match(r"^([\w.-]+)/([\w.-]+)@([\w.-]+)/(.+)$", key)
-    return f"{RAW}/{m[1]}/{m[2]}/{m[3]}/{m[4]}"
+    path = urllib.parse.quote(urllib.parse.unquote(m[4]))
+    return [f"{RAW}/{m[1]}/{m[2]}/{m[3]}/{path}",
+            f"https://cdn.jsdelivr.net/gh/{m[1]}/{m[2]}@{m[3]}/{path}",
+            f"https://data.learnresearch.org/gh/{m[1]}/{m[2]}@{m[3]}/{path}"]
+
+
+def pinned(key):
+    """On an exact commit: the picture can never change."""
+    return re.search(r"@[0-9a-f]{40}/", key) is not None
 
 
 # ── Which covers there are ──────────────────────────────────────────────────
@@ -137,18 +150,29 @@ def main():
 
     def check(key):
         try:
-            h, _ = get(raw_url(key), method="HEAD")
-            if h is None:
-                return key, None, "missing"
-            etag = (h.get("ETag") or "").strip('"') or h.get("Content-Length")
-            size = int(h.get("Content-Length") or 0)
             old = state.get(key)
             out_ok = old and (old.get("out") is None or (OUT_DIR / f"{old['out']}.webp").exists())
+            if out_ok and pinned(key) and old.get("r") == RECIPE:
+                return key, old, "same"
+            h = url = None
+            for url in cover_urls(key):
+                try:
+                    h, _ = get(url, method="HEAD")
+                except Exception:           # this source is down or refuses: the next one
+                    h = None
+                if h is not None and (h.get("Content-Type") or "").startswith("text/html"):
+                    h = None                # an error page
+                if h is not None:
+                    break
+            if h is None:
+                return key, old if out_ok else None, "source gone, copy kept" if out_ok else "missing"
+            etag = (h.get("ETag") or "").strip('"') or h.get("Content-Length")
+            size = int(h.get("Content-Length") or 0)
             if old and old.get("etag") == etag and out_ok and old.get("r") == RECIPE:
                 return key, old, "same"
             if size and size < keys[key]:
                 return key, {"etag": etag, "in": size, "out": None, "r": RECIPE}, "small"
-            _, data = get(raw_url(key))
+            _, data = get(url)
             small = shrink(data)
             entry = {"etag": etag, "in": len(data), "out": None, "r": RECIPE}
             if small:

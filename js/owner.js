@@ -968,7 +968,7 @@ async function enableAllZones() {
 async function forceRefreshZones() {
     featuredContainer.innerHTML = "";
     container.innerHTML = "Refreshing…";
-    _allStatsCache = null;
+    savedPlayCounts = null;
     popularityData = {};
     await listZones();
     notify("Game list refreshed.", { type: "success" });

@@ -8,7 +8,7 @@ Most games come from the community-run gn-math library on jsDelivr. GN Originals
 
 **Playing**
 - **Today's pick** (game of the day) at the top of the page, the same for everyone each day
-- **Smart search** that handles typos, missing spaces and abbreviations ("geomtry dash", "fnaf"), and works together with tag filters
+- **Smart search** that handles typos, missing spaces and abbreviations ("geomtry dash", "fnaf"), and works together with tag filters. When few names match ("horror", "two player games", "sudoku") it shows every game of that kind or the closest ones
 - Sort by name, newest, date added, popular, trending, top rated or my most played
 - Filter by **genre** (17 genres), **source** (library / GN Originals / js13k / partner games), **show** (not played yet, played, favorites, hide broken, well liked) and **type** (ports, Flash, emulators…)
 - **NEW** badges on the 12 most recently added games
@@ -171,6 +171,7 @@ tools/
   smoke_test.mjs       quick browser test of the site, run on every push
   check_games.mjs      the nightly game check (config/game-health.json, game-sizes.json,
                        game-sources.json)
+  build_play_counts.mjs  saves play counts to config/play-counts.json, daily
   source_scan.mjs      the weekly source scan (config/source-scan.json, rescue-files.json,
                        and the jsDelivr lists in js/app.js)
   stamp_versions.py    run after editing css/ or js/ (including css/skins/) so browsers load the new version

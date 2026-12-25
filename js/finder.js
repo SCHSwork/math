@@ -341,7 +341,7 @@ function scoreGame(z, wants, ctx) {
     return { z, score: score + ctx.jitter(z.id), reasons: [...new Set(reasons)] };
 }
 
-function findGames(text, limit = 40) {
+function findGames(text, limit = 40, { stable = false } = {}) {
     const wants = parseFinderQuery(text);
     const plays = id => (popularityData?.year?.[id]) ?? 0;
     const lib = zones.filter(z => zoneSource(z) === "library");
@@ -350,7 +350,7 @@ function findGames(text, limit = 40) {
         plays, maxPlays: Math.max(1, ...zones.map(z => plays(z.id))), maxLibId: Math.max(1, ...lib.map(z => Number(z.id))),
         taste: playerTaste(),
         onlyPersonal: false,
-        jitter: id => (((Number(id) * 2654435761 + seed) >>> 0) % 1000) / 1000 * 6
+        jitter: stable ? () => 0 : id => (((Number(id) * 2654435761 + seed) >>> 0) % 1000) / 1000 * 6
     };
     const empty = !wants.genres.size && !wants.words.length && !wants.similarTo && !wants.keys.length && !wants.avoidGenres.size && !wants.avoidKeys.length;
     if (empty) { ctx.onlyPersonal = true; if (!wants.popular && !wants.newest && !ctx.taste) wants.popular = true; }
@@ -609,6 +609,122 @@ function openGameFinder(prefill) {
     // Descriptions and keywords load the first time the finder opens
     if (typeof loadGameInfoDetails === "function") loadGameInfoDetails().then(start); else start();
     setTimeout(() => input.focus(), 30);
+}
+
+// ── When a name search comes up short ───────────────────────────────────────
+// The search box only knows names, so "horror" found one game, "two player games" and
+// "mini golf" none. Under the names that match (or in place of "no games match"), it
+// now shows what the finder knows: every game of that kind, or the closest ones.
+// Well-known games GN 2.0 doesn't have, and what to look for instead (finder wording)
+const SEARCH_INSTEAD = [
+    [/^(btd ?\d*|bloons? (td|tower).*)$/, "bloons"],
+    [/^(fortnite|build now.*|justbuild.*)$/, "like 1v1 lol"],
+    [/^(call of duty.*|cod|cs ?go|cs ?2|counter ?strike.*|valorant|shell ?shock.*|war brokers|ev io)$/, "fps shooter"],
+    [/^(roblox.*|obby)$/, "obby parkour"],
+    [/^(smash karts?|kart.*)$/, "kart racing"],
+    [/^(brawl stars|among us 3d|stumble guys|fall guys)$/, "multiplayer action"],
+    [/^(grow a garden|hay ?day|farm.*)$/, "farming"],
+    [/^(sudoku|crosswords?|word ?scapes|nonograms?)$/, "logic puzzle"],
+    [/^(connect ?(4|four)|monopoly|battleship)$/, "board games"],
+    [/^(human fall flat|only up|jump king|a difficult game.*)$/, "like getting over it"],
+    [/^(poppy playtime.*|garten of.*|hello neighbor.*)$/, "horror"],
+    [/^(cat mario|syobon.*|i wanna be.*)$/, "hard platformer"],
+    [/^(incredibox.*)$/, "like sprunki"],
+    [/^(little alchemy.*|doodle god.*)$/, "like infinite craft"],
+    [/^(gta .+|grand theft auto .+)$/, "grand theft auto"],
+    [/^(asphalt.*|need for speed.*|burnin rubber.*|forza.*)$/, "racing cars"],
+    [/^(poki|crazy ?games|cool ?math ?games|unblocked( games)?)$/, "popular games"]
+];
+const SEARCH_MORE_MAX = 60, SEARCH_MORE_WAIT = 250;
+let searchMoreTimer = null;
+// Called by applyFilters after the names are drawn. direct: the games shown, best first
+function searchMore(query, direct, bestScore, filtered) {
+    clearTimeout(searchMoreTimer);
+    if (query.length < 3 || direct.length > 30 || zonesRest) return;   // plenty already (or still being drawn)
+    const drawn = zonesDrawId;
+    // Waits for a pause in the typing, so a slow Chromebook doesn't do this for every letter
+    searchMoreTimer = setTimeout(async () => {
+        if (filtered) { if (!direct.length) searchPastFilters(query, drawn); return; }
+        const wants = parseFinderQuery(query);
+        const kind = !wants.words.length && (wants.genres.size || wants.moods.length || wants.popular || wants.newest);
+        const instead = direct.length ? null : SEARCH_INSTEAD.find(([re]) => re.test(query));
+        // A name that really matched, or plenty that partly did: nothing to add
+        if (!kind && !instead && (direct.length > 3 || bestScore >= 40)) return;
+        // Descriptions and keywords, the first time (js/filters.js)
+        if (typeof loadGameInfoDetails === "function") await loadGameInfoDetails();
+        if (drawn !== zonesDrawId) return;               // typed something else meanwhile
+        const have = new Set(direct.map(z => String(z.id)));
+        const limit = kind ? SEARCH_MORE_MAX : 18;
+        const found = findGames(instead ? instead[1] : query, kind ? 300 : limit + have.size, { stable: true });
+        let list = found.results.map(r => r.z).filter(z => !have.has(String(z.id)));
+        // "typing" means the learning genre, "drifting" racing: games about the word itself first
+        if (kind) {
+            const words = query.split(" ").map(stem).filter(w => w.length > 3 && !FINDER_STOP.has(w) && !GENRES.some(g => normText(g.id + " " + g.label).split(" ").map(stem).includes(w)));
+            if (words.length) {
+                const about = new Set(list.filter(z => { const t = gameText(z).split(" ").map(stem); return words.some(w => t.includes(w)); }));
+                list = about.size || !direct.length ? [...about, ...list.filter(z => !about.has(z))] : [];
+            }
+        }
+        list = list.slice(0, limit);
+        const typed = searchBar.value.trim();
+        const off = direct.length ? null : zones.find(z => isZoneDisabled(z.id) && searchScore(z, query, query.split(" ")) >= 60);
+        const title = kind && !off ? (direct.length ? "More like this" : `Games for "${typed}"`)
+            : off ? `${off.name} is turned off right now.${list.length ? " Closest games:" : ""}`
+            : direct.length ? "Closest games" : `There's no game called "${typed}".${list.length ? " Closest games:" : ""}`;
+        if (direct.length && !list.length) return;
+        drawSearchMore(title, list, direct.length, !direct.length && !kind && !off);
+    }, SEARCH_MORE_WAIT);
+}
+// The filters are hiding every game that matches: say so instead of "no games match"
+function searchPastFilters(query, drawn) {
+    if (drawn !== zonesDrawId) return;
+    const tokens = query.split(" ");
+    const n = zones.filter(z => !isZoneDisabled(z.id) && searchScore(z, query, tokens) > 0).length;
+    if (!n) return;
+    const note = searchMoreNote(`Your filters are hiding ${n} game${n === 1 ? "" : "s"} called "${searchBar.value.trim()}".`);
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "finder-chip"; b.textContent = "Clear filters and show " + (n === 1 ? "it" : "them");
+    // Reset also empties the search box, so what was typed is put back
+    b.onclick = () => { const typed = searchBar.value; resetFilters(); searchBar.value = typed; applyFilters(); };
+    note.appendChild(b);
+    container.textContent = "";
+    container.appendChild(note);
+}
+function searchMoreNote(text) {
+    const note = document.createElement("div");
+    note.className = "search-more";
+    const t = document.createElement("h3");
+    t.textContent = text;
+    note.appendChild(t);
+    return note;
+}
+function drawSearchMore(title, list, directCount, askForIt) {
+    const note = searchMoreNote(title);
+    if (askForIt) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "finder-chip"; b.textContent = "Ask for this game";
+        b.onclick = async () => {
+            const typed = searchBar.value.trim();
+            await openSubmitGame();
+            const name = document.getElementById("sub-name");
+            if (name && !name.value) name.value = typed;
+        };
+        note.appendChild(b);
+    }
+    if (!directCount) container.textContent = "";        // the "No games match" text
+    withCardCache(() => {
+        const frag = document.createDocumentFragment(), imgs = [];
+        frag.appendChild(note);
+        list.forEach((z, i) => {
+            const card = createZoneCard(z);
+            card.style.setProperty("--i", i);
+            const img = card.querySelector("img.lazy-zone-img");
+            if (img) imgs.push(img);
+            frag.appendChild(card);
+        });
+        container.appendChild(frag);
+        observeLazyImages(imgs);
+    });
 }
 
 // Long, sentence-like searches get a nudge toward the finder

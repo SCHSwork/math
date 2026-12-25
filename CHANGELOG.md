@@ -2,6 +2,14 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-24 — Better search, and less to download
+- **Searches that match no names show games anyway** (`searchMore` in `js/finder.js`). The search box only knew names, so "horror" found one game and "two player games", "mini golf" and "sudoku" found none. It now shows every game of that kind, or the closest ones, using the game finder's descriptions. Well-known games GN 2.0 doesn't have ("fortnite", "btd6") lead to the nearest thing (`SEARCH_INSTEAD`), with an "Ask for this game" button. A game that's turned off says so.
+- **Filters that hide what you searched for say so**, with a button to clear them.
+- **Game info works at school again.** For library games it asked GitHub, which answers 60 questions an hour per network, and a school is one network: after that it stayed on "Loading..." for good. It also downloaded over 2 MB of play counts. It now opens right away from what the site already has, and shows the description, kind, download size and your play time.
+- **81 UBZone covers are small again: 74 MB is now 1.5 MB.** Their repo was deleted from GitHub, and the daily job then deleted the small copies it had. A cover whose source is gone now keeps its copy, and covers are also read from jsDelivr and the GN 2.0 Server.
+- **Play counts where the GN 2.0 Server is blocked** come from a small file on the site (`config/play-counts.json`, 10 KB, saved daily by `play-counts.yml`) instead of 2.4 MB in 20 requests to jsDelivr.
+- **Nightly game check:** a game that stays blank until you click gets a click before it's called broken. EaglerCraft 0.3.0 was never broken.
+
 ## 2026-12-24 — Volume, faster graphics and movement keys
 - **⋯ More → Volume, speed and keys…** (`js/game-tune.js`), remembered for each game:
   - **Volume**, 0 to 100%. Before there was only mute.

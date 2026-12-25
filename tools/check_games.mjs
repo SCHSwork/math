@@ -249,6 +249,19 @@ async function check(w, z, waitMs) {
         if (m && Date.now() >= until - 2500 && until < hardEnd && LOADING_RE.test(m.text) && Date.now() - changedAt < 15000)
             until = Math.min(hardEnd, until + 15000);
     }
+    // Blank with nothing wrong: some games don't draw until you click or press a key, since
+    // browsers only allow sound after that (EaglerCraft 0.3.0 was marked broken this way).
+    // Players always click; do it once here too before calling it blank.
+    if (m && !(m.surface > 0.05 || m.other) && !m.textLen && !(m.painted > 0.1) && !st.errors.length) {
+        const box = await page.locator("#zoneFrame").boundingBox().catch(() => null);
+        if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2).catch(() => {});
+        await page.keyboard.press("Enter").catch(() => {});
+        for (let i = 0; i < 6 && !(m && (m.surface > 0.05 || m.other)); i++) {
+            await page.waitForTimeout(2500);
+            m = await page.evaluate(measure).catch(() => null) || m;
+        }
+        if (m.surface > 0.05 || m.other) st.shownAt = Date.now();
+    }
     // A game is showing: wait for its downloads to finish, to know how big it is
     let sizeKb = null;
     if (m && (m.surface > 0.05 || m.other || m.textLen > 0 || m.painted > 0.1)) {
