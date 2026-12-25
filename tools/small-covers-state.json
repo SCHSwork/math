@@ -7689,6 +7689,14 @@
 "size": 5464,
 "v": "90ff475c"
 },
+"SCHSwork/math@534af3afdfc7e811255b842893e19e720a6bb6a9/play/shellshockers/cover.jpg": {
+"etag": "a25ec448f378b0443dbfc9e0eec6b9ba7bc7911177b9ffa7a8a69c229b4669ad",
+"in": 25264,
+"out": "8cbddc8bca92124a",
+"r": "400q82",
+"size": 9610,
+"v": "dc7adcd0"
+},
 "SCHSwork/math@69dc8eada3269f3e61756a1ee43635cc9852a0bf/play/agar-online/cover.jpg": {
 "etag": "02f91fe876b25458deff79d00df60425b16eee59614196721f5a1194964412d3",
 "in": 29098,
@@ -14741,13 +14749,13 @@
 "size": 19452,
 "v": "629be8b2"
 },
-"freebuisness/covers@main/919.png": {
-"etag": "87d73f63e54151fab18e336494b7dbec8ba4cf91501db68827b8ad91d5776edd",
-"in": 61518,
-"out": "1821765826273bcf",
+"freebuisness/covers@main/919a.png": {
+"etag": "af2ca0bc700ffae328e89aeab20b932fbf9397c98f454ab70ae4f47fd9a3a1a1",
+"in": 190810,
+"out": "ff1dd821f5d0a1f0",
 "r": "400q82",
-"size": 12946,
-"v": "8bfe2b24"
+"size": 16090,
+"v": "68e6ebcd"
 },
 "freebuisness/covers@main/92.png": {
 "etag": "423ffb77e8eee793542d22f49d23c442fa2592c0f0faef5318c7d183386baa12",
@@ -14813,6 +14821,30 @@
 "size": 11880,
 "v": "fba6cd72"
 },
+"freebuisness/covers@main/927.png": {
+"etag": "9992f4138a758cffa8dccd5e8ed4c4c483b986bc28ac2e039b9c4e6cc9eb6a4e",
+"in": 27857,
+"out": "9aa63409e002c06a",
+"r": "400q82",
+"size": 13750,
+"v": "46a434b0"
+},
+"freebuisness/covers@main/928.png": {
+"etag": "099b89fedcac59a27604209620b51eb804df8deade5d19f50e1f576e13c8f937",
+"in": 22594,
+"out": "ce8687d4060dfef3",
+"r": "400q82",
+"size": 12750,
+"v": "cda7ef70"
+},
+"freebuisness/covers@main/929.png": {
+"etag": "aac4269b71a39c4f410c3224d3b808028b6051a17739178d2e4776c3c4f9d61d",
+"in": 20715,
+"out": "ae1a8067f033e700",
+"r": "400q82",
+"size": 11810,
+"v": "0400da81"
+},
 "freebuisness/covers@main/93.png": {
 "etag": "027eecf824f3433d9c5ec03241f42d16bbe4295b4150e689ae7983b97f2d87d1",
 "in": 306318,
@@ -14820,6 +14852,46 @@
 "r": "400q82",
 "size": 18222,
 "v": "fb910336"
+},
+"freebuisness/covers@main/930.png": {
+"etag": "bf409470820114ddd6afad61cda2ce96de61dbcc58dbf90e5b869579b7b667e9",
+"in": 59800,
+"out": "a64501654d399d72",
+"r": "400q82",
+"size": 30556,
+"v": "37b05dfc"
+},
+"freebuisness/covers@main/931.png": {
+"etag": "7d6b4e7f5f9cb181677d949a97f27a1eb426c78f50515248610392e9d939d7c7",
+"in": 73433,
+"out": "a95f0632636de0a5",
+"r": "400q82",
+"size": 12340,
+"v": "a5afb477"
+},
+"freebuisness/covers@main/932.png": {
+"etag": "3b629a77a0aa077db0ce6e09bc2bcea098fcf7358dfed35e5de96fcf9349627d",
+"in": 93045,
+"out": "d2ce829f7bedd5cc",
+"r": "400q82",
+"size": 17814,
+"v": "3b14518c"
+},
+"freebuisness/covers@main/933.png": {
+"etag": "a617b9d7915d5cbcf2889a9dd8523435cf095a226f71df5ddce48efcf507ca05",
+"in": 122225,
+"out": "d598d58c792382df",
+"r": "400q82",
+"size": 14874,
+"v": "30177ec4"
+},
+"freebuisness/covers@main/934.png": {
+"etag": "70789f2ddc91f5b407d8936b63e3c42d2319a25264481815c784ff481c157cbe",
+"in": 2025,
+"out": "fe05dc99bdf90ec6",
+"r": "400q82",
+"size": 1438,
+"v": "8bae4cb6"
 },
 "freebuisness/covers@main/94.png": {
 "etag": "53ef9930b2ae29dd0a91855deafd9f49ebc648b31ac456078e002867200d3a8f",
