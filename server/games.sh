@@ -3,12 +3,15 @@
 # again whenever this file changes. Each game is open source, pinned to one commit,
 # built here and kept running by pm2 on 127.0.0.1; server.js passes its routes on
 # data.learnresearch.org through to it (GAME_ROUTES). Their game screens are on the
-# site (play/drawing, play/survev, play/suroi, play/swordbattle).
+# site (play/drawing, play/shellshockers, GN Originals).
 #   Draw & Guess  Scribble.rs (BSD-3)      pm2 gn-draw         127.0.0.1:4510   /draw/
 #   Survev        survev (GPL-3)           pm2 gn-survev-api   127.0.0.1:4520   /survev/api, /survev/team_v2
 #                                          pm2 gn-survev-game  127.0.0.1:4521   /survev/ptc, matches on 4530+ (/survev/p<port>/play)
 #   Suroi         suroi (GPL-3)            pm2 gn-suroi        127.0.0.1:4570   /suroi/, matches on 4571+ (/suroi/game/<n>)
 #   Swordbattle   swordbattle.io (GPL-3)   pm2 gn-sword        127.0.0.1:4580   /sword
+#   Shell Shockers LegacyShell (fan remake)  pm2 gn-shell-services 127.0.0.1:4590   /shell/svc
+#                                          pm2 gn-shell-game   127.0.0.1:4591   /shell/game
+#                                          pm2 gn-shell-web    127.0.0.1:4592   /shell/
 #   Poly Track verifier (headless game)    pm2 gn-polytrack-verifier            checks GN 2.0 leaderboard runs
 # Everyone arrives through the tunnel and whole schools share one IP, so per-IP limits
 # are off or raised, and every built-in staff login (known passwords) is removed.
@@ -191,6 +194,118 @@ sword() {
     up 4580 /serverinfo && note sword ok "running on 4580" || note sword failed "didn't answer on 4580"
 }
 
+# ── Shell Shockers: LegacyShell (fan-made remake of the 2019 version, 0.17.0) ───
+# Three programs: services (item and map data), the game itself, and its web page.
+# No player accounts: sign-in, sign-up, the shop and every staff or database command are
+# refused for anyone coming in from outside. Its own self-updating isn't used.
+shellshock() {
+    local D="$G/legacyshell" p x; get "$D" onlypuppy7/LegacyShell 5d9cafafecfedc9bc148a26f8789502832a411de; local r=$?
+    [ $r = 2 ] && { note shell failed "couldn't get the code"; return; }
+    if [ $r = 1 ]; then
+        # Only the add-ons the game needs (the rest are turned off by a leading _, as it does itself)
+        for p in "$D"/plugins_default/*/; do
+            x=$(basename "$p")
+            case "$x" in _*|legacyshellcore|modernmapblocks|modernshellguns|modernshellhats|modernshellstamps|healthpackitem|legacysettings|legacythemes|deadinternet|lagcompensation) ;;
+                *) mv "$D/plugins_default/$x" "$D/plugins_default/_$x" ;; esac
+        done
+        sed -i '/legacyanalytics/d' "$D/plugins_default/legacyshellcore/dependencies.js"
+        # Only reachable through server.js, never straight from the network
+        edit "$D/server-client/start-client.js" 'app.listen(port);' 'app.listen(port, "127.0.0.1");' \
+          && edit "$D/server-game/start-game.js" 'new WebSocketServer({ port: port })' 'new WebSocketServer({ port: port, host: "127.0.0.1", maxPayload: 262144 })' \
+          && edit "$D/server-services/start-services.js" 'new WebSocketServer({ port: port })' 'new WebSocketServer({ port: port, host: "127.0.0.1" })' \
+          && edit "$D/server-services/start-services.js" "                    let cmdType = 'regular';" "                    // GN 2.0: players (through the tunnel) can only read public data
+                    if (req.headers['cf-connecting-ip'] && (msg.auth_key || !['checkBalance', 'getUpgrade', 'preview'].includes(msg.cmd)))
+                        return ws.send(JSON.stringify({ error: 'Not available on GN 2.0' }));
+                    let cmdType = 'regular';" \
+          && edit "$D/server-client/start-client.js" 'buildWiki(); //' '//' \
+          || { note shell failed "a patch didn't apply"; return; }
+        find "$D/server-client/src/client-static" "$D/plugins_default" -name '*.css' -exec sed -i -E "s#url\((['\"]?)/(img|sounds?|themes|includes|fonts)/#url(\1/shell/\2/#g" {} +
+        mkdir -p "$D/plugins/gn"
+        cat > "$D/plugins/gn/index.js" <<'EOF'
+// GN 2.0's add-on for LegacyShell: works under /shell/, no accounts, and bots so
+// public matches are never empty.
+export const PluginMeta = { identifier: "gn", name: "GN 2.0", author: "GN 2.0", version: "1.0.0",
+    descriptionShort: "Path, no accounts, bots", descriptionLong: "Path, no accounts, bots", legacyShellVersion: 673 };
+const TOTAL = Number(process.env.GN_SHELL_FILL || 6);   // players + bots in a public match
+const NAMES = ["Bot Sunny", "Bot Scramble", "Bot Poach", "Bot Benedict", "Bot Yolko", "Bot Omelet", "Bot Frittata"];
+const SKILLS = ["easy", "easy", "normal", "normal", "easy", "hard", "normal"];
+const prefix = s => s.replace(/(["'`(])\/(img|includes|themes|sounds?|libs|models|src|maps)\//g, "$1/shell/$2/");
+export class Plugin {
+    constructor(plugins) {
+        if (plugins.type === "client") {
+            plugins.on("client:onStartServer", ({ app }) => {
+                app.use((req, res, next) => {
+                    if (/^\/(sql|admin|editor|wiki|discord|closed)(\/|$)/.test(req.path)) return res.status(404).end();
+                    // Cloudflare keeps the files, so they don't all come over the home connection
+                    if (/\.(js|css|png|jpe?g|webp|svg|gif|mp3|ogg|wav|woff2?|babylon|manifest|zip|json)$/.test(req.path) && !/servicesInfo/.test(req.path)) {
+                        const set = res.setHeader.bind(res);
+                        res.setHeader = (k, v) => set(k, /^cache-control$/i.test(k) ? "public, max-age=86400" : v);
+                        set("Cache-Control", "public, max-age=86400");
+                    }
+                    next();
+                });
+            });
+            // Whichever address the page was opened on is where the game server is
+            plugins.on("client:serversJs", ({ code }) => {
+                code.serversJs = `var debug = false, gnWs = (location.protocol === "https:" ? "wss://" : "ws://") + location.host;
+var servicesServer = gnWs + "/shell/svc";
+var servers = [{ name: "GN 2.0", nameDisplay: "GN 2.0", address: location.host + "/shell/game", id: 0 }];`;
+            });
+            plugins.on("client:replacementsAfter", ({ code }) => { code.sourceJs = prefix(code.sourceJs); });
+            plugins.on("client:htmlContent", ({ code }) => {
+                code.htmlContent = prefix(code.htmlContent)
+                    .replace(/<link[^>]+(cdn\.firebase\.com)[^>]*>/g, "")
+                    .replace("</head>", "<style>#login,#sociallinks,#houseAd_300x250,[onclick*='openLoginDialog'],[onclick*='showFeedbackForm'],[onclick*='showConfig'],a[href*='/editor'],a[href*='/wiki'],a[href*='/discord']{display:none!important}</style></head>");
+            });
+        }
+        if (plugins.type === "game") plugins.on("game:metaLoop", ({ this: room }) => { fill(room).catch(e => console.error("gn bots", e)); });
+    }
+}
+const rooms = new WeakMap();
+async function fill(room) {
+    if (!TOTAL || !room.clients_by_id) return;
+    const [{ DeadInternetBot }, { default: Comm }] = await Promise.all([import("../../plugins_default/deadinternet/index.js"), import("#comm")]);
+    if (room.joinType !== undefined ? room.joinType !== Comm.Code.joinPublicGame : room.info?.joinType !== Comm.Code.joinPublicGame) return;
+    let st = rooms.get(room);
+    if (!st) rooms.set(room, st = { bots: [], busy: false, n: 0 });
+    if (st.busy) return;
+    st.busy = true;
+    try {
+        st.bots = st.bots.filter(b => !b.removed);
+        const mine = new Set(st.bots.map(b => b.client));
+        let people = 0;
+        room.clients_by_id.forEach(c => { if (c && !mine.has(c)) people++; });
+        for (const b of st.bots) if (b.player) b.player.lastActivity = Date.now();   // never idle
+        const want = people ? Math.max(0, TOTAL - people) : 0;
+        if (st.bots.length > want) st.bots.pop().remove();
+        else if (st.bots.length < want) {
+            const i = st.n++ % NAMES.length;
+            const bot = new DeadInternetBot(room, { combat: { difficulty: SKILLS[i], nickname: NAMES[i] } });
+            st.bots.push(bot);
+            await bot.init(); bot.startCombatAI();
+        }
+    } finally { st.busy = false; }
+}
+EOF
+        (cd "$D" && npm ci --no-fund --no-audit --loglevel=error && node src/scripts/init.js -y >/dev/null 2>&1) || { note shell failed "install failed"; return; }
+        local C="$D/store/config"
+        sed -i 's/^verbose:.*/verbose: false/; s/^devlogs:.*/devlogs: false/' "$C/all.yaml"
+        sed -i 's/^port:.*/port: 4590/; s/max_count: .*/max_count: 100000/' "$C/services.yaml"
+        sed -i 's/^port:.*/port: 4591/; s#^services_server:.*#services_server: "ws://127.0.0.1:4590"#' "$C/game.yaml"
+        sed -i 's/^port:.*/port: 4592/; s#^sync_server:.*#sync_server: "ws://127.0.0.1:4590"#; s#^this_url:.*#this_url: "data.learnresearch.org/shell/"#' "$C/client.yaml"
+        # Its shrinking step breaks the script (the 3D engine lands inside an expression), so it's off
+        sed -i 's#^servicesURL:.*#servicesURL: "wss://data.learnresearch.org/shell/svc"#; s/^minify:.*/minify: false/' "$C/distributed_client.yaml"
+        chmod -R go-rwx "$D/store"
+        touch "$D/.gn-built"
+    fi
+    run gn-shell-services "$D" 400M server-services/run-services.js
+    sleep 6
+    run gn-shell-game "$D" 1200M server-game/run-game.js
+    run gn-shell-web "$D" 1200M server-client/run-client.js
+    up 4592 / || up 4592 / || { note shell failed "its page didn't start on 4592"; return; }
+    note shell ok "running on 4590/4591/4592"
+}
+
 # ── Poly Track verifier (GN 2.0 leaderboard, see server.js "Poly Track leaderboard") ──
 # The game's own Verifier screen in a headless browser: it replays pending leaderboard
 # runs with the real physics and marks them Verified or Invalid. Playwright (pinned) with
@@ -360,7 +475,7 @@ GNJS
     note ptverify failed "the Verifier screen didn't start: $(grep -o '"error":"[^"]*' "$HOME/gn-data/state/polytrack-verifier.json" 2>/dev/null | cut -c10-200)"
 }
 
-for g in ${GAMES:-draw survev suroi sword ptverify}; do "$g"; done
+for g in ${GAMES:-draw survev suroi sword shellshock ptverify}; do "$g"; done
 pm2 save >/dev/null
 # Anything failed (a download, say): update.sh runs this again in an hour
 if grep -q '"failed"' "$STATUS" 2>/dev/null; then touch "$HOME/gn-data/state/games-retry"; else rm -f "$HOME/gn-data/state/games-retry"; fi

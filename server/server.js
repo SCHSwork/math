@@ -16,7 +16,7 @@
 //   WS   /agar/ws                        Agar Online: passed through to the game server (agar.sh)
 //   GET  /api/games                      the multiplayer games: up or not, and what games.sh last said
 //   *    /api/gz/...                     Gamble Zone (casino.js): tokens, shop, every game's result
-//   *    /draw/ /survev/ /suroi/ /sword  the multiplayer games (games.sh), passed through (GAME_ROUTES)
+//   *    /draw/ /survev/ /suroi/ /sword /shell/  the multiplayer games (games.sh), passed through (GAME_ROUTES)
 //   GET  /api/mirror                     the full library copy: how far along, and repos that couldn't be copied
 //   GET  /api/net                        bot check: is this visitor on a cloud network (and is that network trusted)
 //   POST /api/trap                       bot check: something opened the hidden trap link
@@ -3227,6 +3227,10 @@ const GAME_ROUTES = [
     // Suroi (games.sh): main server (API, team rooms) and one port per match: /suroi/game/<n> = port 4570+n
     { game: "suroi", re: /^\/suroi\/game\/(\d)(\/.*)?$/, to: m => { const n = Number(m[1]); return n >= 1 && n <= 5 ? { port: 4570 + n, path: m[2] || "/" } : null; } },
     { game: "suroi", re: /^\/suroi(\/.*)$/, to: m => ({ port: 4570, path: m[1] }) },
+    // Shell Shockers (games.sh, LegacyShell): item data, the game, and its page
+    { game: "shell", re: /^\/shell\/svc\/?(\?.*)?$/, wsOnly: true, to: () => ({ port: 4590, path: "/" }) },
+    { game: "shell", re: /^\/shell\/game\/?(\?.*)?$/, wsOnly: true, to: () => ({ port: 4591, path: "/" }) },
+    { game: "shell", re: /^\/shell(\/[^?]*)(\?.*)?$/, to: m => ({ port: 4592, path: m[1] + (m[2] || "") }) },
     // Swordbattle.io (games.sh)
     { game: "sword", re: /^\/sword(\/[^?]*)?(\?.*)?$/, to: m => ({ port: 4580, path: (m[1] || "/") + (m[2] || "") }) },
 ];
@@ -3988,7 +3992,7 @@ app.get("/api/agar", (req, res) => {
 app.get("/api/games", async (req, res) => {
     res.set("Cache-Control", "no-store");
     const setup = readJson(path.join(STATE_DIR, "games.json"), {});
-    const ports = { agar: AGAR_PORT, draw: 4510, survev: 4520, suroi: 4570, sword: 4580 };
+    const ports = { agar: AGAR_PORT, draw: 4510, survev: 4520, suroi: 4570, sword: 4580, shell: 4592 };
     const check = port => new Promise(r => {
         const s = net.connect(port, "127.0.0.1");
         const done = ok => { s.destroy(); r(ok); };

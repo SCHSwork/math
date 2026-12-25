@@ -2,6 +2,12 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-25 — Shell Shockers on the GN 2.0 Server
+- **Shell Shockers** (Multiplayer): the 2019 version (0.17.0), run entirely by the GN 2.0 Server with LegacyShell, a fan-made remake of the game's server and page, pinned to one commit. Its own self-updating isn't used.
+- **Bots fill public matches up to 6 players** and leave as people join (`GN_SHELL_FILL`). Their names start with "Bot". Private games have none.
+- **No accounts:** sign-in, sign-up, the shop and every staff or database command are refused for anyone coming through the tunnel, so no passwords are kept. The analytics, admin panel and Discord add-ons are off.
+- **Server:** `shellshock` in `server/games.sh` (pm2 gn-shell-services 4590, gn-shell-game 4591, gn-shell-web 4592, all on 127.0.0.1), passed through at `/shell/` by `GAME_ROUTES`. It works at every server address. Game files are cached for a day.
+
 ## 2026-12-24 — Free games in Recompilers
 - **Eight ready-to-play open-source games** on the Recompilers page: Freedoom (Phase 1 and 2), The Powder Toy, OpenTTD, C-Dogs SDL, Brogue, Angband, NetHack and Simon Tatham's Puzzle Collection (18 puzzles). `recompilers/games.json` lists them; their files are GN-originals' `recompilers-games` branch, built by `.github/recompilers/build-games.py` from each project's own download.
 - **Command & Conquer: Red Alert and Tiberian Dawn:** the open-source engine (Vanilla Conquer) is here, and players choose the folder with their own game files or the free demo. EA never licensed the game files for sharing, so GN 2.0 doesn't host them.

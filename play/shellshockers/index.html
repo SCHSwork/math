@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shell Shockers</title>
+<!--
+  Shell Shockers (the 2019 version, 0.17.0), running on the GN 2.0 Server through LegacyShell,
+  a fan-made remake of its server and game page (github.com/onlypuppy7/LegacyShell), set up by
+  server/games.sh. Shell Shockers belongs to Blue Wizard Digital. The page is shown from
+  the GN 2.0 Server (/shell/). Bots fill public matches up to 6.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #1e2a36; color: #e8eef5; font-family: Arial, sans-serif; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: none; background: #fff; }
+  #msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px; }
+  #msg b { font-size: 24px; }
+  #msg small { color: #9fb1c4; max-width: 440px; line-height: 1.5; }
+  #msg button { font: inherit; font-weight: bold; padding: 8px 18px; border: 0; border-radius: 6px; background: #3b82f6; color: #fff; cursor: pointer; display: none; }
+</style>
+</head>
+<body>
+<div id="msg">
+  <b>Shell Shockers</b>
+  <div id="text">Connecting to the GN 2.0 Server…</div>
+  <small id="sub"></small>
+  <button id="retry" type="button">Try again</button>
+</div>
+<iframe id="game" title="Shell Shockers" allow="fullscreen; clipboard-write; autoplay; gamepad" allowfullscreen></iframe>
+<script src="../../js/servers.js"></script>
+<script>
+(function () {
+  var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var BASE = local ? "http://127.0.0.1:8099/shell/" : gnServerBase() + "/shell/";
+  var frame = document.getElementById("game"), msg = document.getElementById("msg");
+  function start() {
+    document.getElementById("text").textContent = "Connecting to the GN 2.0 Server…";
+    document.getElementById("sub").textContent = "";
+    document.getElementById("retry").style.display = "none";
+    var ctl = window.AbortController ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    // Is the game server up? (one small request before showing it)
+    fetch(BASE + "servicesInfo.json", { cache: "no-store", signal: ctl && ctl.signal }).then(function (r) {
+      clearTimeout(t);
+      if (!r.ok) throw new Error(r.status);
+      frame.src = BASE; frame.style.display = "block"; msg.style.display = "none";
+    }).catch(function () {
+      clearTimeout(t);
+      document.getElementById("text").textContent = "The GN 2.0 Server isn't answering right now.";
+      document.getElementById("sub").textContent = "Shell Shockers runs on GN 2.0's own server, so it's only playable while that's up. Try again in a bit.";
+      document.getElementById("retry").style.display = "inline-block";
+    });
+  }
+  document.getElementById("retry").onclick = start;
+  frame.addEventListener("load", function () { try { frame.focus(); } catch (e) {} });
+  start();
+})();
+</script>
+</body>
+</html>
