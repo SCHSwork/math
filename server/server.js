@@ -2649,6 +2649,19 @@ async function promoteOne(uid, live) {
     }
     return "promoted " + gen;
 }
+// A save that couldn't be promoted (a piece of its game data is missing, or the record
+// changed) used to be tried again every minute for good, asking Firebase about every
+// piece each time: on Dec 24 2026 one player's save used 27,000 of the day's 50,000 free
+// reads with nobody online. Now each failure waits longer: 5 min, 15 min, 1 hour,
+// 6 hours, then once a day. A newer Live Save may fix it, so that waits 10 min at most.
+const PROMOTE_WAITS = [5, 15, 60, 360, 1440].map(m => m * 60000), PROMOTE_NEW_WAIT = 10 * 60000;
+const promoteFails = new Map();   // uid -> { n, at, mtime }
+function promoteWaiting(uid, mtime, now = Date.now()) {
+    const f = promoteFails.get(uid);
+    if (!f) return false;
+    const wait = PROMOTE_WAITS[Math.min(f.n, PROMOTE_WAITS.length) - 1];
+    return now - f.at < (mtime > f.mtime ? Math.min(wait, PROMOTE_NEW_WAIT) : wait);
+}
 let promoting = false;
 async function promoteLive() {
     if (!db || promoting) return;
@@ -2661,6 +2674,7 @@ async function promoteLive() {
             if (!st) continue;
             const pr = promoted[uid] || { mtime: 0, wall: 0 };
             if (st.mtimeMs <= pr.mtime) continue;                       // nothing new since last time
+            if (promoteWaiting(uid, st.mtimeMs)) continue;              // failed a moment ago
             let live; try { live = JSON.parse(await fsp.readFile(file, "utf8")); } catch { continue; }
             const p = live.sid ? presence.get(live.sid) : null;
             const online = p && Date.now() - p.t < ONLINE_MS;
@@ -2668,9 +2682,14 @@ async function promoteLive() {
             try {
                 const r = await promoteOne(uid, live);
                 promoted[uid] = { mtime: st.mtimeMs, wall: Date.now() };
+                promoteFails.delete(uid);
                 if (/^promoted/.test(r)) { liveSavesPromoted++; log("live save", uid, r); }
             } catch (e) {
                 log("live save promotion failed", uid, e.message);
+                const n = ((promoteFails.get(uid) || {}).n || 0) + 1;
+                promoteFails.set(uid, { n, at: Date.now(), mtime: st.mtimeMs });
+                // No player ids here: anyone can read the server's events
+                if (n === 3) event("warn", `A player's Live Save couldn't become a cloud save (${/^missing game data/.test(e.message) ? "a piece of its game data is missing" : "Firebase turned it down"}). It's still on this server; trying again less often.`);
                 if (/RESOURCE_EXHAUSTED|quota/i.test(e.message)) break;
             }
         }

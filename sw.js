@@ -192,6 +192,37 @@ async function rangeOf(res, rangeHeader) {
   return new Response(blob.slice(start, end + 1), { status: 206, headers });
 }
 
+// A source answered with an error for a file pinned to a commit. When a game's repo is
+// deleted from GitHub, jsDelivr keeps some of its files and loses others from one hour
+// to the next (Antidisestablishmentarianism and FNAE Last Breath, Dec 24 2026: one
+// piece 404, the rest fine), while the GN 2.0 Server still has them all. So the server
+// is asked, then GitHub, before the game is told the file is missing. Files that aren't
+// anywhere (some games look for ones they don't need) are remembered while this
+// worker runs, so they're only looked for once.
+const nowhere = new Set();
+async function gameFileElsewhere(url, key, status) {
+  if (nowhere.has(key) || !(status === 403 || status === 404 || status === 429 || status >= 500)) return null;
+  const m = /^https:\/\/gamefiles\.invalid\/([^/]+\/[^/]+)@([0-9a-f]{40})\/(.+)$/.exec(key);
+  if (!m) return null;
+  const asked = new URL(url).hostname, page = /\.html?$/i.test(m[3]);
+  const others = [`https://${SERVER_HOSTS[0]}/gh/${m[1]}@${m[2]}/${m[3]}`, `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}`];
+  let missing = true;
+  for (const u of others) {
+    if (new URL(u).hostname === asked) continue;
+    // 10 seconds to start answering; the download itself can take as long as it needs
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 10000);
+    try {
+      const res = await fetch(u, { mode: "cors", credentials: "omit", cache: "no-store", signal: stop.signal });
+      // A web page in place of a game file is an error or a filter's block page
+      if (res.status === 200 && (page || !/text\/html/i.test(res.headers.get("content-type") || ""))) return res;
+      if (res.status !== 404) missing = false;
+    } catch { missing = false; }
+    finally { clearTimeout(t); }
+  }
+  if (missing) { if (nowhere.size > 2000) nowhere.clear(); nowhere.add(key); }
+  return null;
+}
+
 async function serveGameFile(req, key) {
   const cache = await caches.open(GAME_CACHE);
   const range = req.headers.get("range");
@@ -213,7 +244,11 @@ async function serveGameFile(req, key) {
   } catch {
     return fetch(req);                           // the page's own way, unsaved
   }
-  if (res.status !== 200) return res;
+  if (res.status !== 200) {
+    const other = await gameFileElsewhere(req.url, key, res.status);
+    if (!other) return res;
+    res = other;
+  }
   const path = key.slice(key.indexOf("@") + 42);
   const headers = new Headers();
   headers.set("Content-Type", typeFor(path, res.headers.get("content-type")));

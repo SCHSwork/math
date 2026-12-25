@@ -14,10 +14,10 @@ Run by .github/workflows/game-tests.yml every 15 minutes, with the admin key in
 GOOGLE_APPLICATION_CREDENTIALS (pip install firebase-admin). Prints what it
 changed and writes nothing if nothing changed.
 """
-import datetime, json, os, pathlib
+import datetime, json, os, pathlib, re
 
 import firebase_admin
-from firebase_admin import firestore
+from firebase_admin import credentials, firestore
 
 FILE = pathlib.Path(__file__).resolve().parent.parent / "config/library-washed.json"
 
@@ -29,8 +29,30 @@ def day(ts):
         return datetime.date.today().isoformat()
 
 
+def admin_key():
+    """The admin key, also when it was pasted into the secret with its long line broken
+    up. Google's own loader turns that down ("Invalid control character"), so until
+    Dec 24 2026 no tested game was ever added. The .mjs tools allow it the same way."""
+    text = pathlib.Path(os.environ["GOOGLE_APPLICATION_CREDENTIALS"]).read_text()
+    try:
+        key = json.loads(text, strict=False)
+    except ValueError:
+        key = {}
+        for name in ("project_id", "client_email", "private_key"):
+            m = re.search(rf'"{name}"\s*:\s*"([^"]*)"', text)
+            key[name] = m.group(1) if m else ""
+    # Rebuild the private key with ordinary 64-character lines
+    body = re.sub(r"-----[A-Z ]+-----|\\n|\s", "", key.get("private_key", ""))
+    lines = "\n".join(body[i:i + 64] for i in range(0, len(body), 64))
+    key["private_key"] = f"-----BEGIN PRIVATE KEY-----\n{lines}\n-----END PRIVATE KEY-----\n"
+    key["type"] = "service_account"
+    key.setdefault("token_uri", "https://oauth2.googleapis.com/token")
+    return key
+
+
 def main():
-    firebase_admin.initialize_app()
+    key = admin_key()
+    firebase_admin.initialize_app(credentials.Certificate(key), {"projectId": key["project_id"]})
     db = firestore.client()
     data = json.loads(FILE.read_text())
     games = data.get("games", {})

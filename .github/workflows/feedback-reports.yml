@@ -8,9 +8,13 @@ on:
         description: "RSA public key (PEM) to encrypt to"
         required: true
       status:
-        description: "Statuses (confirmed, open, fixed, rejected, all)"
+        description: "Statuses (confirmed, open, fixed, rejected, approved, done, all)"
         required: false
         default: "confirmed"
+      type:
+        description: "bug (reports) or feature (ideas)"
+        required: false
+        default: "bug"
       username:
         description: "Or: one account's cloud save history (username)"
         required: false
@@ -38,6 +42,7 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           PUBKEY: ${{ github.event.inputs.pubkey }}
           STATUS: ${{ github.event.inputs.status }}
+          TYPE: ${{ github.event.inputs.type }}
           USERNAME: ${{ github.event.inputs.username }}
           WATCH: ${{ github.event.inputs.watch }}
           OUT: ${{ runner.temp }}/feedback.bin

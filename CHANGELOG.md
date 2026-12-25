@@ -2,6 +2,21 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-24 — Volume, faster graphics and movement keys
+- **⋯ More → Volume, speed and keys…** (`js/game-tune.js`), remembered for each game:
+  - **Volume**, 0 to 100%. Before there was only mute.
+  - **Graphics: Full, Faster or Fastest**, for games that lag on Chromebooks. The game is drawn smaller and stretched over the same space, so it draws half (Faster) or a quarter (Fastest) of the dots. In a test where the graphics were the slow part, frames per second went from 5 to 11 and 19. It works right away for games that fill the window; games that always draw at one size don't change, and the panel says so. Kept on the device, not in cloud saves.
+  - **Movement keys:** WASD can work as the arrow keys (the up and down arrows on a Chromebook are half size), or the arrows as WASD. Typing in a text box still types letters.
+  - **Show frames per second**, for all games.
+- A game that stays under 20 frames a second offers Faster, once per game.
+- **Mute works in UBZone games.** Their pages never got the sound code, so the button did nothing.
+
+## 2026-12-24 — Firebase reads, the approve button and missing game files
+- **The GN 2.0 Server stops wasting Firebase reads.** When a player's Live Save couldn't become a cloud save, the server tried again every minute for good and asked Firebase about every piece each time: 27,000 reads on December 24 with nobody online, more than half the free 50,000 a day. Failures now wait 5 minutes, 15 minutes, 1 hour, 6 hours, then once a day (`promoteWaiting` in `server/server.js`), and the third one in a row shows in Server Activity.
+- **"Works, add it" adds the game.** The job that adds play-tested games couldn't read the Firebase key (the secret has a line break in the middle of it, which Google's Python library turns down), so no approved game was ever added. `tools/apply_game_tests.py` now reads it the way the other tools do.
+- **A game file missing at its source comes from the GN 2.0 Server, then GitHub** (`gameFileElsewhere` in `sw.js`). When a repo is deleted, jsDelivr loses some of its files from one hour to the next; Antidisestablishmentarianism and FNAE Last Breath failed the game check that way while the server had every file.
+- **Read player reports** (Actions) can also read ideas (`type: feature`), with their votes.
+
 ## 2026-12-25 — Shell Shockers on the GN 2.0 Server
 - **Shell Shockers** (Multiplayer): the 2019 version (0.17.0), run entirely by the GN 2.0 Server with LegacyShell, a fan-made remake of the game's server and page, pinned to one commit. Its own self-updating isn't used.
 - **Bots fill public matches up to 6 players** and leave as people join (`GN_SHELL_FILL`). Their names start with "Bot". Private games have none.

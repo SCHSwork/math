@@ -197,6 +197,7 @@ function toggleGameMenu(ev) {
         ...(typeof currentEmulatorKeys === "function" && currentEmulatorKeys() ? [["joystick", "Controls (which key is which button)", () => showGameControls()]] : []),
         ...(typeof isFitOff === "function" ? [["expand", isFitOff(zone.id) ? "Fit game to screen: off" : "Fit game to screen: on", () => { toggleFitForGame(zone.id); openZone(zone); }]] : []),
         ...(typeof openSaveBackups === "function" && !(typeof isPartnerZone === "function" && isPartnerZone(zone)) ? [["save", "Save backups…", () => openSaveBackups(zone)]] : []),
+        ...(typeof openGameTune === "function" ? [["sliders", "Volume, speed and keys…", () => openGameTune()]] : []),
         "-",
         ...(typeof copyGameLink === "function" ? [["link", "Copy link to this game", () => copyGameLink(zone)]] : []),
         ...(typeof openGameLog === "function" ? [["search", "What the game said", () => openGameLog()]] : []),

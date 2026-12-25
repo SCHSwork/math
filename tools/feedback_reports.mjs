@@ -1,4 +1,5 @@
-// Dumps the bug reports players sent (feedback/<id>, type "bug") with their chat
+// Dumps the bug reports players sent (feedback/<id>, type "bug"; TYPE=feature for
+// their ideas, with how many votes each has) with their chat
 // messages, encrypted to a public key, so they can be read outside the Admin Panel.
 // The repo is public, so nothing readable goes in the log: the output is written to
 // $OUT as an RSA-wrapped AES-256-GCM blob only the key's owner can open.
@@ -20,7 +21,7 @@ const db = admin.firestore();
 
 const want = String(process.env.STATUS || "confirmed").split(",").map(s => s.trim()).filter(Boolean);
 const ts = t => (t && t.toDate ? t.toDate().toISOString() : t || null);
-const snap = await db.collection("feedback").where("type", "==", "bug").get();
+const snap = await db.collection("feedback").where("type", "==", process.env.TYPE === "feature" ? "feature" : "bug").get();
 const rows = [];
 for (const d of snap.docs) {
     const f = d.data();
@@ -29,7 +30,7 @@ for (const d of snap.docs) {
         const x = m.data(); return { at: ts(x.at), byMod: !!x.byMod || !!x.mod, by: x.username || x.by || "", text: String(x.text || "").slice(0, 600) };
     });
     rows.push({ id: d.id, status: f.status, category: f.category, title: f.title, details: f.details, gameId: f.gameId, gameName: f.gameName,
-        context: f.context, note: f.note || "", reviewedBy: f.reviewedBy || "", username: f.username || "", createdAt: ts(f.createdAt), reviewedAt: ts(f.reviewedAt), msgs });
+        context: f.context, votes: Object.keys(f.votes || {}).length + (Number(f.boost) || 0), note: f.note || "", reviewedBy: f.reviewedBy || "", username: f.username || "", createdAt: ts(f.createdAt), reviewedAt: ts(f.reviewedAt), msgs });
 }
 rows.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 const plain = Buffer.from(JSON.stringify(rows, null, 1));

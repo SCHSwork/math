@@ -652,6 +652,7 @@ function refusedRepoHook(MAP, SRC, T, MOVED) {
 async function adaptGameToMirrors(html) {
     if (typeof html !== "string") return html;
     html = await avoidRefusedRepos(html);
+    if (typeof addTuneHooks === "function") html = addTuneHooks(html);   // volume and movement keys (js/game-tune.js)
     html = fixUnityStreamingAssets(html);
     html = fixUnityStarter(html);
     // Links to githack (Smash Karts, AdVenture Capitalist: every file is relative to a

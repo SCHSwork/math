@@ -331,6 +331,10 @@ function restoreBackupFromFile(zone) {
 function gameMuteHook() {
     var muted = false;
     try { muted = !!(window.parent && window.parent !== window && window.parent.__gnmathMuted && window.parent.__gnmathMuted()); } catch (e) {}
+    // Volume for this game, 0 to 1 (⋯ More → Volume, speed and keys, js/game-tune.js)
+    var vol = 1;
+    try { if (window.parent && window.parent !== window && window.parent.__gnmathVolume) vol = window.parent.__gnmathVolume(); } catch (e) {}
+    if (!(vol >= 0 && vol <= 1)) vol = 1;
     var masters = [], media = [];
     try {
         var AN = window.AudioNode && AudioNode.prototype, ADN = window.AudioDestinationNode, OAC = window.OfflineAudioContext;
@@ -340,7 +344,7 @@ function gameMuteHook() {
                 if (ctx.__gnMaster) return ctx.__gnMaster;
                 var m = ctx.createGain();
                 m.__gnMaster = true;
-                m.gain.value = muted ? 0 : 1;
+                m.gain.value = muted ? 0 : vol;
                 conn.call(m, ctx.destination);
                 ctx.__gnMaster = m;
                 masters.push(m);
@@ -367,6 +371,29 @@ function gameMuteHook() {
             };
         }
     } catch (e) {}
+    // Music and video elements: the game sets and reads its own volume as always, and
+    // what's played is that times the player's. A sound sent through an engine
+    // (createMediaElementSource) is already turned down there.
+    var VD = null;
+    try {
+        VD = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "volume");
+        if (VD && VD.set && VD.configurable) {
+            Object.defineProperty(HTMLMediaElement.prototype, "volume", { configurable: true, enumerable: VD.enumerable,
+                get: function () { return this.__gnVol === undefined ? VD.get.call(this) : this.__gnVol; },
+                set: function (v) { VD.set.call(this, v); this.__gnVol = VD.get.call(this); if (vol !== 1) volEl(this); } });
+        } else VD = null;
+        var AC = window.BaseAudioContext && BaseAudioContext.prototype, ACP = window.AudioContext && AudioContext.prototype;
+        [AC, ACP].forEach(function (P) {
+            if (!P || !Object.prototype.hasOwnProperty.call(P, "createMediaElementSource")) return;
+            var make = P.createMediaElementSource;
+            P.createMediaElementSource = function (el) { var n = make.apply(this, arguments); el.__gnInEngine = true; volEl(el); return n; };
+        });
+    } catch (e) { VD = null; }
+    var volEl = function (el) {
+        if (!VD) return;
+        if (el.__gnVol === undefined) { if (vol === 1) return; el.__gnVol = VD.get.call(el); }
+        try { VD.set.call(el, el.__gnInEngine ? el.__gnVol : el.__gnVol * vol); } catch (e) {}
+    };
     var muteEl = function (el) {
         if (muted) { if (!el.muted) { el.muted = true; el.__gnMuted = true; } }
         else if (el.__gnMuted) { el.muted = false; el.__gnMuted = false; }
@@ -378,6 +405,7 @@ function gameMuteHook() {
             MP.play = function () {
                 if (media.indexOf(this) < 0) { media.push(this); if (media.length > 300) media.shift(); }
                 if (muted) muteEl(this);
+                volEl(this);
                 return play.apply(this, arguments);
             };
         }
@@ -388,9 +416,17 @@ function gameMuteHook() {
         try { if (window.parent.__gnmathToggleMute) { e.preventDefault(); e.stopPropagation(); window.parent.__gnmathToggleMute(); } } catch (err) {}
     }, true);
     window.__gnMuteInfo = function () { return { engines: masters.length, media: media.length, muted: muted }; };
+    window.__gnSetVolume = function (v) {
+        vol = v >= 0 && v <= 1 ? v : 1;
+        masters.forEach(function (g) { try { g.gain.value = muted ? 0 : vol; } catch (e) {} });
+        var els = [];
+        try { els = Array.prototype.slice.call(document.querySelectorAll("audio,video")); } catch (e) {}
+        els.concat(media).forEach(volEl);
+        try { Array.prototype.forEach.call(document.querySelectorAll("iframe"), function (f) { try { if (f.contentWindow.__gnSetVolume) f.contentWindow.__gnSetVolume(vol); } catch (e) {} }); } catch (e) {}
+    };
     window.__gnSetMuted = function (m) {
         muted = !!m;
-        masters.forEach(function (g) { try { g.gain.value = muted ? 0 : 1; } catch (e) {} });
+        masters.forEach(function (g) { try { g.gain.value = muted ? 0 : vol; } catch (e) {} });
         var els = [];
         try { els = Array.prototype.slice.call(document.querySelectorAll("audio,video")); } catch (e) {}
         els.concat(media).forEach(muteEl);

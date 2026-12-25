@@ -53,7 +53,8 @@ const CLOUD_DEVICE_ONLY_KEYS = new Set([
     "gnmath-presence-id", "gnmath-presence-shared", "gnmath-booted", "gnmath-live-shared",
     "gnmath-live-hash", "gnmath-live-save-slow2", "gnmath-error-queue", "gnmath-load-sizes",
     "gnmath-mirror-down-at", "gnmath-reach-day", "gnmath-partner-reach", "gnmath-home-cached",
-    "gnmath-home-visitor", "gnmath-lite-fx-detected"
+    "gnmath-home-visitor", "gnmath-lite-fx-detected",
+    "gnmath-game-speed"   // Faster graphics: for this device's graphics chip (js/game-tune.js)
 ]);
 function isCloudExcludedStorageKey(key) {
     return isProtectedStorageKey(key) || CLOUD_DEVICE_ONLY_KEYS.has(key) || key.startsWith("gnmath-cloud-") || key.startsWith("gnmath-cache-") || key.startsWith("firebase:")

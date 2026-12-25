@@ -58,6 +58,36 @@ await step("a game opens and closes", async () => {
     await page.evaluate(() => closeZone());
 });
 
+await step("volume, graphics and movement keys work in a game", async () => {
+    // A game page of our own, through the same steps as a real one
+    await page.evaluate(async () => {
+        zoneViewer.style.display = "flex";
+        currentGameId = "smoke-tune";
+        replaceZoneFrame();
+        const html = await adaptGameToMirrors(cleanGameHtml('<!doctype html><html><head></head><body style="margin:0"><canvas id="c" style="position:absolute;inset:0"></canvas><script>const fit = () => { c.width = innerWidth; c.height = innerHeight; }; addEventListener("resize", fit); fit(); window.keys = []; addEventListener("keydown", e => keys.push(e.code), true); window.ac = new AudioContext(); const o = ac.createOscillator(); o.connect(ac.destination); o.start();<\/script></body></html>'));
+        const d = zoneFrame.contentDocument;
+        d.open(); d.write(html); d.close();
+    });
+    await page.waitForTimeout(500);
+    const look = () => page.evaluate(() => { const w = zoneFrame.contentWindow, r = zoneFrame.getBoundingClientRect(); return { dots: w.c.width * w.c.height, size: [r.width, r.height].map(Math.round).join("x"), gain: w.ac.__gnMaster.gain.value, keys: w.keys.splice(0).join() }; });
+    const full = await look();
+    await page.evaluate(() => { openGameTune(); setGameSpeed("fast"); setGameVolume(40); setGameKeys("wasd"); });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { closeGameTune(); focusGame(); });
+    await page.keyboard.press("w");
+    const fast = await look();
+    await page.evaluate(() => { setGameSpeed("full"); setGameVolume(100); setGameKeys(""); });
+    await page.waitForTimeout(300);
+    const back = await look();
+    await page.evaluate(() => { closeZone(); for (const k of [TUNE_KEY, SPEED_KEY]) localStorage.removeItem(k); });
+    const wrong = [];
+    if (!(fast.dots < full.dots * 0.6) || fast.size !== full.size) wrong.push(`Faster: ${full.dots} dots at ${full.size} became ${fast.dots} at ${fast.size}`);
+    if (Math.abs(fast.gain - 0.4) > 0.01) wrong.push(`volume 40% gave ${fast.gain}`);
+    if (fast.keys !== "ArrowUp") wrong.push(`W as an arrow gave "${fast.keys}"`);
+    if (back.dots !== full.dots || back.gain !== 1) wrong.push("Full didn't put everything back");
+    if (wrong.length) throw new Error(wrong.join("; "));
+});
+
 // Each file loaded on demand, used the way the site does it: by calling its
 // stand-in (js/lazy.js), which loads the file and then runs the real function
 for (const [file, fn, args] of [["feedback", "openFeedback", []], ["submit", "openSubmitGame", []],
