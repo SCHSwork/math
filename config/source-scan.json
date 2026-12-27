@@ -1,36 +1,35 @@
 {
  "about": "Weekly source scan (tools/source_scan.mjs): repos jsDelivr started refusing, repos deleted from GitHub, and game files missing at their source",
- "updated": "2026-12-20T15:59:20.689Z",
- "repos": 343,
+ "updated": "2026-12-27T17:20:44.509Z",
+ "repos": 342,
  "addedOwners": [],
- "addedRepos": [],
+ "addedRepos": [
+  "jargdev/openWheels"
+ ],
  "deleted": [],
  "gone": [
   "ubg42/CutTheRopeGames",
-  "BluePotato102/MonkeyGG2",
-  "sfmemz/fbwgtheicetemple",
-  "Stypical/lacklack",
-  "sasa24s/Sphere-compile",
-  "Loddypof/gitapp",
   "malpig/HTML-Games-V2",
-  "yrgen73/12",
   "aukak/hollow-knight",
   "NotRexed/Unblocked-Games",
-  "Ieoldj-hs101082/Koans",
   "Deformed-steve/x",
   "deformed-steve/yohohoio",
   "wasmdotrip/Peak-Port",
-  "wasmdotrip/Clustertruck-Port",
-  "wasmdotrip/wasm.rip"
+  "wasmdotrip/Clustertruck-Port"
  ],
  "couldntCheck": [
   "OutRed/outredgames (GitHub rate limit)",
   "bobydob/godotpack (The operation was aborted due to timeout)",
   "outred/outredgames (GitHub rate limit)",
   "yrgen73/draw-cl (The operation was aborted due to timeout)",
+  "BluePotato102/MonkeyGG2 (The operation was aborted due to timeout)",
+  "sfmemz/fbwgtheicetemple (The operation was aborted due to timeout)",
   "yrgen73/Jtrigger (The operation was aborted due to timeout)",
   "Rabbibo/moto (The operation was aborted due to timeout)",
+  "Stypical/lacklack (The operation was aborted due to timeout)",
   "bobydob/JSEngine (The operation was aborted due to timeout)",
+  "sasa24s/Sphere-compile (The operation was aborted due to timeout)",
+  "Loddypof/gitapp (The operation was aborted due to timeout)",
   "HelloAmHuman/Papa-s-Cheeseria (no small file to try)",
   "LoloNiz/Freezeria (no small file to try)",
   "bobby762535/papas-hot-doggeria (no small file to try)",
@@ -41,21 +40,24 @@
   "Bjm2345/PapasSushiria (no small file to try)",
   "Throwaway10340122/PapasWingeria (no small file to try)",
   "lonya-k/aws (The operation was aborted due to timeout)",
+  "yrgen73/12 (The operation was aborted due to timeout)",
   "yrgen73/mineSW (The operation was aborted due to timeout)",
   "bavlin-san7990/react (The operation was aborted due to timeout)",
   "UGBONTOP/soniccdwasm (no small file to try)",
   "fedosyamamontova/httplibrary (The operation was aborted due to timeout)",
+  "Ieoldj-hs101082/Koans (The operation was aborted due to timeout)",
   "shayderrr/new (The operation was aborted due to timeout)",
+  "wasmdotrip/wasm.rip (The operation was aborted due to timeout)",
   "bubbls/pokemonhacker (no small file to try)",
   "s0n-1m-cr1n3/sc13nc3 (The operation was aborted due to timeout)",
   "matheveryday25/math (The operation was aborted due to timeout)"
  ],
  "missing": [
   {
-   "id": "3",
-   "name": "OvO 3 Dimensions",
+   "id": "11",
+   "name": "Stickman Hook",
    "files": [
-    "https://cdn.jsdelivr.net/gh/bubblfan/ovo-3-dimension@102179bf4242fd237c46c555ba154c2f325d351c/prebid4.12.0.js"
+    "https://fastly.jsdelivr.net/gh/taskmaster773/google-class@cd06df26d3c4d9f73c8151fc13f7b2dc27f3adda/stickman-hook/prebid4.12.0.js"
    ]
   },
   {
@@ -70,9 +72,8 @@
    "name": "Stacky Dash",
    "files": [
     "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@deb1b2add97f0d2eccb9d8c6a2fc540e54cd4a9e/stacky-dash/unarchiver.min.js",
-    "https://fastly.jsdelivr.net/gh/bubbls/youtube-playables@deb1b2add97f0d2eccb9d8c6a2fc540e54cd4a9e/stacky-dash/unarchiver.min.js",
-    "https://gcore.jsdelivr.net/gh/bubbls/youtube-playables@deb1b2add97f0d2eccb9d8c6a2fc540e54cd4a9e/stacky-dash/unarchiver.min.js",
     "https://testingcf.jsdelivr.net/gh/bubbls/youtube-playables@deb1b2add97f0d2eccb9d8c6a2fc540e54cd4a9e/stacky-dash/unarchiver.min.js",
+    "https://data.learnresearch.org/gh/bubbls/youtube-playables@deb1b2add97f0d2eccb9d8c6a2fc540e54cd4a9e/stacky-dash/unarchiver.min.js",
     "https://raw.githubusercontent.com/bubbls/youtube-playables/deb1b2add97f0d2eccb9d8c6a2fc540e54cd4a9e/stacky-dash/unarchiver.min.js"
    ]
   },
@@ -92,7 +93,7 @@
     "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@bf8ff775baa0b9d6e530315b2553db29093bca5a/retro-bowl/html5game/savedata2.ini",
     "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@bf8ff775baa0b9d6e530315b2553db29093bca5a/retro-bowl/html5game/savedata3.ini",
     "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@bf8ff775baa0b9d6e530315b2553db29093bca5a/retro-bowl/html5game/savedata4.ini",
-    "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@bf8ff775baa0b9d6e530315b2553db29093bca5a/retro-bowl/html5game/uniforms_custom_5.txt"
+    "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@bf8ff775baa0b9d6e530315b2553db29093bca5a/retro-bowl/html5game/savedata5.ini"
    ]
   },
   {
@@ -126,13 +127,6 @@
    ]
   },
   {
-   "id": "40",
-   "name": "Five Nights at Freddy's 3",
-   "files": [
-    "https://cdn.jsdelivr.net/gh/blazerida/fnaf@2bb119488b921da59a24521a2458a0a8272d9fd8/3/undefined/pages/home.html"
-   ]
-  },
-  {
    "id": "41",
    "name": "Five Nights at Freddy's 4",
    "files": [
@@ -143,8 +137,8 @@
    "id": "44",
    "name": "Ragdoll Hit",
    "files": [
-    "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/ragdoll-hit/null.json",
     "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/ragdoll-hit/null.html",
+    "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/ragdoll-hit/null.json",
     "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/ragdoll-hit/screenshots/4-small.jpg"
    ]
   },
@@ -159,8 +153,8 @@
    "id": "49",
    "name": "Vex 4",
    "files": [
-    "https://cdn.jsdelivr.net/gh/bubblfan/vex@0a8c9667e3ca81b70d82b388130fb75c65ad6699/4/cdn.fbrq/@orange-games/splash/assets/json/internal.json",
     "https://cdn.jsdelivr.net/gh/bubblfan/vex@0a8c9667e3ca81b70d82b388130fb75c65ad6699/4/cdn.fbrq/@orange-games/splash/assets/json/contracted.json",
+    "https://cdn.jsdelivr.net/gh/bubblfan/vex@0a8c9667e3ca81b70d82b388130fb75c65ad6699/4/cdn.fbrq/@orange-games/splash/assets/json/internal.json",
     "https://cdn.jsdelivr.net/gh/bubblfan/vex@0a8c9667e3ca81b70d82b388130fb75c65ad6699/4/cdn.fbrq/@orange-games/splash/assets/json/special.json",
     "https://cdn.jsdelivr.net/gh/bubblfan/vex@0a8c9667e3ca81b70d82b388130fb75c65ad6699/4/cdn.fbrq/@orange-games/splash/assets/json/sitelock.json",
     "https://cdn.jsdelivr.net/gh/bubblfan/vex@0a8c9667e3ca81b70d82b388130fb75c65ad6699/4/cdn.fbrq/@orange-games/splash/assets/json/games.json",
@@ -178,8 +172,9 @@
    "id": "78",
    "name": "Burrito Bison: Launcha Libre",
    "files": [
+    "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/images/progressFull.Dark.png",
     "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/images/progressLogo.Dark.png",
-    "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/images/progressFull.Dark.png"
+    "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@9cf433220236bb0471ab3a68ec8fe3e0a2799e36/images/progressEmpty.Dark.png"
    ]
   },
   {
@@ -190,6 +185,7 @@
     "https://fastly.jsdelivr.net/gh/ubg42/CutTheRopeGames@66c1b2087dd2ffdea86b7f81b6300e7b88a6de1f/og/scripts/detectmobilebrowser.js",
     "https://gcore.jsdelivr.net/gh/ubg42/CutTheRopeGames@66c1b2087dd2ffdea86b7f81b6300e7b88a6de1f/og/scripts/detectmobilebrowser.js",
     "https://testingcf.jsdelivr.net/gh/ubg42/CutTheRopeGames@66c1b2087dd2ffdea86b7f81b6300e7b88a6de1f/og/scripts/detectmobilebrowser.js",
+    "https://data.learnresearch.org/gh/ubg42/CutTheRopeGames@66c1b2087dd2ffdea86b7f81b6300e7b88a6de1f/og/scripts/detectmobilebrowser.js",
     "https://raw.githubusercontent.com/ubg42/CutTheRopeGames/66c1b2087dd2ffdea86b7f81b6300e7b88a6de1f/og/scripts/detectmobilebrowser.js",
     "https://cdn.jsdelivr.net/gh/ubg42/CutTheRopeGames@66c1b2087dd2ffdea86b7f81b6300e7b88a6de1f/og/images/page/game_bg.png"
    ]
@@ -209,6 +205,7 @@
     "https://fastly.jsdelivr.net/gh/wnasmile/LAMAR@bf8ff775baa0b9d6e530315b2553db29093bca5a/wordle/js/main.js",
     "https://gcore.jsdelivr.net/gh/wnasmile/LAMAR@bf8ff775baa0b9d6e530315b2553db29093bca5a/wordle/js/main.js",
     "https://testingcf.jsdelivr.net/gh/wnasmile/LAMAR@bf8ff775baa0b9d6e530315b2553db29093bca5a/wordle/js/main.js",
+    "https://data.learnresearch.org/gh/wnasmile/LAMAR@bf8ff775baa0b9d6e530315b2553db29093bca5a/wordle/js/main.js",
     "https://raw.githubusercontent.com/wnasmile/LAMAR/bf8ff775baa0b9d6e530315b2553db29093bca5a/wordle/js/main.js"
    ]
   },
@@ -240,8 +237,8 @@
    "files": [
     "https://cdn.jsdelivr.net/gh/bubbls/ruffle@895d0224580381ddd003fc2ab72afead3cf134ad/background.png",
     "https://cdn.jsdelivr.net/gh/bubbls/ruffle@895d0224580381ddd003fc2ab72afead3cf134ad/logo.png",
-    "https://cdn.jsdelivr.net/gh/bubbls/ruffle@895d0224580381ddd003fc2ab72afead3cf134ad/progress-bar-full-dark.png",
-    "https://cdn.jsdelivr.net/gh/bubbls/ruffle@895d0224580381ddd003fc2ab72afead3cf134ad/progress-bar-empty-dark.png"
+    "https://cdn.jsdelivr.net/gh/bubbls/ruffle@895d0224580381ddd003fc2ab72afead3cf134ad/progress-bar-empty-dark.png",
+    "https://cdn.jsdelivr.net/gh/bubbls/ruffle@895d0224580381ddd003fc2ab72afead3cf134ad/progress-bar-full-dark.png"
    ]
   },
   {
@@ -249,6 +246,13 @@
    "name": "osu!",
    "files": [
     "https://cdn.jsdelivr.net/gh/MartinMMCyt/osu@65e500d1cb100306acbfeffb310c84294da933c4/undefined/pages/home.html"
+   ]
+  },
+  {
+   "id": "147",
+   "name": "Angry Birds Showdown",
+   "files": [
+    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/angry-birds-showdown/thisisnotfacebook"
    ]
   },
   {
@@ -263,14 +267,14 @@
    "id": "149",
    "name": "Ball Blast",
    "files": [
-    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/justino.png",
-    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/leandro.png",
-    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/lana.png",
-    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/alikhan.png",
-    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/evie.png",
-    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/daniel.png",
-    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/akhmad.png",
-    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/nicomedes.png"
+    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/ridwan.png",
+    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/vanessa.png",
+    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/sophie.png",
+    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/nicomedes.png",
+    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/pratibha.png",
+    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/gonzalo.png",
+    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/olivia.png",
+    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/ball-blast/assets/bots/isaac.png"
    ]
   },
   {
@@ -278,13 +282,13 @@
    "name": "Pac-Man Superfast",
    "files": [
     "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/pac-man-superfast/asset/PAC-MAN_SFX/NBGI-0001_02.mp3",
+    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/pac-man-superfast/asset/PAC-MAN_SFX/NBGI-0001_04.mp3",
     "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/pac-man-superfast/asset/PAC-MAN_SFX/NBGI-0001_01.mp3",
     "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/pac-man-superfast/asset/PAC-MAN_SFX/NBGI-0001_03_part.mp3",
-    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/pac-man-superfast/asset/PAC-MAN_SFX/NBGI-0001_04.mp3",
     "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/pac-man-superfast/asset/PAC-MAN_SFX/NBGI-0001_05.mp3",
     "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/pac-man-superfast/asset/PAC-MAN_SFX/NBGI-0001_07.mp3",
-    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/pac-man-superfast/asset/PAC-MAN_SFX/NBGI-0001_08.mp3",
-    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/pac-man-superfast/asset/PAC-MAN_SFX/NBGI-0001_06.mp3"
+    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/pac-man-superfast/asset/PAC-MAN_SFX/NBGI-0001_06.mp3",
+    "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@7a07c4e4e329f22db1493829dafaa992c62bc783/pac-man-superfast/asset/PAC-MAN_SFX/NBGI-0001_09.mp3"
    ]
   },
   {
@@ -556,6 +560,13 @@
    ]
   },
   {
+   "id": "427",
+   "name": "OMORI",
+   "files": [
+    "https://data.learnresearch.org/gh/genizy/web-port@4e018d7f2ca2b3d77ecfd0123d2926421e2b26a5/omori-fixed/"
+   ]
+  },
+  {
    "id": "428",
    "name": "Five Nights at Freddy's 4: Halloween",
    "files": [
@@ -685,27 +696,6 @@
    ]
   },
   {
-   "id": "523",
-   "name": "Touhou Mother",
-   "files": [
-    "https://cdn.jsdelivr.net/gh/aukak/gameports@main/touhou%20mother/index.js"
-   ]
-  },
-  {
-   "id": "528",
-   "name": "SpongeBob SquarePants: Squidward's Sizzlin' Scare",
-   "files": [
-    "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver@f7553d10209f816c80ea9b8fb4e2342fc9750777/spongebob-sizzle/assets/bootstrap/config/translation_kr.xml",
-    "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver@f7553d10209f816c80ea9b8fb4e2342fc9750777/spongebob-sizzle/assets/bootstrap/config/translation_la.xml",
-    "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver@f7553d10209f816c80ea9b8fb4e2342fc9750777/spongebob-sizzle/assets/bootstrap/ui/loading_spinner.png",
-    "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver@f7553d10209f816c80ea9b8fb4e2342fc9750777/spongebob-sizzle/assets/bootstrap/config/translation_en.xml",
-    "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver@f7553d10209f816c80ea9b8fb4e2342fc9750777/spongebob-sizzle/assets/bootstrap/config/translation_cn.xml",
-    "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver@f7553d10209f816c80ea9b8fb4e2342fc9750777/spongebob-sizzle/assets/bootstrap/config/config.xml",
-    "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver@f7553d10209f816c80ea9b8fb4e2342fc9750777/spongebob-sizzle/assets/bootstrap/audio/silent.mp3",
-    "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver@f7553d10209f816c80ea9b8fb4e2342fc9750777/spongebob-sizzle/assets/bootstrap/ui/loading_panel.jpg"
-   ]
-  },
-  {
    "id": "531",
    "name": "SpongeBob SquarePants: The Kah-Ray-Tay Squid",
    "files": [
@@ -714,13 +704,6 @@
     "https://gcore.jsdelivr.net/gh/waycrosspublicmedia/_scripts@latest/swfobject.js",
     "https://testingcf.jsdelivr.net/gh/waycrosspublicmedia/_scripts@latest/swfobject.js",
     "https://raw.githubusercontent.com/waycrosspublicmedia/_scripts/HEAD/swfobject.js"
-   ]
-  },
-  {
-   "id": "536",
-   "name": "Cat Connection",
-   "files": [
-    "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver@f7553d10209f816c80ea9b8fb4e2342fc9750777/catconnection/index.wasm"
    ]
   },
   {
@@ -1122,13 +1105,6 @@
    ]
   },
   {
-   "id": "777",
-   "name": "Outhold",
-   "files": [
-    "https://raw.githubusercontent.com/shayderrr/new/206c998cd5a35e4a5ae132f132e3cd5292e5328c/13820450-1489126/index.js"
-   ]
-  },
-  {
    "id": "785",
    "name": "Web Dashers",
    "files": [
@@ -1258,17 +1234,22 @@
    ]
   },
   {
-   "id": "915",
-   "name": "Famidash D-Sides",
-   "files": [
-    "https://cdn.jsdelivr.net/gh/freebuisness/covers@main/915.png"
-   ]
-  },
-  {
    "id": "100996",
    "name": "Game 100996",
    "files": [
     "https://cdn.jsdelivr.net/gh/SCHSwork/GN-originals@main/games/kittens-game/build.version.json"
+   ]
+  },
+  {
+   "id": "300039",
+   "name": "three",
+   "files": [
+    "https://cdn.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/three/Build/three.data00",
+    "https://cdn.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/three/Build/three.data02",
+    "https://cdn.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/three/Build/three.data01",
+    "https://cdn.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/three/Build/three.wasm00",
+    "https://cdn.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/three/Build/three.wasm01",
+    "https://cdn.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/three/Build/three.wasm02"
    ]
   },
   {
@@ -1286,6 +1267,13 @@
    ]
   },
   {
+   "id": "300050",
+   "name": "Caseoh Basic's",
+   "files": [
+    "https://cdn.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/caseoh/Build/web.data.unityweb.part2"
+   ]
+  },
+  {
    "id": "300051",
    "name": "Cat Burglar",
    "files": [
@@ -1293,8 +1281,15 @@
     "https://fastly.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
     "https://gcore.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
     "https://testingcf.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
-    "https://raw.githubusercontent.com/matheveryday25/math/d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
-    "https://cdn.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/robcat/cat.swf"
+    "https://data.learnresearch.org/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
+    "https://raw.githubusercontent.com/matheveryday25/math/d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js"
+   ]
+  },
+  {
+   "id": "300052",
+   "name": "Cheese Champers 3D",
+   "files": [
+    "https://cdn.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/cheese/Build/CheeseChompers3dWebUpdate.data.unityweb.part2"
    ]
   },
   {
@@ -1312,48 +1307,47 @@
    ]
   },
   {
-   "id": "300059",
-   "name": "Flying Gorilla",
+   "id": "300057",
+   "name": "Dash.IO",
    "files": [
-    "https://cdn.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/gorilla/Build/vb.data.part2"
+    "https://cdn.jsdelivr.net/gh/netclassroom/5567799@83c34088fe846f5e879640da16902795beb64a28/Build/TPG_DashParty_V05.data.unityweb.part4"
    ]
   },
   {
    "id": "300063",
    "name": "FNF vs Kapi",
    "files": [
-    "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/kapi/flixel/fonts/nokiafc22.woff",
     "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/kapi/assets/fonts/pixel.woff",
     "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/kapi/assets/fonts/vcr.woff",
+    "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/kapi/flixel/fonts/nokiafc22.woff",
     "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/kapi/flixel/fonts/monsterrat.woff",
-    "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/kapi/flixel/fonts/nokiafc22.ttf",
     "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/kapi/assets/fonts/vcr.ttf",
-    "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/kapi/flixel/fonts/monsterrat.ttf",
-    "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/kapi/assets/fonts/pixel.otf"
+    "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/kapi/assets/fonts/pixel.otf",
+    "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/kapi/flixel/fonts/nokiafc22.ttf"
    ]
   },
   {
    "id": "300064",
    "name": "FNF vs Lullaby",
    "files": [
-    "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@073b2f4f1e5bf5ad0b7ef794498f7fd025729694/hypno-v2/flixel/fonts/nokiafc22.woff",
     "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@073b2f4f1e5bf5ad0b7ef794498f7fd025729694/hypno-v2/flixel/fonts/monsterrat.woff",
-    "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@073b2f4f1e5bf5ad0b7ef794498f7fd025729694/hypno-v2/flixel/fonts/nokiafc22.ttf",
-    "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@073b2f4f1e5bf5ad0b7ef794498f7fd025729694/hypno-v2/flixel/fonts/monsterrat.ttf"
+    "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@073b2f4f1e5bf5ad0b7ef794498f7fd025729694/hypno-v2/flixel/fonts/nokiafc22.woff",
+    "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@073b2f4f1e5bf5ad0b7ef794498f7fd025729694/hypno-v2/flixel/fonts/monsterrat.ttf",
+    "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@073b2f4f1e5bf5ad0b7ef794498f7fd025729694/hypno-v2/flixel/fonts/nokiafc22.ttf"
    ]
   },
   {
    "id": "300065",
    "name": "FNF vs Mario",
    "files": [
+    "https://cdn.jsdelivr.net/gh/mll-enh/diesmosfilehost@8679c0fe47a99f5657f04958fd06c5abdaa4a6b9/MM/assets/fonts/arial-rounded-mt-bold.woff",
     "https://cdn.jsdelivr.net/gh/mll-enh/diesmosfilehost@8679c0fe47a99f5657f04958fd06c5abdaa4a6b9/MM/assets/fonts/BIOSSmall.woff",
     "https://cdn.jsdelivr.net/gh/mll-enh/diesmosfilehost@8679c0fe47a99f5657f04958fd06c5abdaa4a6b9/MM/assets/fonts/BIOSNormal.woff",
-    "https://cdn.jsdelivr.net/gh/mll-enh/diesmosfilehost@8679c0fe47a99f5657f04958fd06c5abdaa4a6b9/MM/assets/fonts/arial-rounded-mt-bold.woff",
-    "https://cdn.jsdelivr.net/gh/mll-enh/diesmosfilehost@8679c0fe47a99f5657f04958fd06c5abdaa4a6b9/MM/assets/fonts/Mario64.woff",
-    "https://cdn.jsdelivr.net/gh/mll-enh/diesmosfilehost@8679c0fe47a99f5657f04958fd06c5abdaa4a6b9/MM/assets/fonts/mariones.woff",
-    "https://cdn.jsdelivr.net/gh/mll-enh/diesmosfilehost@8679c0fe47a99f5657f04958fd06c5abdaa4a6b9/MM/assets/fonts/ModernDOS.woff",
+    "https://cdn.jsdelivr.net/gh/mll-enh/diesmosfilehost@8679c0fe47a99f5657f04958fd06c5abdaa4a6b9/MM/assets/fonts/mario2.woff",
     "https://cdn.jsdelivr.net/gh/mll-enh/diesmosfilehost@8679c0fe47a99f5657f04958fd06c5abdaa4a6b9/MM/assets/fonts/pixel.woff",
-    "https://cdn.jsdelivr.net/gh/mll-enh/diesmosfilehost@8679c0fe47a99f5657f04958fd06c5abdaa4a6b9/MM/assets/fonts/pixelate-7.woff"
+    "https://cdn.jsdelivr.net/gh/mll-enh/diesmosfilehost@8679c0fe47a99f5657f04958fd06c5abdaa4a6b9/MM/assets/fonts/ModernDOS.woff",
+    "https://cdn.jsdelivr.net/gh/mll-enh/diesmosfilehost@8679c0fe47a99f5657f04958fd06c5abdaa4a6b9/MM/assets/fonts/Mario64.woff",
+    "https://cdn.jsdelivr.net/gh/mll-enh/diesmosfilehost@8679c0fe47a99f5657f04958fd06c5abdaa4a6b9/MM/assets/fonts/mariones.woff"
    ]
   },
   {
@@ -1362,12 +1356,12 @@
    "files": [
     "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/maths@19a7910572966b9604b81bf6e9b85cacacc785ab/pibby2/assets/fonts/vcr.woff",
     "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/maths@19a7910572966b9604b81bf6e9b85cacacc785ab/pibby2/assets/fonts/pixel.woff",
-    "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/maths@19a7910572966b9604b81bf6e9b85cacacc785ab/pibby2/flixel/fonts/monsterrat.woff",
     "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/maths@19a7910572966b9604b81bf6e9b85cacacc785ab/pibby2/flixel/fonts/nokiafc22.woff",
+    "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/maths@19a7910572966b9604b81bf6e9b85cacacc785ab/pibby2/flixel/fonts/monsterrat.woff",
     "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/maths@19a7910572966b9604b81bf6e9b85cacacc785ab/pibby2/assets/fonts/vcr.ttf",
     "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/maths@19a7910572966b9604b81bf6e9b85cacacc785ab/pibby2/assets/fonts/pixel.otf",
-    "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/maths@19a7910572966b9604b81bf6e9b85cacacc785ab/pibby2/flixel/fonts/monsterrat.ttf",
-    "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/maths@19a7910572966b9604b81bf6e9b85cacacc785ab/pibby2/flixel/fonts/nokiafc22.ttf"
+    "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/maths@19a7910572966b9604b81bf6e9b85cacacc785ab/pibby2/flixel/fonts/nokiafc22.ttf",
+    "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/maths@19a7910572966b9604b81bf6e9b85cacacc785ab/pibby2/flixel/fonts/monsterrat.ttf"
    ]
   },
   {
@@ -1385,13 +1379,13 @@
    "name": "FNF vs Tricky",
    "files": [
     "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/tricky/assets/clown/images/tahoma-bold.woff",
+    "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/tricky/assets/fonts/impact.woff",
     "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/tricky/assets/fonts/tahoma-bold.woff",
+    "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/tricky/assets/fonts/pixel.woff",
     "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/tricky/assets/fonts/vcr.woff",
     "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/tricky/flixel/fonts/nokiafc22.woff",
-    "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/tricky/assets/fonts/pixel.woff",
-    "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/tricky/assets/fonts/impact.woff",
-    "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/tricky/assets/fonts/vcr.ttf",
-    "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/tricky/assets/fonts/tahoma-bold.ttf"
+    "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/tricky/flixel/fonts/monsterrat.woff",
+    "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/tricky/assets/clown/images/tahoma-bold.ttf"
    ]
   },
   {
@@ -1409,6 +1403,7 @@
     "https://fastly.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
     "https://gcore.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
     "https://testingcf.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
+    "https://data.learnresearch.org/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
     "https://raw.githubusercontent.com/matheveryday25/math/d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js"
    ]
   },
@@ -1427,6 +1422,7 @@
     "https://fastly.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
     "https://gcore.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
     "https://testingcf.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
+    "https://data.learnresearch.org/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
     "https://raw.githubusercontent.com/matheveryday25/math/d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js"
    ]
   },
@@ -1457,6 +1453,7 @@
     "https://fastly.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
     "https://gcore.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
     "https://testingcf.jsdelivr.net/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
+    "https://data.learnresearch.org/gh/matheveryday25/math@d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js",
     "https://raw.githubusercontent.com/matheveryday25/math/d499da713cdc25bb556bf42921dc8dc80f241ef5/quiz/js/main.js"
    ]
   },
@@ -1472,6 +1469,15 @@
    "name": "Lazy Jump 3D",
    "files": [
     "https://cdn.jsdelivr.net/gh/selenite-cc/selenite-old@9c743188888af0986c8c7b293dbac8f9e421a4ee/lazyjump3d/TemplateData/logo.png"
+   ]
+  },
+  {
+   "id": "400057",
+   "name": "Sandtrix",
+   "files": [
+    "https://cdn.jsdelivr.net/gh/selenite-cc/selenite-old@9c743188888af0986c8c7b293dbac8f9e421a4ee/sandtrix/imgui.js",
+    "https://cdn.jsdelivr.net/gh/selenite-cc/selenite-old@9c743188888af0986c8c7b293dbac8f9e421a4ee/sandtrix/box2D.wasm.js",
+    "https://cdn.jsdelivr.net/gh/selenite-cc/selenite-old@9c743188888af0986c8c7b293dbac8f9e421a4ee/sandtrix/bullet.wasm.js"
    ]
   },
   {
@@ -1515,20 +1521,20 @@
    "files": [
     "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/crazy-bikes/files/assets/159741465/1/Particle%20Sphere.glb",
     "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/crazy-bikes/files/assets/118392733/1/Snow01.png",
+    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/crazy-bikes/files/assets/157156588/1/Kessemus.mp3",
     "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/crazy-bikes/files/assets/118392811/1/Low%20Poly%20Christmas%20Skybox-cube_posx.png",
     "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/crazy-bikes/files/assets/118392563/1/Low%20Poly%20Christmas%20Skybox-cube_negx.png",
-    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/crazy-bikes/files/assets/118392731/1/Low%20Poly%20Christmas%20Skybox-cube_posy.png",
     "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/crazy-bikes/files/assets/118391679/1/Low%20Poly%20Christmas%20Skybox-cube_negy.png",
-    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/crazy-bikes/files/assets/118392767/1/Low%20Poly%20Christmas%20Skybox-cube_posz.png",
-    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/crazy-bikes/files/assets/157156588/1/Kessemus.mp3"
+    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/crazy-bikes/files/assets/118392731/1/Low%20Poly%20Christmas%20Skybox-cube_posy.png",
+    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/crazy-bikes/files/assets/118392767/1/Low%20Poly%20Christmas%20Skybox-cube_posz.png"
    ]
   },
   {
    "id": "500056",
    "name": "Grand Prix Hero",
    "files": [
-    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/grandprixhero/assets/__PreloaderBg.png",
-    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/grandprixhero/assets/__PreloaderFg.png"
+    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/grandprixhero/assets/__PreloaderFg.png",
+    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/grandprixhero/assets/__PreloaderBg.png"
    ]
   },
   {
@@ -1546,6 +1552,7 @@
     "https://fastly.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/horde-killer-you-vs-100/scr.js",
     "https://gcore.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/horde-killer-you-vs-100/scr.js",
     "https://testingcf.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/horde-killer-you-vs-100/scr.js",
+    "https://data.learnresearch.org/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/horde-killer-you-vs-100/scr.js",
     "https://raw.githubusercontent.com/55gms/assets/eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/horde-killer-you-vs-100/scr.js"
    ]
   },
@@ -1553,17 +1560,9 @@
    "id": "500115",
    "name": "Retro Highway",
    "files": [
-    "https://fastly.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/retro-highway/retrohighway/RetroHighway_texture_0.png",
-    "https://fastly.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/retro-highway/retrohighway/extra.dat",
-    "https://fastly.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/retro-highway/retrohighway/savedata.ini"
-   ]
-  },
-  {
-   "id": "500132",
-   "name": "Soccer REAL",
-   "files": [
-    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/soccer-real/images/keeper_green.jpg",
-    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/soccer-real/images/norway.jpg"
+    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/retro-highway/retrohighway/RetroHighway_texture_0.png",
+    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/retro-highway/retrohighway/extra.dat",
+    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/retro-highway/retrohighway/savedata.ini"
    ]
   },
   {
@@ -1577,9 +1576,9 @@
    "id": "500142",
    "name": "Stickman Climb 3D",
    "files": [
-    "https://fastly.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/stickman-climb-3d/js/index.mjs",
-    "https://fastly.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/stickman-climb-3d/files/assets/234240849/1/JingleBellsOptimized.mp3",
-    "https://fastly.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/stickman-climb-3d/files/assets/234241134/1/ChristmasTexture.png"
+    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/stickman-climb-3d/js/index.mjs",
+    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/stickman-climb-3d/files/assets/234240849/1/JingleBellsOptimized.mp3",
+    "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/stickman-climb-3d/files/assets/234241134/1/ChristmasTexture.png"
    ]
   },
   {
@@ -1639,18 +1638,19 @@
    "id": "990003",
    "name": "Subway Surfers: Beijing",
    "files": [
+    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/subwaysurfersbeijing/fonts/torus-bold-webfont.woff2",
+    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/subwaysurfersbeijing/screenshots/1-small.jpg",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/subwaysurfersbeijing/screenshots/1-small.png",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/subwaysurfersbeijing/screenshots/1.jpg",
-    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/subwaysurfersbeijing/screenshots/1.png",
-    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/subwaysurfersbeijing/fonts/torus-bold-webfont.woff2"
+    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/subwaysurfersbeijing/screenshots/1.png"
    ]
   },
   {
    "id": "990004",
    "name": "Subway Surfers: Monaco",
    "files": [
-    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/subwaysurfersmonaco/screenshots/1-small.jpg",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/subwaysurfersmonaco/torus-bold-webfont.woff2",
+    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/subwaysurfersmonaco/screenshots/1-small.jpg",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/subwaysurfersmonaco/screenshots/1-small.png",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/subwaysurfersmonaco/screenshots/1.jpg",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/subwaysurfersmonaco/screenshots/1.png"
@@ -1660,8 +1660,8 @@
    "id": "990122",
    "name": "Amidst the Clouds",
    "files": [
-    "https://fastly.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/amidst-the-clouds/Clouds/tph_HTML5Fixes.js",
-    "https://fastly.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/amidst-the-clouds/Clouds/Save.ini"
+    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/amidst-the-clouds/Clouds/tph_HTML5Fixes.js",
+    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/amidst-the-clouds/Clouds/Save.ini"
    ]
   },
   {
@@ -1670,26 +1670,18 @@
    "files": [
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/boxing-physics/unity-disable.png",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/boxing-physics/maximize-icon.png",
-    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/boxing-physics/config/TemplateData53/loadingbar.png",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/boxing-physics/webgl-enable.png",
+    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/boxing-physics/config/TemplateData53/gears.gif",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/boxing-physics/config/TemplateData53/fullbar.png",
-    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/boxing-physics/config/TemplateData53/gears.gif"
+    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/boxing-physics/config/TemplateData53/loadingbar.png"
    ]
   },
   {
    "id": "990141",
    "name": "Dunkers Fight 2P",
    "files": [
-    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/dunkers-fight/TemplateData/img/browser-chrome.png",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/dunkers-fight/TemplateData/img/browser-firefox.png",
-    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/dunkers-fight/TemplateData/img/browser-safari.png"
-   ]
-  },
-  {
-   "id": "990142",
-   "name": "Eat.io",
-   "files": [
-    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/eatio/TemplateData/loader.js"
+    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/dunkers-fight/TemplateData/img/browser-chrome.png"
    ]
   },
   {
@@ -1698,9 +1690,7 @@
    "files": [
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/fliphero/fonts/torus-bold-webfont.woff2",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/fliphero/fonts/torus-bold-webfont.woff",
-    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/fliphero/prebid4.12.0.js",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/fliphero/screenshots/1-small.jpg",
-    "https://raw.githubusercontent.com/Avioso/strongdog/f85f28d947e1bb06696246f47ba446d02d56a33d/html/fliphero/",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/fliphero/screenshots/1-small.png",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/fliphero/screenshots/1.jpg",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/fliphero/screenshots/1.png"
@@ -1713,22 +1703,21 @@
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/funnyshooter/v2",
     "https://fastly.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/funnyshooter/v2",
     "https://gcore.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/funnyshooter/v2",
-    "https://testingcf.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/funnyshooter/v2",
-    "https://raw.githubusercontent.com/Avioso/strongdog/f85f28d947e1bb06696246f47ba446d02d56a33d/html/funnyshooter/v2"
+    "https://testingcf.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/funnyshooter/v2"
    ]
   },
   {
    "id": "990153",
    "name": "Horse Master",
    "files": [
-    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/hearse%20mster/apartmentday",
-    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/hearse%20mster/apartmentday2",
-    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/hearse%20mster/apartmentdusk",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/hearse%20mster/alleydaydone",
+    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/hearse%20mster/apartmentday",
+    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/hearse%20mster/apartmentdusk",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/hearse%20mster/alleyday1",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/hearse%20mster/alleyday2",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/hearse%20mster/alleydaydusk",
-    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/hearse%20mster/apartmentdaydone"
+    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/hearse%20mster/horsemaster",
+    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/hearse%20mster/apartmentday2"
    ]
   },
   {
@@ -1741,8 +1730,14 @@
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/picky-package/prebid4.12.0.js",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/picky-package/screenshots/1-small.png",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/picky-package/screenshots/1.jpg",
-    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/picky-package/screenshots/1.png",
-    "https://raw.githubusercontent.com/Avioso/strongdog/f85f28d947e1bb06696246f47ba446d02d56a33d/html/picky-package/"
+    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/picky-package/screenshots/1.png"
+   ]
+  },
+  {
+   "id": "990166",
+   "name": "Retrohaunt",
+   "files": [
+    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/retrohaunt/levels.png"
    ]
   },
   {
@@ -1752,15 +1747,13 @@
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/steal-this-election/scripts/scr.js",
     "https://fastly.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/steal-this-election/scripts/scr.js",
     "https://gcore.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/steal-this-election/scripts/scr.js",
-    "https://testingcf.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/steal-this-election/scripts/scr.js",
-    "https://raw.githubusercontent.com/Avioso/strongdog/f85f28d947e1bb06696246f47ba446d02d56a33d/html/steal-this-election/scripts/scr.js"
+    "https://testingcf.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/steal-this-election/scripts/scr.js"
    ]
   },
   {
    "id": "990181",
    "name": "Weave Silk",
    "files": [
-    "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/weavesilk/font/DINWeb.woff",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/weavesilk/font/ss-social/ss-social-regular.woff",
     "https://cdn.jsdelivr.net/gh/Avioso/strongdog@f85f28d947e1bb06696246f47ba446d02d56a33d/html/weavesilk/font/ss-social/ss-social-regular.ttf"
    ]
