@@ -2,6 +2,14 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-29 — Easier to find games
+- **Genre buttons** above All games: Shooter, Racing, 2 player, Horror and more, one press each (`js/browse.js`). The full list is still under Sort & filter.
+- **Most popular games first:** All games used to open with "-3", "-b" and "08800 Space Organizer" for anyone who hadn't picked a sort. Change it for yourself in Settings, or for everyone in the Owner Panel's new-visitor defaults.
+- **Ask for this game:** a search that finds nothing now shows games with a close name and a button that counts as a vote to add it. Staff see the most wanted games in Admin Panel → New games. It sends only the name typed and the random browser number play counts use, not the account.
+- A search says so when the game is turned off, or when your filters are what's hiding it.
+- **The New row is never nearly empty:** in a quiet week it's filled up with the games added just before.
+- **Fixed: games staff approve can go live again.** The job that adds them had failed on every run since December 24, because the saved Firebase key has real line breaks in it (`tools/apply_game_tests.py`).
+
 ## 2026-12-25 — Shell Shockers on the GN 2.0 Server
 - **Shell Shockers** (Multiplayer): the 2019 version (0.17.0), run entirely by the GN 2.0 Server with LegacyShell, a fan-made remake of the game's server and page, pinned to one commit. Its own self-updating isn't used.
 - **Bots fill public matches up to 6 players** and leave as people join (`GN_SHELL_FILL`). Their names start with "Bot". Private games have none.

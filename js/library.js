@@ -343,7 +343,10 @@ function renderPersonalRows() {
     });
 }
 // ── New games row (added in the last 2 weeks, newest first) ─────────────────
-const NEW_ROW_DAYS = 14, NEW_ROW_MAX = 24;
+// In a quiet week the row would be one card and a lot of empty space, so it's
+// filled up with the games added just before. The number on the tab only counts
+// the ones from the last 2 weeks.
+const NEW_ROW_DAYS = 14, NEW_ROW_MAX = 24, NEW_ROW_MIN = 12;
 function renderNewRow() {
     const wrap = document.getElementById("newGamesWrapper");
     if (!wrap || !Array.isArray(zones) || !zones.length || !addedDates) return;
@@ -354,6 +357,11 @@ function renderNewRow() {
     const grid = document.getElementById("newZones");
     clearCards(grid);
     all.slice(0, NEW_ROW_MAX).forEach(z => grid.appendChild(createZoneCard(z)));
+    if (all.length < NEW_ROW_MIN) {
+        const have = new Set(all.map(z => String(z.id)));
+        zones.filter(z => !have.has(String(z.id)) && !isZoneDisabled(z.id) && !(z.special || []).includes("js13k")).sort(compareAdded)
+            .slice(0, NEW_ROW_MIN - all.length).forEach(z => grid.appendChild(createZoneCard(z)));
+    }
     if (all.length > NEW_ROW_MAX) {
         // Last tile: the rest, through the New filter
         const more = document.createElement("button");

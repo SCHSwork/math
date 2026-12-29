@@ -50,6 +50,23 @@ await step("search finds a game", async () => {
     await page.evaluate(() => filterZones());
 });
 
+await step("genre buttons filter the list", async () => {
+    await wait(() => !document.getElementById("genreChips").hidden);
+    await page.click('.genre-chip[data-genre="racing"]');
+    await wait(() => zones.length && document.querySelectorAll(".zone-item").length && [...document.querySelectorAll("#container .zone-item")].every(c => zoneGenres(zones.find(z => String(z.id) === c.dataset.id)).has("racing")));
+    await page.click('.genre-chip[data-genre="all"]');
+    await wait(() => !document.getElementById("homeTabs").hidden);
+});
+
+await step("a search that finds nothing offers to ask for the game", async () => {
+    await page.click("#searchBar");
+    await page.keyboard.type("qqzzxx jjkkvv", { delay: 20 });
+    await wait(() => /Ask for this game/.test(document.querySelector(".no-match")?.textContent || ""));
+    await page.keyboard.press("Control+A");
+    await page.keyboard.press("Backspace");
+    await wait(() => document.querySelectorAll("#container .zone-item").length > 20);
+});
+
 await step("a game opens and closes", async () => {
     await page.evaluate(() => openZone(zones.find(z => /^2048$/i.test(z.name)) || zones.find(z => Number(z.id) > 0 && z.url && !z.newTab)));
     await wait(() => document.getElementById("zoneViewer").style.display === "flex");

@@ -1940,16 +1940,47 @@ async function sendGameTest(z, status, note, bar) {
 // The game library is pinned to its last clean version (October 10, 2026), so
 // games it adds later are hidden. Admins and the owner get a notice when new
 // ones appear, so each can be checked and added safely (e.g. to GN Originals).
+// Games players searched for, didn't find and pressed "Ask for this game" on
+// (js/browse.js), most wanted first. Kept on the GN 2.0 Server.
+async function renderWantedGames() {
+    const box = document.getElementById("admin-wanted");
+    if (!box) return;
+    const head = `<h3 class="newgame-head">Most wanted games</h3>`;
+    const auth = async () => ({ Authorization: "Bearer " + await cloudUser.getIdToken() });
+    let d = null;
+    box.innerHTML = head + `<p class="admin-summary">Loading…</p>`;
+    try {
+        const r = await fetch(HOME_SERVER + "/api/want", { headers: await auth(), cache: "no-store" });
+        if (r.ok) d = await r.json();
+    } catch {}
+    if (!d) { box.innerHTML = head + `<p class="admin-summary">Couldn't reach the GN 2.0 Server right now.</p>`; return; }
+    if (!d.items.length) { box.innerHTML = head + `<p class="admin-summary">Nobody has asked for a game yet. When a search finds nothing, players can press "Ask for this game", and it's counted here.</p>`; return; }
+    // The site may have it by now
+    const have = name => zones.find(z => normText(z.name) === normText(name));
+    box.innerHTML = head + `<p class="admin-summary">Games players searched for and couldn't find. One vote per browser.</p>
+        <div class="admin-list wanted-list">${d.items.map(w => `<div class="newgame-row"><div><b>${escapeHtmlText(w.name)}</b><div class="newgame-meta">${w.n} ${w.n === 1 ? "player wants" : "players want"} it · last asked ${escapeHtmlText(timeAgo(new Date(w.last).toISOString()))}${have(w.name) ? " · on the site now" : ""}</div></div>
+            <button type="button" class="newgame-btn" data-unwant="${escapeHtmlText(w.key)}">Remove</button></div>`).join("")}</div>`;
+    box.querySelectorAll("[data-unwant]").forEach(b => b.onclick = async () => {
+        b.disabled = true;
+        try {
+            const r = await fetch(HOME_SERVER + "/api/want/clear", { method: "POST", headers: { ...await auth(), "Content-Type": "application/json" }, body: JSON.stringify({ key: b.dataset.unwant }) });
+            if (!r.ok) throw new Error(r.status);
+            b.closest(".newgame-row").remove();
+        } catch { b.disabled = false; notify("Couldn't remove it. Try again in a moment.", { type: "error" }); }
+    });
+}
+
 function renderNewLibraryGames() {
     const box = document.getElementById("admin-newgames");
     if (!box) return;
     const all = typeof newLibraryGames !== "undefined" ? newLibraryGames : [];
     const seen = checkedNewGames();
-    box.innerHTML = `<div id="admin-gametests"></div>` + (!isSiteAdmin() ? "" : !all.length ? `<h3 class="newgame-head">Couldn't be cleaned automatically</h3><p class="admin-summary">None. Every other game in the library's list is either on the site or waiting to be tested above.</p>` : `<h3 class="newgame-head">Couldn't be cleaned automatically</h3><p class="admin-summary">${all.length} game${all.length === 1 ? "" : "s"} added to the library after its last clean version (October 10). They're hidden from players because every newer library version contains the malicious ad script. Check each one (for example, whether it can be loaded from its original source) before adding it to GN Originals.</p>
+    box.innerHTML = `<div id="admin-gametests"></div><div id="admin-wanted"></div>` + (!isSiteAdmin() ? "" : !all.length ? `<h3 class="newgame-head">Couldn't be cleaned automatically</h3><p class="admin-summary">None. Every other game in the library's list is either on the site or waiting to be tested above.</p>` : `<h3 class="newgame-head">Couldn't be cleaned automatically</h3><p class="admin-summary">${all.length} game${all.length === 1 ? "" : "s"} added to the library after its last clean version (October 10). They're hidden from players because every newer library version contains the malicious ad script. Check each one (for example, whether it can be loaded from its original source) before adding it to GN Originals.</p>
         <div class="admin-list">${all.map(g => `<div class="newgame-row"><div><b>${escapeHtmlText(g.name)}</b><div class="newgame-meta">Library id ${escapeHtmlText(String(g.id))} · ${escapeHtmlText(g.file)}${g.author ? " · by " + escapeHtmlText(g.author) : ""}</div></div>
             <button type="button" class="newgame-btn" data-newgame="${escapeHtmlText(String(g.id))}">${seen.has(String(g.id)) ? "Checked ✓" : "Mark checked"}</button></div>`).join("")}</div>
         <p class="admin-footnote">"Mark checked" only hides the notice on this browser; it doesn't add the game.</p>`);
     renderGameTests();
+    renderWantedGames();
     box.querySelectorAll("[data-newgame]").forEach(b => b.onclick = () => {
         const set = checkedNewGames(), id = b.dataset.newgame;
         set.has(id) ? set.delete(id) : set.add(id);

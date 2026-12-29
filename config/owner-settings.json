@@ -43,7 +43,7 @@
     "theme": "red",
     "cardSize": "medium",
     "fontSize": "medium",
-    "defaultSort": "name",
+    "defaultSort": "popular",
     "compactMode": false,
     "hideFeatured": false,
     "autofocusSearch": true,

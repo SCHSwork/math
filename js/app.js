@@ -1556,9 +1556,14 @@ function applyFilters() {
     if (newSearch && summary) setSectionTitle(summary, "New games (last 2 weeks)", list.filter(z => !isZoneDisabled(z.id)).length);
     else if (query && summary) setSectionTitle(summary, `Results for "${searchBar.value.trim()}"`, list.filter(z => !isZoneDisabled(z.id)).length);
     if (!query && extra && summary) setSectionTitle(summary, "Filtered games", list.filter(z => !isZoneDisabled(z.id)).length);
-    if (query && !list.length) container.textContent = `No games match "${searchBar.value.trim()}".`;
+    // Nothing to show: close matches and "Ask for this game" (js/browse.js)
+    if (query && !newSearch && !list.some(z => !isZoneDisabled(z.id))) {
+        if (typeof gnEmptySearch === "function") gnEmptySearch(container, searchBar.value.trim().slice(0, 60), query, !!(extra || (tag && tag !== "none")));
+        else container.textContent = `No games match "${searchBar.value.trim()}".`;
+    }
     else if (!list.length && (extra || (tag && tag !== "none"))) container.textContent = "No games match these filters. Try Reset in the Sort & filter menu.";
     if (typeof updateFilterDot === "function") updateFilterDot();
+    if (typeof drawGenreChips === "function") drawGenreChips();
 }
 // Kept for the existing oninput/onchange handlers
 function filterZones2() { applyFilters(); }
@@ -4127,7 +4132,7 @@ const OWNER_STORAGE_KEYS = {
 };
 const OWNER_SITE_MODES = ["open", "locked", "maintenance", "shutdown"];
 const VISITOR_DEFAULTS = {
-    mode: "dark", theme: "red", cardSize: "medium", fontSize: "medium", defaultSort: "name",
+    mode: "dark", theme: "red", cardSize: "medium", fontSize: "medium", defaultSort: "popular",
     compactMode: false, hideFeatured: false, autofocusSearch: true, showPlayCount: false,
     warnBeforeUnload: true, reducedMotion: false
 };
@@ -5581,7 +5586,7 @@ function loadPrivacy() {
         <p>This site is not directed at children under 13, and we do not knowingly collect personal information from them. If you are under 13, you can still play, but please don't create an account. If we learn an account belongs to someone under 13, we will delete it.</p>
 
         <h3>How we use it</h3>
-        <p>Only to run the features you use: signing in, keeping your progress in sync between devices, and showing game ratings and broken-game warnings. We never use it for advertising or profiling, we never sell or rent it, and we don't share it with Famobi or any advertiser.</p>
+        <p>Only to run the features you use: signing in, keeping your progress in sync between devices, showing game ratings and broken-game warnings, and counting which missing games people ask for (<b>Ask for this game</b> sends only the name you searched for and a random number for your browser, not your account). We never use it for advertising or profiling, we never sell or rent it, and we don't share it with Famobi or any advertiser.</p>
 
         <h3>Third-party services</h3>
         <p>Like any website, these services receive basic technical information (such as your IP address and browser type) when your browser connects to them:</p>

@@ -23,6 +23,9 @@
 //   GET  /api/bots                       bot check counts per day, last 30 days
 //   POST /api/style-vote                 "how do you like 3D?" answer  {vote: up|down|back, v}
 //   GET  /api/style-vote                 those answers added up
+//   POST /api/want                       "Ask for this game": a search that found nothing  {name, v}
+//   GET  /api/want                       the most wanted games (staff)
+//   POST /api/want/clear                 take one off that list  {key} (staff)
 //   POST /api/play                       count a play  {id, v}
 //   GET  /api/plays?period=day|week|month|year
 //   GET|HEAD|PUT|DELETE /api/saves/:uid/:kind/:name   cloud save parts (Firebase sign-in required)
@@ -1141,6 +1144,58 @@ app.get("/api/style-vote", (req, res) => {
     res.set("Cache-Control", "no-store");
     const all = Object.values(styleVotes.votes);
     res.json({ up: all.filter(x => x.vote === "up").length, down: all.filter(x => x.vote === "down").length, switchedBack: Object.keys(styleVotes.back).length });
+});
+
+// ── "Ask for this game" (js/browse.js) ──────────────────────────────────────
+// A player searched for a game GN 2.0 doesn't have and pressed the button.
+// Counted once per browser and name (the random id play counts use, no account).
+// What people typed isn't checked by anyone, so only staff can read the list.
+const WANT_FILE = path.join(STATE_DIR, "wanted-games.json");
+const WANT_MAX_NAMES = 3000, WANT_MAX_VOTERS = 2000, WANT_PER_DAY = 15;
+const wanted = new Map(Object.entries(readJson(WANT_FILE, {})));   // key -> { name, first, last, who: [browser ids] }
+const wantToday = new Map();   // browser id -> { day, n }
+let wantSaveTimer = null;
+const wantSave = () => { if (!wantSaveTimer) wantSaveTimer = setTimeout(() => { wantSaveTimer = null; writeJson(WANT_FILE, Object.fromEntries(wanted)).catch(() => {}); }, 5000); };
+const wantKey = s => String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim().slice(0, 60);
+app.post("/api/want", express.text({ type: "*/*", limit: "1kb" }), (req, res) => {
+    res.set("Cache-Control", "no-store");
+    let b; try { b = JSON.parse(req.body || "{}") || {}; } catch { return res.sendStatus(400); }
+    const name = String(b.name || "").replace(/\s+/g, " ").trim().slice(0, 60), v = String(b.v || ""), key = wantKey(name);
+    if (key.length < 3 || !/^[a-z0-9]{6,40}$/.test(v)) return res.sendStatus(400);
+    if (!ipAllowed(req, 401)) return res.sendStatus(429);
+    const day = new Date().toISOString().slice(0, 10);
+    const mine = wantToday.get(v);
+    const n = mine && mine.day === day ? mine.n : 0;
+    if (n >= WANT_PER_DAY) return res.sendStatus(429);
+    if (wantToday.size > 20000) wantToday.clear();
+    wantToday.set(v, { day, n: n + 1 });
+    let w = wanted.get(key);
+    if (!w) {
+        // Full: the name with the fewest votes, longest ago, makes room
+        if (wanted.size >= WANT_MAX_NAMES) {
+            let out = null;
+            for (const [k, x] of wanted) if (!out || x.who.length < out[1].who.length || (x.who.length === out[1].who.length && x.last < out[1].last)) out = [k, x];
+            wanted.delete(out[0]);
+        }
+        wanted.set(key, w = { name, first: Date.now(), last: 0, who: [] });
+    }
+    if (!w.who.includes(v) && w.who.length < WANT_MAX_VOTERS) w.who.push(v);
+    w.last = Date.now();
+    wantSave();
+    res.sendStatus(204);
+});
+app.get("/api/want", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (!isStaffUid(await tokenUid(req))) return res.sendStatus(403);
+    res.json({ total: wanted.size, items: [...wanted].map(([key, w]) => ({ key, name: w.name, n: w.who.length, first: w.first, last: w.last }))
+        .sort((a, b) => b.n - a.n || b.last - a.last).slice(0, 100) });
+});
+app.post("/api/want/clear", express.json({ limit: "1kb" }), async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (!isStaffUid(await tokenUid(req))) return res.sendStatus(403);
+    const gone = wanted.delete(wantKey((req.body || {}).key || ""));
+    if (gone) wantSave();
+    res.json({ gone });
 });
 
 // ── Error reports go through the server (js/errors.js) ──────────────────────

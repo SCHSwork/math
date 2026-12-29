@@ -4478,3 +4478,23 @@ body:not(#z) .pl-search input { flex: 1; min-width: 0; border: 0; outline: 0; bo
 .recomp-card:hover { background: var(--surface-hover); }
 .recomp-card strong { color: var(--accent); font-size: 1.05rem; }
 .recomp-card span { opacity: .85; font-size: .92rem; line-height: 1.45; }
+
+/* ── Genre buttons above All games, and a search that finds nothing (js/browse.js) ── */
+.genre-chips { display: flex; gap: 0.4rem; margin: -0.2rem 0 0.8rem; padding: 3px; overflow-x: auto; scrollbar-width: none; }
+.genre-chips::-webkit-scrollbar { display: none; }
+.genre-chips[hidden] { display: none; }
+.genre-chip {
+    flex: none; padding: 0.4rem 0.85rem; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap;
+}
+.genre-chip:hover { border-color: var(--primary); background: var(--surface-hover); }
+.genre-chip:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.genre-chip[aria-pressed="true"] { background: var(--primary); border-color: transparent; color: #fff; }
+.no-match { grid-column: 1 / -1; width: 100%; text-align: left; }
+.no-match p { margin: 0 0 0.75rem; }
+.no-match-title { font-size: 1.1rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.no-match-ask { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem; }
+.no-match-ask .settings-button { width: auto; margin: 0; }
+.no-match-note { font-size: 14px; color: var(--text-muted); }
+.no-match .no-match-near { font-weight: 700; color: var(--text); margin-bottom: 0; }
