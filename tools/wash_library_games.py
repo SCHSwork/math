@@ -15,6 +15,10 @@ then commit. Needs git and network access to GitHub.
     python3 tools/wash_library_games.py            # every unhandled new game
     python3 tools/wash_library_games.py 878 879    # just these
     python3 tools/wash_library_games.py --live 878 # already tested by hand: no staff test
+    python3 tools/wash_library_games.py --update 868   # a game the site has, whose page was
+                                                   # replaced (tools/check_updates.py lists
+                                                   # them): test it, then commit. It takes the
+                                                   # old version's place, so nothing is hidden.
 New games are marked "testing" and stay hidden from players until someone on
 staff plays one and presses "Works, add it" (tools/apply_game_tests.py).
 """
@@ -42,6 +46,13 @@ def run(*args, **kw):
 
 def library_head():
     return run("git", "ls-remote", "https://github.com/freebuisness/html", "HEAD").stdout.decode().split()[0]
+
+
+def updated_games(ids):
+    """These ids at the library's current file, though the site already has an older one."""
+    return [{"id": int(z["id"]), "name": str(z.get("name") or "").strip(), "file": re.sub(r"^\{HTML_URL\}/?", "", z.get("url") or "")}
+            for z in json.loads(get("https://raw.githubusercontent.com/freebuisness/assets/main/zones.json"))
+            if int(z["id"]) in ids and (z.get("url") or "").startswith("{HTML_URL}")]
 
 
 def new_games():
@@ -95,6 +106,10 @@ def wash(game, lib_ref, tmp):
     def strip(m):
         attrs, code = m.group(1), m.group(2)
         src = (re.search(r'src=["\']([^"\']+)', attrs) or [None, None])[1]
+        # The loader and the line that starts it are tagged by whoever adds them. Its code
+        # changes shape (in December 2026 obfuscated() stopped seeing it), the tags don't.
+        if not src and (BAD.search(attrs) or "xa0f20fba9693cbb2c66516f1" in code):
+            removed.append(f"tagged ad loader ({max(1, len(code) // 1024)} KB)"); return ""
         if src and (TRACK.search(src) or ADS.search(src)):
             removed.append("tracker/ad " + re.sub(r"\?.*", "", src)[:60]); return ""
         if not src and obfuscated(code):
@@ -167,12 +182,15 @@ def wash(game, lib_ref, tmp):
 
 def main():
     lib_ref = library_head()
-    todo = new_games()
+    update = "--update" in sys.argv[1:]
+    if update and not [a for a in sys.argv[1:] if a.isdigit()]:
+        sys.exit("--update needs the game ids")
+    todo = updated_games({int(a) for a in sys.argv[1:] if a.isdigit()}) if update else new_games()
     # New games are held back until someone on staff plays one and presses
     # "Works, add it" (Admin Panel → New games; tools/apply_game_tests.py).
     # --live skips that, for games already tested by hand.
-    args = [a for a in sys.argv[1:] if a != "--live"]
-    live = "--live" in sys.argv[1:]
+    args = [a for a in sys.argv[1:] if a not in ("--live", "--update")]
+    live = update or "--live" in sys.argv[1:]
     if args:
         want = {int(a) for a in args}
         todo = [g for g in todo if g["id"] in want]

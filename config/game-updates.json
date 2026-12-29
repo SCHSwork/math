@@ -1,0 +1,295 @@
+{
+ "about": "Games with a newer version out (tools/check_updates.py)",
+ "updated": "2026-12-29",
+ "checked": 95,
+ "games": [
+  {
+   "id": "696",
+   "name": "Pokemon HeartGold",
+   "kind": "library",
+   "have": "696-fix3.html",
+   "new": "696-fix4.html",
+   "held": "Tried Dec 29, 2026: uses so much memory the page crashed",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "732",
+   "name": "64 in 1 NES",
+   "kind": "library",
+   "have": "732-fix.html",
+   "new": "732-fix2.html",
+   "held": "Its emulator folder has ad code in it, and it only changes the emulator",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "868",
+   "name": "Geometry Dash",
+   "kind": "library",
+   "have": "868-F2.html",
+   "new": "868-F6.html",
+   "held": "Tried Dec 29, 2026: won't start for anyone who has played an emulator game here",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100016",
+   "name": "Snake",
+   "kind": "original",
+   "have": "7c80eddde2",
+   "new": "3243086c0b",
+   "link": "https://github.com/patorjk/JavaScript-Snake/compare/7c80eddde2...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100018",
+   "name": "Flexbox Froggy",
+   "kind": "original",
+   "have": "9a6feab850",
+   "new": "d648033878",
+   "link": "https://github.com/thomaspark/flexboxfroggy/compare/9a6feab850...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100021",
+   "name": "Captain Rogers",
+   "kind": "original",
+   "have": "5b4336d668",
+   "new": "19527175f5",
+   "link": "https://github.com/EnclaveGames/Captain-Rogers/compare/5b4336d668...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100022",
+   "name": "Untrusted",
+   "kind": "original",
+   "have": "784deade58",
+   "new": "ab4a8ed280",
+   "link": "https://github.com/AlexNisnevich/untrusted/compare/784deade58...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100036",
+   "name": "LittleJS Breakout",
+   "kind": "original",
+   "have": "37733d7aa1",
+   "new": "89577c21ee",
+   "link": "https://github.com/KilledByAPixel/LittleJS/compare/37733d7aa1...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100037",
+   "name": "LittleJS Platformer",
+   "kind": "original",
+   "have": "37733d7aa1",
+   "new": "89577c21ee",
+   "link": "https://github.com/KilledByAPixel/LittleJS/compare/37733d7aa1...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100038",
+   "name": "LittleJS Puzzle",
+   "kind": "original",
+   "have": "37733d7aa1",
+   "new": "89577c21ee",
+   "link": "https://github.com/KilledByAPixel/LittleJS/compare/37733d7aa1...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100039",
+   "name": "Space Huggers",
+   "kind": "original",
+   "have": "bdabe47ffb",
+   "new": "c31a5aaa11",
+   "link": "https://github.com/KilledByAPixel/SpaceHuggers/compare/bdabe47ffb...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100040",
+   "name": "Bounce Back",
+   "kind": "original",
+   "have": "395fd04633",
+   "new": "a441281525",
+   "link": "https://github.com/KilledByAPixel/BounceBack/compare/395fd04633...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100806",
+   "name": "Strider",
+   "kind": "original",
+   "have": "f32ce03c0e",
+   "new": "9b6f1c56c6",
+   "link": "https://github.com/kenamick/strider/compare/f32ce03c0e...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100808",
+   "name": "Escape Space",
+   "kind": "original",
+   "have": "660cf88706",
+   "new": "24b278a6e8",
+   "link": "https://github.com/Calinou/escape-space/compare/660cf88706...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100963",
+   "name": "Floppy (raylib)",
+   "kind": "original",
+   "have": "947ec01e61",
+   "new": "318688c759",
+   "link": "https://github.com/raysan5/raylib-games/compare/947ec01e61...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100964",
+   "name": "Gold Fever (raylib)",
+   "kind": "original",
+   "have": "947ec01e61",
+   "new": "318688c759",
+   "link": "https://github.com/raysan5/raylib-games/compare/947ec01e61...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100965",
+   "name": "Gorilas (raylib)",
+   "kind": "original",
+   "have": "947ec01e61",
+   "new": "318688c759",
+   "link": "https://github.com/raysan5/raylib-games/compare/947ec01e61...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100968",
+   "name": "Snake (raylib)",
+   "kind": "original",
+   "have": "947ec01e61",
+   "new": "318688c759",
+   "link": "https://github.com/raysan5/raylib-games/compare/947ec01e61...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100971",
+   "name": "Dr. Turtle & Mr. Shark",
+   "kind": "original",
+   "have": "947ec01e61",
+   "new": "318688c759",
+   "link": "https://github.com/raysan5/raylib-games/compare/947ec01e61...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100972",
+   "name": "Just Do",
+   "kind": "original",
+   "have": "947ec01e61",
+   "new": "318688c759",
+   "link": "https://github.com/raysan5/raylib-games/compare/947ec01e61...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100973",
+   "name": "Koala Seasons",
+   "kind": "original",
+   "have": "947ec01e61",
+   "new": "318688c759",
+   "link": "https://github.com/raysan5/raylib-games/compare/947ec01e61...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100974",
+   "name": "Light My Ritual",
+   "kind": "original",
+   "have": "947ec01e61",
+   "new": "318688c759",
+   "link": "https://github.com/raysan5/raylib-games/compare/947ec01e61...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100975",
+   "name": "Repair",
+   "kind": "original",
+   "have": "947ec01e61",
+   "new": "318688c759",
+   "link": "https://github.com/raysan5/raylib-games/compare/947ec01e61...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100976",
+   "name": "Retro Maze 3D",
+   "kind": "original",
+   "have": "947ec01e61",
+   "new": "318688c759",
+   "link": "https://github.com/raysan5/raylib-games/compare/947ec01e61...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100977",
+   "name": "Skully Escape",
+   "kind": "original",
+   "have": "947ec01e61",
+   "new": "318688c759",
+   "link": "https://github.com/raysan5/raylib-games/compare/947ec01e61...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100978",
+   "name": "Transmission Mission",
+   "kind": "original",
+   "have": "947ec01e61",
+   "new": "318688c759",
+   "link": "https://github.com/raysan5/raylib-games/compare/947ec01e61...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100979",
+   "name": "Wave Collector",
+   "kind": "original",
+   "have": "947ec01e61",
+   "new": "318688c759",
+   "link": "https://github.com/raysan5/raylib-games/compare/947ec01e61...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100980",
+   "name": "Cat vs Roomba",
+   "kind": "original",
+   "have": "947ec01e61",
+   "new": "318688c759",
+   "link": "https://github.com/raysan5/raylib-games/compare/947ec01e61...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100986",
+   "name": "Robot Platformer 3D",
+   "kind": "original",
+   "have": "b761b4cd57",
+   "new": "64e8cd6dd1",
+   "link": "https://github.com/godotengine/godot-demo-projects/compare/b761b4cd57...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100987",
+   "name": "Truck Town",
+   "kind": "original",
+   "have": "b761b4cd57",
+   "new": "64e8cd6dd1",
+   "link": "https://github.com/godotengine/godot-demo-projects/compare/b761b4cd57...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100988",
+   "name": "Voxel World",
+   "kind": "original",
+   "have": "b761b4cd57",
+   "new": "64e8cd6dd1",
+   "link": "https://github.com/godotengine/godot-demo-projects/compare/b761b4cd57...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100990",
+   "name": "Squash the Creeps",
+   "kind": "original",
+   "have": "b761b4cd57",
+   "new": "64e8cd6dd1",
+   "link": "https://github.com/godotengine/godot-demo-projects/compare/b761b4cd57...HEAD",
+   "since": "2026-12-29"
+  }
+ ]
+}

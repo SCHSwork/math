@@ -1,5 +1,5 @@
 {
- "washedFrom": "3e724c7",
+ "washedFrom": "2e99bc5",
  "checked": "2026-10-25",
  "games": {
   "615": {
@@ -2122,6 +2122,19 @@
    },
    "sha256": "95d84c3f586aff7995c4b5813a030672ceaddae4e4733e24593d26fc82d3670f",
    "testing": true
+  },
+  "314": {
+   "name": "Super Mario 63",
+   "file": "314-fix3.html",
+   "path": "washed/314.html",
+   "removed": [
+    "tagged ad loader (11 KB)",
+    "tagged ad loader (1 KB)"
+   ],
+   "lockedTo": {
+    "ap-math-class/exams": "4ae7a7e4fc99d93c4431c4a5b5c9945800d738c1"
+   },
+   "sha256": "425af2479f54fdf81c461acd2ee6cb7ac667e3757007c68689f153aa5c5fd82e"
   }
  }
 }
