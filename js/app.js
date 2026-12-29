@@ -1103,7 +1103,7 @@ function toTitleCase(str) {
   );
 }
 // Names for the library's own tags in the "Type" filter
-const TYPE_LABELS = { port: "Ports", flash: "Flash", emulator: "Emulator", fnf: "FNF mods", nds: "Nintendo DS", dos: "DOS", tools: "Tools", psx: "PlayStation", gba: "Game Boy Advance", nes: "NES", n64: "Nintendo 64" };
+const TYPE_LABELS = { port: "Ports", flash: "Flash", emulator: "Emulator", fnf: "FNF mods", nds: "Nintendo DS", dos: "DOS", tools: "Tools", psx: "PlayStation", gba: "Game Boy Advance", nes: "NES", n64: "Nintendo 64", gameboy: "Game Boy", ...GAME_PACKS };
 async function listZones() {
     const originalsPromise = typeof loadOriginals === "function" ? loadOriginals() : Promise.resolve([]);
     const partnersPromise = typeof loadPartners === "function" ? loadPartners().catch(() => []) : Promise.resolve([]);

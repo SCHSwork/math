@@ -1,0 +1,30 @@
+# Every Sunday: which games have a newer version out than the one the site plays
+# (tools/check_updates.py). The list is in config/game-updates.json, shown in
+# Admin Panel -> New games. It doesn't change any game.
+name: Newer game versions
+on:
+  schedule:
+    - cron: "41 11 * * 0"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: game-updates
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look for newer versions
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/check_updates.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save the list
+        run: |
+          git add config/game-updates.json
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898888+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "chore: newer game versions"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done

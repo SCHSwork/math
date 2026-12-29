@@ -75,8 +75,7 @@ function zoneSource(zone) {
     if (typeof isPartnerZone === "function" && isPartnerZone(zone)) return "partner";
     if (typeof mirrorCollectionOf === "function") { const c = mirrorCollectionOf(zone); if (c) return c.key; }
     if (typeof isOriginalZone === "function" && isOriginalZone(zone)) {
-        const sp = zone.special || [];
-        return sp.includes("js13k") ? "js13k" : sp.includes("wasm4") ? "wasm4" : "originals";
+        return gamePack(zone) || "originals";
     }
     return "library";
 }
@@ -135,7 +134,12 @@ function updateFilterCounts() {
     const srcSel = document.getElementById("sourceOptions");
     if (srcSel) {
         const count = s => visible.filter(z => zoneSource(z) === s).length;
-        const labels = { all: `All sources (${visible.length})`, library: `Main library (${count("library")})`, originals: `GN Originals (${count("originals")})`, js13k: `js13k tiny games (${count("js13k")})`, wasm4: `WASM-4 retro games (${count("wasm4")})`, partner: `Partner games, may have ads (${count("partner")})`, ubzone: `UBZone games (${count("ubzone")})`, selenite: `Selenite games (${count("selenite")})`, "55gms": `55GMS games (${count("55gms")})`, bchs: `BCHS games (${count("bchs")})`, radon: `Radon games (${count("radon")})` };
+        const labels = { all: `All sources (${visible.length})`, library: `Main library (${count("library")})`, originals: `GN Originals (${count("originals")})`, partner: `Partner games, may have ads (${count("partner")})`, ubzone: `UBZone games (${count("ubzone")})`, selenite: `Selenite games (${count("selenite")})`, "55gms": `55GMS games (${count("55gms")})`, bchs: `BCHS games (${count("bchs")})`, radon: `Radon games (${count("radon")})` };
+        for (const [id, name] of Object.entries(GAME_PACKS)) {
+            labels[id] = `${name} (${count(id)})`;
+            const o = [...srcSel.options].find(o => o.value === id);
+            if (o) o.hidden = o.disabled = !count(id);
+        }
         for (const o of srcSel.options) if (labels[o.value]) o.textContent = labels[o.value];
     }
 }

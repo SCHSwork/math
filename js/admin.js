@@ -1970,17 +1970,32 @@ async function renderWantedGames() {
     });
 }
 
+// Games with a newer version out than the one the site plays (tools/check_updates.py,
+// every Sunday). Nothing changes by itself: a new version is checked and tested first.
+async function renderGameUpdates() {
+    const box = document.getElementById("admin-updates");
+    if (!box) return;
+    const d = await fetch("config/game-updates.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (!d || !Array.isArray(d.games)) return;
+    const e = escapeHtmlText;
+    box.innerHTML = `<h3 class="newgame-head">Newer versions out</h3>
+        <p class="admin-summary">${d.games.length ? "These games were updated by their makers after the version GN 2.0 plays. A new version is tested before players get it." : "Every game is on its newest version."} Checked ${e(d.updated || "")}.</p>
+        <div class="admin-list">${d.games.map(g => `<div class="newgame-row"><div><b>${e(g.name)}</b><div class="newgame-meta">${g.held ? e(g.held) : g.changes ? `${g.changes} change${g.changes === 1 ? "" : "s"}, last one ${e(g.last || "")}` : `${e(g.have)} → ${e(g.new)}`}</div></div>
+            ${/^https:\/\/github\.com\//.test(g.link || "") ? `<a class="newgame-btn" href="${e(g.link)}" target="_blank" rel="noopener">See changes</a>` : ""}</div>`).join("")}</div>`;
+}
+
 function renderNewLibraryGames() {
     const box = document.getElementById("admin-newgames");
     if (!box) return;
     const all = typeof newLibraryGames !== "undefined" ? newLibraryGames : [];
     const seen = checkedNewGames();
-    box.innerHTML = `<div id="admin-gametests"></div><div id="admin-wanted"></div>` + (!isSiteAdmin() ? "" : !all.length ? `<h3 class="newgame-head">Couldn't be cleaned automatically</h3><p class="admin-summary">None. Every other game in the library's list is either on the site or waiting to be tested above.</p>` : `<h3 class="newgame-head">Couldn't be cleaned automatically</h3><p class="admin-summary">${all.length} game${all.length === 1 ? "" : "s"} added to the library after its last clean version (October 10). They're hidden from players because every newer library version contains the malicious ad script. Check each one (for example, whether it can be loaded from its original source) before adding it to GN Originals.</p>
+    box.innerHTML = `<div id="admin-gametests"></div><div id="admin-wanted"></div><div id="admin-updates"></div>` + (!isSiteAdmin() ? "" : !all.length ? `<h3 class="newgame-head">Couldn't be cleaned automatically</h3><p class="admin-summary">None. Every other game in the library's list is either on the site or waiting to be tested above.</p>` : `<h3 class="newgame-head">Couldn't be cleaned automatically</h3><p class="admin-summary">${all.length} game${all.length === 1 ? "" : "s"} added to the library after its last clean version (October 10). They're hidden from players because every newer library version contains the malicious ad script. Check each one (for example, whether it can be loaded from its original source) before adding it to GN Originals.</p>
         <div class="admin-list">${all.map(g => `<div class="newgame-row"><div><b>${escapeHtmlText(g.name)}</b><div class="newgame-meta">Library id ${escapeHtmlText(String(g.id))} · ${escapeHtmlText(g.file)}${g.author ? " · by " + escapeHtmlText(g.author) : ""}</div></div>
             <button type="button" class="newgame-btn" data-newgame="${escapeHtmlText(String(g.id))}">${seen.has(String(g.id)) ? "Checked ✓" : "Mark checked"}</button></div>`).join("")}</div>
         <p class="admin-footnote">"Mark checked" only hides the notice on this browser; it doesn't add the game.</p>`);
     renderGameTests();
     renderWantedGames();
+    renderGameUpdates();
     box.querySelectorAll("[data-newgame]").forEach(b => b.onclick = () => {
         const set = checkedNewGames(), id = b.dataset.newgame;
         set.has(id) ? set.delete(id) : set.add(id);

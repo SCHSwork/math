@@ -2,6 +2,24 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-29 — More games, reported games fixed, and a check for new versions
+**New games**
+- **Dirt Whip MX**, an original motocross game a player asked for: five tracks, whips, flips, races against 7 riders, time trial with a ghost, and freestyle.
+- **108 fan-made console games** (Game Boy, Game Boy Advance, NES) from Homebrew Hub, such as Tobu Tobu Girl, Skyland, Varooom 3D and Nova the Squirrel. Pick **Homebrew console games** under Source. Every one was played in a test browser, and none contacts another site.
+- Today's pick leaves out the big collections of tiny games, and Random picks one of them about one time in six.
+
+**Fixed**
+- **Game files that were turned away or swapped for an error message** (`sourceBackupHook` in js/app.js): GitHub and jsDelivr limit downloads per address, and a school is one address. jsDelivr had even kept GitHub's "429: Too Many Requests" note in place of some files for good. Games ran that note as if it were their code. Now the same file is asked for from the next source, and `sw.js` no longer saves such a note on the device. This fixes AdVenture Capitalist and Fruit Ninja, and helps any game on a busy network.
+- **Aquapark.io** and other Unity games with the same bug: no more error when the browser puts sound to sleep.
+- **Pizza Tower: Scoutdigo, Spelunky Classic HD, Mindwave** and other GameMaker games: their two scripts now always start in the right order.
+- **Soccer Random, Jump Only, SpongeBob: The Kah-Rah-Tay Squid**, and the token shop's Gifts tab.
+- **Turned off:** Big Tower Holiday Special. Its page sends players away when it's played on another site, like You Are Jeff Bezos.
+- **New library games can be cleaned again:** the library's ad script had changed shape and the cleaner refused every page with it. It now goes by the script's tag (`tools/wash_library_games.py`).
+
+**New versions of games**
+- Games are locked to the version that was checked, so updates never showed up. Every Sunday `tools/check_updates.py` now lists games with a newer version out (Admin Panel → New games). `tools/wash_library_games.py --update <id>` brings one in, to test first.
+- **Super Mario 63** updated. Newer Geometry Dash and Pokémon HeartGold pages were tried and don't work here, so those stay as they are.
+
 ## 2026-12-29 — Easier to find games
 - **Genre buttons** above All games: Shooter, Racing, 2 player, Horror and more, one press each (`js/browse.js`). The full list is still under Sort & filter.
 - **Most popular games first:** All games used to open with "-3", "-b" and "08800 Space Organizer" for anyone who hadn't picked a sort. Change it for yourself in Settings, or for everyone in the Owner Panel's new-visitor defaults.

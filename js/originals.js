@@ -11,6 +11,14 @@ const ORIGINALS_ID_BASE = 100000;
 const ORIGINALS_TAG = "originals";
 let originalsState = "loading"; // live | cache | failed (read by the status indicator)
 const GH_URL_RE = /^gh:([\w.-]+)\/([\w.-]+)@([\w.-]+)\/([^\s?#]+)$/i;
+// Collections of many small games inside GN Originals, by their tag in games.json. They
+// have their own choice under Source, and stay out of the GN Originals row and Today's
+// pick. Random mostly picks from the other games (js/finder.js).
+const GAME_PACKS = {
+    js13k: "js13k tiny games", wasm4: "WASM-4 retro games", homebrew: "Homebrew console games",
+    chip8: "CHIP-8 games", arduboy: "Arduboy games", crisp: "One-button games", jam: "Game jam games"
+};
+function gamePack(z) { return (z && z.special || []).find(t => Object.hasOwn(GAME_PACKS, t)) || ""; }
 function originalsUrl(path) {
     return `gh:${ORIGINALS_REPO.owner}/${ORIGINALS_REPO.repo}@${ORIGINALS_REPO.ref}/${String(path).replace(/^\/+/, "")}`;
 }
@@ -108,9 +116,9 @@ function renderOriginalsShelf() {
     if (!wrap || !shelf || !Array.isArray(zones)) return;
     // Cards need library.js; if the list arrived first, draw the row once the page has loaded
     if (typeof isFavorite !== "function") { window.addEventListener("load", renderOriginalsShelf, { once: true }); return; }
-    // The row shows the hand-picked games; the hundreds of tiny js13k and WASM-4 games
+    // The row shows the hand-picked games; the big collections (GAME_PACKS)
     // are under their own Source filters and in All games, so the row stays quick to scan.
-    const list = zones.filter(z => isOriginalZone(z) && !isZoneDisabled(z.id) && !(z.special || []).some(t => t === "js13k" || t === "wasm4"))
+    const list = zones.filter(z => isOriginalZone(z) && !isZoneDisabled(z.id) && !gamePack(z))
         .sort((a, b) => a.name.localeCompare(b.name));
     if (typeof clearCards === "function") clearCards(shelf); else shelf.innerHTML = "";
     list.forEach(z => shelf.appendChild(createZoneCard(z)));

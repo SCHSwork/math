@@ -48,7 +48,14 @@ function openRandomZone() {
         notify(randomSettingsChanged(s) ? "No games match your random game options. Hold the dice button to change them." : "No games to pick from right now.");
         return;
     }
-    openZone(pool[Math.floor(Math.random() * pool.length)]);
+    // Tiny games from the big collections (GAME_PACKS) are half the site, so an even draw
+    // would mostly give those. One in six is one of them, unless a source was picked.
+    let from = pool;
+    if (s.source === "all") {
+        const packs = pool.filter(gamePack), rest = pool.filter(z => !gamePack(z));
+        if (packs.length && rest.length) from = Math.random() < 1 / 6 ? packs : rest;
+    }
+    openZone(from[Math.floor(Math.random() * from.length)]);
 }
 
 function updateRandomButtonTitle() {
