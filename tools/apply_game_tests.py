@@ -17,9 +17,19 @@ changed and writes nothing if nothing changed.
 import datetime, json, os, pathlib
 
 import firebase_admin
-from firebase_admin import firestore
+from firebase_admin import credentials, firestore
 
 FILE = pathlib.Path(__file__).resolve().parent.parent / "config/library-washed.json"
+
+
+def firebase_key():
+    """The admin key. The saved secret has real line breaks inside its private key,
+    which Google's own loader refuses ("Invalid control character"), so every run
+    failed; strict=False reads it anyway, like the .mjs tools do."""
+    with open(os.environ["GOOGLE_APPLICATION_CREDENTIALS"]) as f:
+        key = json.loads(f.read(), strict=False)
+    key["private_key"] = key["private_key"].replace("\\n", "\n")
+    return credentials.Certificate(key)
 
 
 def day(ts):
@@ -30,7 +40,7 @@ def day(ts):
 
 
 def main():
-    firebase_admin.initialize_app()
+    firebase_admin.initialize_app(firebase_key())
     db = firestore.client()
     data = json.loads(FILE.read_text())
     games = data.get("games", {})
