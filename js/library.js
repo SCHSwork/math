@@ -75,9 +75,11 @@ function compareAdded(a, b) {
     if (da !== db) return da < db ? 1 : -1;
     return Number(b.id) - Number(a.id);
 }
-let newZoneIds = null, newZoneSource = null;
+let newZoneIds = null, newZoneSource = null, haveDatesFor = null, haveDates = false;
 function isNewZone(id) {
-    if (addedDates && Object.keys(addedDates).length) return isAddedWithinDays(id, NEW_BADGE_DAYS);
+    // Looked at once per list, not once per card: it has a date for every game
+    if (haveDatesFor !== addedDates) { haveDatesFor = addedDates; haveDates = !!addedDates && Object.keys(addedDates).length > 0; }
+    if (haveDates) return isAddedWithinDays(id, NEW_BADGE_DAYS);
     if (newZoneSource !== zones || !newZoneIds) {
         newZoneSource = zones;
         newZoneIds = new Set(zones.map(z => Number(z.id)).filter(n => n >= 0 && n < 100000)   // not GN Originals (own row)
@@ -350,7 +352,9 @@ const NEW_ROW_DAYS = 14, NEW_ROW_MAX = 24, NEW_ROW_MIN = 12;
 function renderNewRow() {
     const wrap = document.getElementById("newGamesWrapper");
     if (!wrap || !Array.isArray(zones) || !zones.length || !addedDates) return;
-    const all = zones.filter(z => isAddedWithinDays(z, NEW_ROW_DAYS) && !isZoneDisabled(z.id)
+    // (the big collections of tiny games come hundreds at a time: they're under Source and
+    // in the New filter, and would push everything else out of this row)
+    const all = zones.filter(z => isAddedWithinDays(z, NEW_ROW_DAYS) && !isZoneDisabled(z.id) && !gamePack(z)
         && !(typeof isPartnerZone === "function" && isPartnerZone(z))).sort(compareAdded);
     wrap.hidden = !all.length;
     if (!all.length) return;
@@ -359,7 +363,7 @@ function renderNewRow() {
     all.slice(0, NEW_ROW_MAX).forEach(z => grid.appendChild(createZoneCard(z)));
     if (all.length < NEW_ROW_MIN) {
         const have = new Set(all.map(z => String(z.id)));
-        zones.filter(z => !have.has(String(z.id)) && !isZoneDisabled(z.id) && !(z.special || []).includes("js13k")).sort(compareAdded)
+        zones.filter(z => !have.has(String(z.id)) && !isZoneDisabled(z.id) && !gamePack(z)).sort(compareAdded)
             .slice(0, NEW_ROW_MIN - all.length).forEach(z => grid.appendChild(createZoneCard(z)));
     }
     if (all.length > NEW_ROW_MAX) {

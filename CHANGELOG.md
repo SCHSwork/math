@@ -7,6 +7,7 @@ All the changes to GN 2.0, newest first.
 - **Dirt Whip MX**, an original motocross game a player asked for: five tracks, whips, flips, races against 7 riders, time trial with a ghost, and freestyle.
 - **854 fan-made console games** (Game Boy, Game Boy Advance, NES) from Homebrew Hub, such as Tobu Tobu Girl, Skyland, Varooom 3D and Nova the Squirrel. Pick **Homebrew console games** under Source. Each was started and played by an automatic test, and none contacts another site. Many are free contest games without a formal license; they're credited, and come down if their maker asks.
 - **53 CHIP-8 games**, tiny games for a 1970s game system, from the public-domain Chip8 Community Archive.
+- Search and the game list are faster on slow computers, even with 3,000+ games.
 - Today's pick leaves out the big collections of tiny games, and Random picks one of them about one time in six.
 
 **Fixed**

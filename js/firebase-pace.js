@@ -30,8 +30,9 @@ function fbReadJson(key) { try { return JSON.parse(localStorage.getItem(key) || 
 function fbWriteJson(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} }
 
 // ── The Firebase day (it resets at midnight US Pacific time) ────────────────
+const FB_DAY_FORMAT = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });   // slow to make, so made once
 function fbDayKey(at = Date.now()) {
-    const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(at));
+    const p = FB_DAY_FORMAT.formatToParts(new Date(at));
     const get = t => p.find(x => x.type === t).value;
     return get("year") + get("month") + get("day");
 }

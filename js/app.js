@@ -1711,16 +1711,26 @@ function tokenScore(token, words, extraWords) {
     }
     return best;
 }
+// Each game's name and tags, ready to compare: worked out once, not on every key
+// (with 3,000+ games that was most of the wait on a Chromebook)
+const searchWords = new WeakMap();
+function zoneSearchWords(zone) {
+    let w = searchWords.get(zone);
+    if (!w || w.from !== zone.name) {
+        const name = normText(String(zone.name ?? "").replace(/['’]/g, "")), words = name.split(" ");
+        w = { from: zone.name, name, words, joined: name.replace(/ /g, ""), initials: words.map(x => x[0] || "").join(""),
+            extra: normText([zone.author, ...(zone.special || [])].join(" ")).split(" ").filter(Boolean) };
+        searchWords.set(zone, w);
+    }
+    return w;
+}
 function searchScore(zone, query, tokens) {
-    const name = normText(String(zone.name ?? "").replace(/['’]/g, ""));
-    const words = name.split(" ");
-    const initials = words.map(w => w[0] || "").join("");
-    const extra = normText([zone.author, ...(zone.special || [])].join(" ")).split(" ").filter(Boolean);
+    const { name, words, initials, extra, joined } = zoneSearchWords(zone);
     let score = 0;
     if (name === query) score += 100;
     else if (name.startsWith(query)) score += 60;
     else if (name.includes(query)) score += 40;
-    else if (name.replace(/ /g, "").includes(query.replace(/ /g, ""))) score += 35;
+    else if (joined.includes(query.replace(/ /g, ""))) score += 35;
     let tokenTotal = 0;
     for (const t of tokens) {
         let ts = tokenScore(t, words, extra);

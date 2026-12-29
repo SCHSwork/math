@@ -125,15 +125,19 @@ function updateFilterCounts() {
         const current = genreSel.value || "all";
         genreSel.innerHTML = "";
         genreSel.add(new Option(`All genres`, "all"));
+        const inGenre = {};
+        for (const z of visible) for (const id of zoneGenres(z)) inGenre[id] = (inGenre[id] || 0) + 1;
         for (const g of GENRES) {
-            const n = visible.filter(z => zoneGenres(z).has(g.id)).length;
+            const n = inGenre[g.id] || 0;
             if (n) genreSel.add(new Option(`${g.label} (${n})`, g.id));
         }
         genreSel.value = [...genreSel.options].some(o => o.value === current) ? current : "all";
     }
     const srcSel = document.getElementById("sourceOptions");
     if (srcSel) {
-        const count = s => visible.filter(z => zoneSource(z) === s).length;
+        const inSource = {};
+        for (const z of visible) { const s = zoneSource(z); inSource[s] = (inSource[s] || 0) + 1; }
+        const count = s => inSource[s] || 0;
         const labels = { all: `All sources (${visible.length})`, library: `Main library (${count("library")})`, originals: `GN Originals (${count("originals")})`, partner: `Partner games, may have ads (${count("partner")})`, ubzone: `UBZone games (${count("ubzone")})`, selenite: `Selenite games (${count("selenite")})`, "55gms": `55GMS games (${count("55gms")})`, bchs: `BCHS games (${count("bchs")})`, radon: `Radon games (${count("radon")})` };
         for (const [id, name] of Object.entries(GAME_PACKS)) {
             labels[id] = `${name} (${count(id)})`;
