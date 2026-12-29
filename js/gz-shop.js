@@ -233,13 +233,15 @@ async function tshGifts(main, opts = {}) {
             <button type="submit" class="settings-button">${gnIcon("gift")} Send</button>
         </form>
         <p class="tsh-note">They get a pop-up in Gamble Zone saying who sent them tokens. To keep things fair, you can send up to 250,000 tokens a day, and each player can get up to 500,000 a day in gifts.</p>`;
+    // Found before asking the server: the player can open another tab of the shop while it answers
+    const limits = main.querySelector("#tsh-gift-limits"), form = main.querySelector("#tsh-gift");
     try {
         const l = await gzApi("get", "gift/limits");
-        document.getElementById("tsh-gift-limits").textContent = l.canSend
+        limits.textContent = l.canSend
             ? `You can send ${tshFmt(l.sendLeft)} more tokens today.`
             : l.bets < l.minBets ? `You can send gifts after ${l.minBets} bets in Gamble Zone (you've made ${l.bets}).` : `You can send gifts from ${new Date(l.readyAt).toLocaleDateString([], { month: "long", day: "numeric" })} (3 days after you first played Gamble Zone).`;
-    } catch (e) { document.getElementById("tsh-gift-limits").textContent = ""; }
-    document.getElementById("tsh-gift").onsubmit = async e => {
+    } catch (e) { limits.textContent = ""; }
+    form.onsubmit = async e => {
         e.preventDefault();
         const to = document.getElementById("tsh-gift-to").value.trim(), n = Math.floor(Number(document.getElementById("tsh-gift-n").value));
         if (!to || !n) { notify("Fill in who and how many.", { type: "error" }); return; }

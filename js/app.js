@@ -158,6 +158,19 @@ const GAME_PAGE_FIXES = {
     "536-fix.html": [[/<head>/i, "<head><script>(" + joinPartsHook.toString() + ')("index.wasm", 3, "application/wasm");<\/script>']],
     // Pew Pew: calls exit() at game over, which browsers don't have. Start again instead.
     "games/js13k/pew-pew/index.html": [[',t.lives<1&&(window.cancelAnimationFrame(this._render.bind(this)),alert("gameover"),exit()),t.playerMovement()', ';if(t.lives<1){alert("gameover");return main()}t.playerMovement()']],
+    // SpongeBob: The Kah-Rah-Tay Squid: left over from its Flash version, which isn't in its
+    // source any more ("swfobject is not defined"). The game it plays is the one after it.
+    "531-fix.html": [[/<script\b[^>]*swfobject\.js[^>]*>\s*<\/script>/i, ""], [/swfobject\.embedSWF\([^\n]*\);/, ""]],
+    // Soccer Random: its files are on a Weebly preview site that turns requests away at
+    // random (HTTP 403), and one refused script is enough for it not to start. The same game
+    // comes from the 55GMS collection, which GN 2.0 already uses. Also, a "//" note in its page had lost its
+    // line break and swallowed the rest of that script ("Unexpected end of input").
+    "739-fix2.html": [
+        [/https:\/\/[\w-]+\.preview\.editmysite\.com\/uploads\/b\/[\w-]+\/files\//g, "https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/soccer-random/"],
+        [/<head>/i, '<head> <base href="https://cdn.jsdelivr.net/gh/55gms/assets@eb183d0b4debf8874e74b80385c5cb1beeed91ee/misc/soccer-random/">'],
+        ["// space and arrow keys if(", "if("],
+        [/ type="module"/g, ""]   // this build's scripts aren't modules
+    ],
     // Escape Road 2: the script that starts its Firebase is taken out with its trackers,
     // and later calls crashed it ("No Firebase App '[DEFAULT]' has been created"). It
     // gets an empty app and a stand-in for its statistics, so nothing is sent anywhere.
@@ -323,6 +336,15 @@ function mirrorUrls(owner, repo, ref, path) {
     return order.map(k => MIRRORS[k](owner, repo, ref, path));
 }
 function mirrorOf(url) { try { return MIRROR_HOSTS[new URL(url).hostname]; } catch { return null; } }
+// jsDelivr sometimes keeps GitHub's "429: Too Many Requests" note as if it were the file,
+// and then hands it out as a good answer (HTTP 200, "never changes") on all of its
+// addresses. Fruit Ninja's code was 199 bytes of that. Its etag starts with the size, so
+// only tiny answers are read to check.
+const KEPT_ERROR_RE = /^429: Too Many Requests/;
+async function isKeptError(res) {
+    const size = parseInt((/^(?:W\/)?"([0-9a-f]+)-/.exec(res.headers.get("etag") || "") || [])[1], 16);
+    return size <= 600 && KEPT_ERROR_RE.test(await res.clone().text());
+}
 // Try each URL until one returns a usable response. With `stagger`, the next
 // source also starts if the current one hasn't answered within that many ms
 // (or right away if it fails), and the first good answer wins. That way a
@@ -350,6 +372,7 @@ function fetchFirstStaggered(urls, { timeoutMs = 15000, validate, track = true, 
                     const res = await fetch(url, cache ? { signal: ctrl.signal, cache } : { signal: ctrl.signal });
                     if (res.redirected && new URL(res.url).hostname !== new URL(url).hostname) throw Object.assign(new Error("redirected"), { down: true });
                     if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { down: res.status >= 500 || res.status === 403 });
+                    if (await isKeptError(res)) throw Object.assign(new Error("HTTP 429 (kept by the source)"), { down: false });
                     const out = validate ? await validate(res) : res;
                     if (done) return;
                     done = true;
@@ -391,6 +414,7 @@ async function fetchFirstInOrder(urls, { timeoutMs = 15000, validate, track = tr
             // Redirected to some other site = blocked by a filter
             if (res.redirected && new URL(res.url).hostname !== new URL(url).hostname) throw Object.assign(new Error("redirected"), { down: true });
             if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { down: res.status >= 500 || res.status === 403 });
+            if (await isKeptError(res)) throw Object.assign(new Error("HTTP 429 (kept by the source)"), { down: false });
             const out = validate ? await validate(res) : res;
             if (track) markMirror(name, true);
             return out;
@@ -561,6 +585,8 @@ function scriptFallbackHook(MAP, REFUSED_SRC) {
         window.__gnSF = function (el) { (window.__gnSFq = window.__gnSFq || []).push(el.src); };
         window.__gnSFgo = function () {
             var q = window.__gnSFq || []; window.__gnSFq = [];
+            // The script just before this one: an error note instead of the file? (sourceBackupHook)
+            try { var pr = document.currentScript.previousElementSibling; if (!q.length && pr && (window.__gnNotScripts || {})[pr.src]) q = [pr.src]; } catch (e) {}
             q.forEach(function (u) {
                 var tried = {};
                 for (var i = 0; i < ORDER.length; i++) {
@@ -572,7 +598,7 @@ function scriptFallbackHook(MAP, REFUSED_SRC) {
                         x.open("GET", v, false);   // has to finish before the page's next script
                         x.send();
                         var t = x.responseText || "";
-                        if (x.status !== 200 || /^\s*</.test(t) || /^(User|Package|Couldn't|Failed)\b/.test(t)) continue;
+                        if (x.status !== 200 || /^\s*</.test(t) || /^(User|Package|Couldn't|Failed|429:)/.test(t)) continue;
                         tell(u);
                         var b = URL.createObjectURL(new Blob([t], { type: "text/javascript" }));
                         document.write('<script src="' + b + '"><\/script>');
@@ -585,10 +611,16 @@ function scriptFallbackHook(MAP, REFUSED_SRC) {
 }
 function addScriptFallbacks(html) {
     let n = 0;
+    const baseHref = (html.match(/<base\b[^>]*\bhref\s*=\s*["']?([^"'\s>]+)/i) || [])[1];
     html = html.replace(/<script\b([^>]*)>(\s*)<\/script>/gi, (tag, attrs, gap) => {
         if (!/\bsrc\s*=/i.test(attrs) || /\b(async|defer|onerror)\b|\btype\s*=\s*["']?module|\bsrc\s*=\s*["']?(?:blob:|data:)/i.test(attrs)) return tag;
         n++;
-        return `<script${attrs} onerror="window.__gnSF&&__gnSF(this)">${gap}<\/script><script>window.__gnSFgo&&__gnSFgo()<\/script>`;
+        // Readable, so a filter's block page (200, but no permission to read it) counts as
+        // a failure and gets the backup, and errors say what they are (sourceBackupHook)
+        const src = (attrs.match(/\bsrc\s*=\s*["']?([^"'\s>]+)/i) || [])[1];
+        let from = ""; try { from = new URL(src, baseHref || undefined).href; } catch {}
+        const cors = !/\bcrossorigin\b/i.test(attrs) && (GAME_FILE_HOST_RE.test(from) || /^https:\/\/raw(cdn)?\.githack\.com\//.test(from)) ? ' crossorigin="anonymous"' : "";
+        return `<script${attrs}${cors} onerror="window.__gnSF&&__gnSF(this)">${gap}<\/script><script>window.__gnSFgo&&__gnSFgo()<\/script>`;
     });
     if (!n) return html;
     JSD_REFUSED_RE.lastIndex = 0;
@@ -648,8 +680,185 @@ function refusedRepoHook(MAP, SRC, T, MOVED) {
         } });
     } catch (e) {}
 }
+// ── A game file refused or cut off: get it from the next source ─────────────
+// A source can work and still turn one file away: GitHub and jsDelivr limit how
+// much one address may download (HTTP 429, "Too Many Requests"), and a whole school
+// is one address; a filter can answer with its own block page. Only fetch() of split
+// games was tried again, so other games read the error message as if it were their
+// file: "Script error." (AdVenture Capitalist), "reading 'buffer'", "Unexpected token
+// ':'" (the text "429: Too Many Requests" run as a script). Now downloads and scripts a
+// game asks for while it runs are asked again from the other sources, and the game only
+// sees the answer that worked. A 404 is left alone (games look for optional files).
+// Goes first in the page, so it sees the address the site's other hooks settled on.
+// Its scripts are asked for as readable (crossOrigin), so a block page counts as a
+// failure instead of being run, and errors say what they are instead of "Script error."
+function sourceBackupHook(MAP, REFUSED_SRC, HOST_SRC) {
+    try {
+        var ALL = ["jsdelivr", "fastly", "gcore", "testingcf", "github", "home"];
+        var REFUSED = new RegExp(REFUSED_SRC, "i"), HOST = new RegExp(HOST_SRC), GH = /^https:\/\/raw\.githubusercontent\.com\//;
+        var abs = function (u) { try { return new URL(String(u), document.baseURI).href; } catch (e) { return ""; } };
+        var bad = function (s) { return s === 403 || s === 429 || s >= 500; };
+        // jsDelivr's kept copy of GitHub's "429: Too Many Requests" note (see isKeptError)
+        var KEPT = /^429: Too Many Requests/, KEPT_TAG = /"c7-cb5f129f2c99a9e2"/;
+        var tiny = function (tag) { var m = /^(?:W\/)?"([0-9a-f]+)-/.exec(tag || ""); return !!m && parseInt(m[1], 16) <= 600; };
+        var isDown = function (n) { try { return !!(parent.mirrorDown && parent.mirrorDown.has(n)); } catch (e) { return false; } };
+        // The other addresses of a file; sources known to be down go last
+        var others = function (u, order) {
+            var out = [];
+            order.filter(function (n) { return !isDown(n); }).concat(order.filter(isDown)).forEach(function (n) {
+                var v = MAP(u, n, ALL);
+                if (v && v !== u && out.indexOf(v) < 0 && !REFUSED.test(v)) out.push(v);
+            });
+            return out;
+        };
+        // All jsDelivr addresses give the same answer about a file it won't serve
+        var skipJ = function (list, from, why) { return /kept|403|not a script/.test(why) && /\.jsdelivr\.net\//.test(from) ? list.filter(function (v) { return !/\.jsdelivr\.net\//.test(v); }) : list; };
+        var note = function (u, why, v) { try { console.warn("[GN 2.0] " + u.split("/").pop() + " from " + u.split("/")[2] + " failed (" + why + "), trying " + v.split("/")[2]); } catch (e) {} };
+
+        var of = window.fetch;
+        if (of) window.fetch = function (input, init) {
+            var self = this, args = arguments, isReq = typeof Request !== "undefined" && input instanceof Request;
+            var u = abs(isReq ? input.url : input), method = String((init && init.method) || (isReq && input.method) || "GET").toUpperCase();
+            if (method !== "GET" || !HOST.test(u)) return of.apply(self, args);
+            var list = null, first = null, at = u;
+            var next = function (why, res, err) {
+                if (!list) { list = others(u, ALL); first = { res: res, err: err }; }
+                list = skipJ(list, at, why);
+                var v = window.__gnRetired ? null : list.shift();
+                // Nobody has it: the game gets the first answer
+                if (!v) { if (first.res) return first.res; throw first.err; }
+                note(at, why, v);
+                at = v;
+                return of.call(self, isReq ? new Request(v, input) : v, init).then(check, failed);
+            };
+            var check = function (res) {
+                if (bad(res.status)) return next("HTTP " + res.status, res);
+                if (!tiny(res.headers.get("etag"))) return res;
+                return res.clone().text().then(function (t) { return KEPT.test(t) ? next("HTTP 429, kept", res) : res; }, function () { return res; });
+            };
+            var failed = function (err) { if (err && err.name === "AbortError") throw err; return next("no answer", null, err); };
+            return of.apply(self, args).then(check, failed);
+        };
+
+        // XMLHttpRequest: the events of a failed try are kept from the game, then the same
+        // request is sent again to the next address
+        var XP = XMLHttpRequest.prototype, xopen = XP.open, xsend = XP.send, xhead = XP.setRequestHeader, xabort = XP.abort, jobs = new WeakMap();
+        XP.open = function (method, url, async) {
+            var u = abs(url), again = String(method).toUpperCase() === "GET" && async !== false && HOST.test(u);
+            jobs.set(this, again ? { u: u, args: [].slice.call(arguments), heads: [], list: null } : null);
+            return xopen.apply(this, arguments);
+        };
+        XP.setRequestHeader = function (k, v) { var j = jobs.get(this); if (j) j.heads.push([k, v]); return xhead.apply(this, arguments); };
+        XP.send = function () { var j = jobs.get(this); if (j) j.sent = true; return xsend.apply(this, arguments); };
+        XP.abort = function () { jobs.set(this, null); return xabort.apply(this, arguments); };
+        var again = function (x, j) {
+            if (jobs.get(x) !== j) return;
+            var v = j.list.shift();
+            note(j.at || j.u, j.why, v);
+            j.args[1] = j.at = v;
+            xopen.apply(x, j.args);
+            j.heads.forEach(function (h) { xhead.call(x, h[0], h[1]); });
+            j.hold = false; j.resent = true;
+            xsend.call(x);
+        };
+        var guard = function (e) {
+            var x = this, j = jobs.get(x);
+            if (!j || !j.sent) return;
+            var t = e.type;
+            // The second try's own start isn't news to the game
+            if (j.resent && (t === "loadstart" || (t === "readystatechange" && x.readyState === 1))) return e.stopImmediatePropagation();
+            if (!j.hold) {
+                var why = t === "error" || (t === "readystatechange" && x.readyState === 4 && x.status === 0) ? "no answer" : x.readyState >= 2 && bad(x.status) ? "HTTP " + x.status :
+                    x.readyState >= 2 && /\.jsdelivr\.net\//.test(x.responseURL) && KEPT_TAG.test(x.getResponseHeader("etag") || "") ? "HTTP 429, kept" : "";
+                if (!why || window.__gnRetired) return;
+                j.list = skipJ(j.list || others(j.u, ALL), j.at || j.u, why);
+                if (!j.list.length) return;
+                j.hold = true; j.why = why;
+            }
+            e.stopImmediatePropagation();
+            if (t === "loadend") setTimeout(function () { again(x, j); }, 0);
+        };
+        var OX = window.XMLHttpRequest;
+        window.XMLHttpRequest = new Proxy(OX, { construct: function (C, a, N) {
+            var x = Reflect.construct(C, a, N);
+            // First on the list, so they run before anything the game adds. "timeout" and
+            // "abort" are the game's own choice: they reach it and end the tries.
+            x.addEventListener("timeout", function () { jobs.set(x, null); });
+            ["loadstart", "readystatechange", "progress", "error", "load", "loadend"].forEach(function (t) { x.addEventListener(t, guard); });
+            return x;
+        } });
+
+        // Scripts the game adds while it runs
+        var S = HTMLScriptElement.prototype, sd = Object.getOwnPropertyDescriptor(S, "src"), sa = Element.prototype.setAttribute;
+        var readable = function (el, v) { try { if (el.crossOrigin === null && el.type !== "module" && HOST.test(abs(v))) el.crossOrigin = "anonymous"; } catch (e) {} };
+        Object.defineProperty(S, "src", { configurable: true, enumerable: sd.enumerable, get: sd.get, set: function (v) { readable(this, v); sd.set.call(this, v); } });
+        Element.prototype.setAttribute = function (n, v) { if (this instanceof HTMLScriptElement && /^src$/i.test(n)) readable(this, v); return sa.apply(this, arguments); };
+        // A script that ran and made no sense may be that kept note, or a filter's block page.
+        // Then the game doesn't hear about the error, and the script counts as failed.
+        var notes = window.__gnNotScripts = {};
+        window.addEventListener("error", function (e) {
+            var u = e.filename;
+            if (!(e instanceof ErrorEvent) || !/SyntaxError/.test(e.message) || !HOST.test(u)) return;
+            if (!(u in notes)) try { var x = new OX(); xopen.call(x, "GET", u, false); xsend.call(x); notes[u] = KEPT.test(x.responseText) || /^\s*<(!doctype|html)/i.test(x.responseText); } catch (err) { notes[u] = true; }
+            if (notes[u]) { e.stopImmediatePropagation(); e.preventDefault(); }
+        }, true);
+        document.addEventListener("load", function (e) {
+            var el = e.target;
+            if (!(el instanceof HTMLScriptElement) || !notes[el.src] || el.__gnTried || /__gnSF/.test(el.getAttribute("onerror") || "")) return;
+            e.stopImmediatePropagation();
+            el.dispatchEvent(new Event("error"));
+        }, true);
+        window.addEventListener("error", function (e) {
+            var el = e.target;
+            if (!(el instanceof HTMLScriptElement) || el.__gnTried || el.type === "module" || !el.isConnected || window.__gnRetired) return;
+            // Scripts written in the page have their own backup (scriptFallbackHook)
+            if (/__gnSF/.test(el.getAttribute("onerror") || "")) return;
+            var u = el.src;
+            if (!HOST.test(u)) return;
+            var list = others(u, ["jsdelivr", "fastly", "gcore", "testingcf", "home", "github"]);
+            if (!list.length) return;
+            el.__gnTried = true;
+            e.stopImmediatePropagation();
+            // A stand-in runs the copy; the game hears about it on its own script tag
+            var at = u, next = function (why) {
+                list = skipJ(list, at, why);
+                var v = list.shift();
+                if (!v) return el.dispatchEvent(new Event("error"));
+                note(at, why, v);
+                at = v;
+                var run = function (src, local) {
+                    var s = document.createElement("script");
+                    s.__gnTried = true; s.crossOrigin = "anonymous";
+                    s.onload = function () { if (notes[src]) { s.remove(); return next("not a script"); } if (local) URL.revokeObjectURL(src); s.remove(); el.dispatchEvent(new Event("load")); };
+                    s.onerror = function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); s.remove(); next("no answer"); };
+                    sd.set.call(s, src);
+                    (document.head || document.documentElement).appendChild(s);
+                };
+                // Browsers won't run scripts straight from GitHub (labeled as plain text)
+                if (!GH.test(v)) return run(v);
+                of(v).then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+                    .then(function (b) { run(URL.createObjectURL(new Blob([b], { type: "text/javascript" })), true); }, function () { next("no answer"); });
+            };
+            // Really missing (404), or really not a script (ad scripts sent to "null.json"): no
+            // use asking everyone
+            of(u, { method: "HEAD" }).then(function (r) { if (r.status === 404 || (r.ok && /json/i.test(r.headers.get("content-type") || ""))) { list = []; next(""); } else next("didn't load"); }, function () { next("didn't load"); });
+        }, true);
+    } catch (e) {}
+}
+// Where game files come from. All of them allow reading from other sites.
+const GAME_FILE_HOST_RE = /^https:\/\/(?:(?:cdn|fastly|gcore|testingcf)\.jsdelivr\.net\/(?:gh|npm)|raw\.githubusercontent\.com|data\.learnresearch\.org\/gh)\//;
+function addSourceBackup(html) {
+    if (typeof html !== "string") return html;
+    const hook = `<script>(${sourceBackupHook.toString()})(${gnMirrorUrl.toString()},${JSON.stringify(JSD_REFUSED_RE.source)},${JSON.stringify(GAME_FILE_HOST_RE.source)});<\/script>`;
+    if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, m => m + hook);
+    if (/<!doctype[^>]*>/i.test(html)) return html.replace(/<!doctype[^>]*>/i, m => m + hook);
+    return hook + html;
+}
 // Called on every game page before it's written into the frame
 async function adaptGameToMirrors(html) {
+    return addSourceBackup(await moveGameToWorkingSource(html));
+}
+async function moveGameToWorkingSource(html) {
     if (typeof html !== "string") return html;
     html = await avoidRefusedRepos(html);
     html = fixUnityStreamingAssets(html);
@@ -1292,7 +1501,8 @@ function createZoneCard(file) {
     const played = libReady ? getPlaytime(file.id) : 0;
     if (played >= 60) metaParts.push(["timer", formatPlaytime(played)]);
     const votes = stats.up + stats.down;
-    if (votes >= MIN_VOTES_TO_SHOW) metaParts.push(["thumbUp", `${Math.round(stats.up / votes * 100)}%`]);
+    // (library.js, which sets it, can still be on its way when the game list is already here)
+    if (votes >= (typeof MIN_VOTES_TO_SHOW !== "undefined" ? MIN_VOTES_TO_SHOW : 3)) metaParts.push(["thumbUp", `${Math.round(stats.up / votes * 100)}%`]);
     // Download size, for big games (game-extras.js)
     const sizeText = typeof gameSizeCardText === "function" ? gameSizeCardText(file) : "";
     if (sizeText) metaParts.push(["download", sizeText]);
@@ -1988,6 +2198,30 @@ function unityMobileHook() {
         });
     } catch (e) {}
 }
+// GameMaker games come as two scripts: a small one that sets the page up (index.js or
+// setup.js, which makes "Module" with the game's canvas) and the engine, runner.js.
+// About a dozen pages start both at once, and whichever arrived first ran first: when it
+// was runner.js, it made a Module of its own without a canvas and crashed after the whole
+// download ("Cannot read properties of undefined (reading 'kk')", "'Yj'", "'ck'": Pizza
+// Tower: Scoutdigo, Spelunky Classic HD and more). Now runner.js always goes second.
+function fixGameMakerOrder(html) {
+    if (typeof html !== "string" || !/\brunner\.js/.test(html)) return html;
+    // Written in the page: <script src="setup.js" defer> and <script async src="runner.js">
+    if (!/<script\b[^>]*\bsetup\.js[^>]*\bdefer\b/i.test(html)) return html;
+    return html.replace(/<script\b[^>]*\brunner\.js[^>]*>/gi, tag => tag.replace(/\sasync\b(=(["'])[^"']*\2)?/i, " defer"));
+}
+function gameMakerOrderHook() {
+    try {
+        var d = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, "src");
+        Object.defineProperty(HTMLScriptElement.prototype, "src", { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) {
+            var el = this, until = Date.now() + 20000;
+            if (!/(^|\/)runner\.js([?#]|$)/.test(String(v))) return d.set.call(el, v);
+            (function go() {
+                if (typeof Module !== "undefined" || Date.now() > until) d.set.call(el, v); else setTimeout(go, 50);
+            })();
+        } });
+    } catch (e) {}
+}
 // Sizes of split game files (config/part-sizes.json), loaded when the first game opens
 let gamePartSizes = null, gameBigFiles = {}, partSizesPromise = null;
 let libraryPins = {};   // "owner/repo@branch" → commit (config/library-pins.json)
@@ -2100,7 +2334,9 @@ function rewriteBigScripts(html, big) {
     const base = (html.match(/<base\s[^>]*href=["']([^"']+)/i) || [])[1] || "";
     return html.replace(/(<script\b[^>]*\bsrc=["'])([^"']+)(["'])/gi, (all, a, src, b) => {
         let u; try { u = new URL(src, base || undefined); } catch { return all; }
-        const m = u.hostname.endsWith("jsdelivr.net") && u.pathname.match(/^\/gh\/([^/]+)\/([^/@]+)(?:@([^/]+))?\/(.*)$/);
+        // githack links end up on jsDelivr too (Fruit Ninja's 22 MB vendors.bundle.js)
+        const m = u.hostname.endsWith("jsdelivr.net") ? u.pathname.match(/^\/gh\/([^/]+)\/([^/@]+)(?:@([^/]+))?\/(.*)$/)
+            : /^raw(cdn)?\.githack\.com$/.test(u.hostname) && u.pathname.match(/^\/([^/]+)\/([^/]+)\/([^/]+)\/(.*)$/);
         if (!m) return all;
         const ref = m[3] || "latest", path = decodeURIComponent(m[4]);
         const list = big[`${m[1]}/${m[2]}@${ref}`];
@@ -2261,6 +2497,24 @@ function gameAudioUnlockHook() {
         if (window.AudioContext) window.AudioContext = Wrapped;
         if (window.webkitAudioContext) window.webkitAudioContext = Wrapped;
     }
+    // Some Unity versions trip over their own sound list when the browser puts sound to
+    // sleep (another tab, no click yet): it's a plain object, and they go through it like an
+    // array ("WEBAudio.audioInstances.forEach is not a function", Aquapark.io). What they
+    // meant to do there (pause each sound, note its place) isn't needed, because the
+    // browser stops and continues them by itself, and has a second mistake in it. So while
+    // that one handler runs, going through a plain object does nothing.
+    try {
+        var BP = window.BaseAudioContext.prototype, sc = Object.getOwnPropertyDescriptor(BP, "onstatechange");
+        Object.defineProperty(BP, "onstatechange", { configurable: true, enumerable: sc.enumerable, get: sc.get, set: function (h) {
+            var fixed = h;
+            if (typeof h === "function" && /audioInstances\.forEach/.test(Function.prototype.toString.call(h))) fixed = function () {
+                if ({}.forEach) return h.apply(this, arguments);
+                Object.defineProperty(Object.prototype, "forEach", { configurable: true, enumerable: false, writable: true, value: function () {} });
+                try { return h.apply(this, arguments); } finally { delete Object.prototype.forEach; }
+            };
+            sc.set.call(this, fixed);
+        } });
+    } catch (e) {}
     if (window.HTMLMediaElement) {
         var origPlay = HTMLMediaElement.prototype.play;
         HTMLMediaElement.prototype.play = function () {
@@ -2339,6 +2593,13 @@ function gameStorageHook() {
         if (!("caches" in window)) Object.defineProperty(window, "caches", { configurable: true, value: {
             open: function () { return Promise.resolve(noopCache); }, match: function () { return Promise.resolve(undefined); },
             has: function () { return Promise.resolve(false); }, delete: function () { return Promise.resolve(false); }, keys: function () { return Promise.resolve([]); } } });
+    } catch (e) {}
+    // Games that keep the Esc key for themselves in fullscreen: browsers only allow that
+    // outside a frame, and refusing isn't a problem, but it counted as the game crashing
+    // (Spelunky Classic HD)
+    try {
+        var kl = Keyboard.prototype.lock;
+        Keyboard.prototype.lock = function () { return kl.apply(this, arguments).catch(function () {}); };
     } catch (e) {}
     try {
         var si = Storage.prototype.setItem;
@@ -2419,7 +2680,12 @@ function crossOriginWorkerHook() {
     // address that's already complete ("https://cdn…/447/https://cdn…/x.js", or
     // "…/447/https://this-site/x.js"). Use the inner address, moved into the
     // game's folder if it pointed at this site.
+    // Supreme Duelist's Unity loader takes the page's folder out of every address it's
+    // given. On a site at the top of its domain that also cut "https://learnresearch.org/"
+    // out of the "blob:https://learnresearch.org/…" address of its unpacked game file, so
+    // the game never got it ("reading 'buffer'"). Put it back.
     var unwrap = function (u) {
+        if (typeof u === "string" && /^blob:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(u)) return "blob:" + location.origin + "/" + u.slice(5);
         var m = typeof u === "string" && u.match(/^https?:\/\/\S*?\/(https?:\/\/\S+)$/);
         if (!m) return u;
         try {
@@ -2445,6 +2711,12 @@ function crossOriginWorkerHook() {
             if (typeof url === "string" || url instanceof URL) {
                 url = unwrap(String(url));
                 var abs = new URL(String(url), document.baseURI);
+                // Construct 3 works out its helpers' address from the page's, which here is
+                // GN 2.0's (404); they're in the game's folder (Jump Only)
+                if (abs.origin === location.origin && /\/(dispatchworker|jobworker)\.js$/.test(abs.pathname) && new URL(document.baseURI).origin !== location.origin) {
+                    var here = location.href.replace(/[?#].*$/, "").replace(/[^\/]*$/, "");
+                    abs = new URL(abs.href.indexOf(here) === 0 ? abs.href.slice(here.length) : abs.pathname.slice(1), document.baseURI);
+                }
                 if (abs.origin !== location.origin && abs.protocol !== "blob:" && abs.protocol !== "data:") {
                     var a = JSON.stringify(abs.href);
                     var pre = "var __gnBase=" + a + ";(function(){var fix=function(u){try{return new URL(u,__gnBase).href}catch(e){return u}};" +
@@ -2609,6 +2881,7 @@ function cleanGameHtml(html) {
     const pagePins = pinsForPage(html);
     html = pinLibraryLinks(html, pagePins);
     html = fixMergedUnityParts(html);
+    html = fixGameMakerOrder(html);
     html = useLocalRuffle(html);
     // Unity looks for StreamingAssets from the page's own address and ignores its
     // <base>, so games that load level files from there (Fork n Sausage) asked GN 2.0
@@ -2708,7 +2981,9 @@ function cleanGameHtml(html) {
         // GameAnalytics (gameanalytics.com is blocked as tracking): games built with
         // its Unity plugin call it and crash when it's missing (BoxRob). A stand-in
         // that accepts any call; a game that brings its own copy just replaces it.
-        `<script>if(!window.gameanalytics){(function(){var p=new Proxy(function(){},{get:function(t,k){return k===Symbol.toPrimitive?function(){return 0}:k==="then"?undefined:p},apply:function(){return p}});window.gameanalytics=p;window.GameAnalytics=window.GameAnalytics||p})()}<\/script>` +
+// (Not under its second name in Construct 3 games: to them that name means "running as
+        // a phone app", and Jump Only crashed asking which phone, "reading 'platform'".)
+        `<script>if(!window.gameanalytics){(function(){var p=new Proxy(function(){},{get:function(t,k){return k===Symbol.toPrimitive?function(){return 0}:k==="then"?undefined:p},apply:function(){return p}});window.gameanalytics=p;${/RuntimeInterface|c3runtime|supportcheck\.js/.test(html) ? "" : "window.GameAnalytics=window.GameAnalytics||p"}})()}<\/script>` +
         `<script>(${gameImageHook.toString()})();<\/script>` +
         `<script>(${crossOriginWorkerHook.toString()})();<\/script>` +
         (/audioWorklet|AudioWorklet|\.worklet/.test(html) || /godot|\.pck\b/i.test(html) ? `<script>(${audioWorkletHook.toString()})();<\/script>` : "") +
@@ -2720,6 +2995,7 @@ function cleanGameHtml(html) {
         (Object.keys(pagePins).length ? `<script>(${pinLinksHook.toString()})(${JSON.stringify(pagePins)});<\/script>` : "") +
         (/UnityLoader/.test(html) ? `<script>(${unityMobileHook.toString()})();<\/script>` : "") +
         (/unity/i.test(html) && /<base\b/i.test(html) ? `<script>(${unityStreamingAssetsHook.toString()})();<\/script>` : "") +
+        (/["']runner\.js["']/.test(html) && /["']index\.js["']/.test(html) ? `<script>(${gameMakerOrderHook.toString()})();<\/script>` : "") +
         (/new Blob\(/.test(html) && /\.part/i.test(html) ? `<script>(${bigBlobHook.toString()})();<\/script>` : "") +
         // Last, so it wraps the loading bar's fetch hook and sees what the game sees
         ((g => g ? `<script>(${partGuardHook.toString()})(${JSON.stringify(g.sizes).replace(/</g, "\\u003c")}, ${JSON.stringify(g.big).replace(/</g, "\\u003c")});<\/script>` : "")(partSizesForPage(html)));

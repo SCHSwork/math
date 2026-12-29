@@ -192,11 +192,30 @@ async function rangeOf(res, rangeHeader) {
   return new Response(blob.slice(start, end + 1), { status: 206, headers });
 }
 
+// The same file from GitHub itself, then the GN 2.0 Server
+function otherSources(key) {
+  const m = /^https:\/\/gamefiles\.invalid\/([^/]+)\/(.+?)@([0-9a-f]{40})\/(.+)$/.exec(key);
+  return m ? [`https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}/${m[4]}`, ...SERVER_HOSTS.map(h => `https://${h}/gh/${m[1]}/${m[2]}@${m[3]}/${m[4]}`)] : [];
+}
+// jsDelivr sometimes keeps GitHub's "429: Too Many Requests" note as if it were the
+// file and answers with it for good (HTTP 200). Saving that here would break the game
+// on this device whichever source worked. Its etag starts with the size, so only tiny
+// answers are read.
+const KEPT_ERROR = /^429: Too Many Requests/;
+async function isKeptError(res) {
+  const size = parseInt((/^(?:W\/)?"([0-9a-f]+)-/.exec(res.headers.get("etag") || "") || [])[1], 16);
+  return size <= 600 && KEPT_ERROR.test(await res.clone().text());
+}
+async function savedIsError(saved) {
+  const blob = await saved.clone().blob();   // read from disk only if it's tiny
+  return blob.size <= 600 && KEPT_ERROR.test(await blob.text());
+}
+
 async function serveGameFile(req, key) {
   const cache = await caches.open(GAME_CACHE);
   const range = req.headers.get("range");
   const saved = await cache.match(key);
-  if (saved) {
+  if (saved && !(await savedIsError(saved))) {
     touchGameFile(key);
     if (range) return (await rangeOf(saved, range)) || fetch(req);
     return saved;
@@ -212,6 +231,16 @@ async function serveGameFile(req, key) {
     res = await fetch(req.url, { mode: "cors", credentials: "omit", cache: "no-store" });
   } catch {
     return fetch(req);                           // the page's own way, unsaved
+  }
+  // Turned away (a school's shared address asked too often) or an error kept as the
+  // file: the other sources have the same file
+  if (res.status === 403 || res.status === 429 || res.status >= 500 || (res.status === 200 && await isKeptError(res))) {
+    for (const url of otherSources(key)) {
+      if (url === req.url) continue;
+      const alt = await fetch(url, { mode: "cors", credentials: "omit", cache: "no-store" }).catch(() => null);
+      if (alt && alt.status === 200) { res = alt; break; }
+    }
+    if (res.status === 200 && await isKeptError(res)) return new Response("", { status: 429, headers: { "Access-Control-Allow-Origin": "*" } });
   }
   if (res.status !== 200) return res;
   const path = key.slice(key.indexOf("@") + 42);
