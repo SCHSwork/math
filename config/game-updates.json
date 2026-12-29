@@ -31,47 +31,13 @@
    "since": "2026-12-29"
   },
   {
-   "id": "100016",
-   "name": "Snake",
-   "kind": "original",
-   "have": "7c80eddde2",
-   "new": "3243086c0b",
-   "link": "https://github.com/patorjk/JavaScript-Snake/compare/7c80eddde2...HEAD",
-   "since": "2026-12-29"
-  },
-  {
-   "id": "100018",
-   "name": "Flexbox Froggy",
-   "kind": "original",
-   "have": "9a6feab850",
-   "new": "d648033878",
-   "link": "https://github.com/thomaspark/flexboxfroggy/compare/9a6feab850...HEAD",
-   "since": "2026-12-29"
-  },
-  {
-   "id": "100021",
-   "name": "Captain Rogers",
-   "kind": "original",
-   "have": "5b4336d668",
-   "new": "19527175f5",
-   "link": "https://github.com/EnclaveGames/Captain-Rogers/compare/5b4336d668...HEAD",
-   "since": "2026-12-29"
-  },
-  {
-   "id": "100022",
-   "name": "Untrusted",
-   "kind": "original",
-   "have": "784deade58",
-   "new": "ab4a8ed280",
-   "link": "https://github.com/AlexNisnevich/untrusted/compare/784deade58...HEAD",
-   "since": "2026-12-29"
-  },
-  {
    "id": "100036",
    "name": "LittleJS Breakout",
    "kind": "original",
    "have": "37733d7aa1",
    "new": "89577c21ee",
+   "changes": 275,
+   "last": "2026-12-29",
    "link": "https://github.com/KilledByAPixel/LittleJS/compare/37733d7aa1...HEAD",
    "since": "2026-12-29"
   },
@@ -81,6 +47,8 @@
    "kind": "original",
    "have": "37733d7aa1",
    "new": "89577c21ee",
+   "changes": 275,
+   "last": "2026-12-29",
    "link": "https://github.com/KilledByAPixel/LittleJS/compare/37733d7aa1...HEAD",
    "since": "2026-12-29"
   },
@@ -90,25 +58,86 @@
    "kind": "original",
    "have": "37733d7aa1",
    "new": "89577c21ee",
+   "changes": 275,
+   "last": "2026-12-29",
    "link": "https://github.com/KilledByAPixel/LittleJS/compare/37733d7aa1...HEAD",
    "since": "2026-12-29"
   },
   {
-   "id": "100039",
-   "name": "Space Huggers",
+   "id": "100021",
+   "name": "Captain Rogers",
    "kind": "original",
-   "have": "bdabe47ffb",
-   "new": "c31a5aaa11",
-   "link": "https://github.com/KilledByAPixel/SpaceHuggers/compare/bdabe47ffb...HEAD",
+   "have": "5b4336d668",
+   "new": "19527175f5",
+   "changes": 4,
+   "last": "2026-12-28",
+   "link": "https://github.com/EnclaveGames/Captain-Rogers/compare/5b4336d668...HEAD",
    "since": "2026-12-29"
   },
   {
-   "id": "100040",
-   "name": "Bounce Back",
+   "id": "100018",
+   "name": "Flexbox Froggy",
    "kind": "original",
-   "have": "395fd04633",
-   "new": "a441281525",
-   "link": "https://github.com/KilledByAPixel/BounceBack/compare/395fd04633...HEAD",
+   "have": "9a6feab850",
+   "new": "d648033878",
+   "changes": 2,
+   "last": "2026-12-21",
+   "link": "https://github.com/thomaspark/flexboxfroggy/compare/9a6feab850...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100986",
+   "name": "Robot Platformer 3D",
+   "kind": "original",
+   "have": "b761b4cd57",
+   "new": "64e8cd6dd1",
+   "changes": 8,
+   "last": "2026-12-11",
+   "link": "https://github.com/godotengine/godot-demo-projects/compare/b761b4cd57...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100987",
+   "name": "Truck Town",
+   "kind": "original",
+   "have": "b761b4cd57",
+   "new": "64e8cd6dd1",
+   "changes": 8,
+   "last": "2026-12-11",
+   "link": "https://github.com/godotengine/godot-demo-projects/compare/b761b4cd57...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100988",
+   "name": "Voxel World",
+   "kind": "original",
+   "have": "b761b4cd57",
+   "new": "64e8cd6dd1",
+   "changes": 8,
+   "last": "2026-12-11",
+   "link": "https://github.com/godotengine/godot-demo-projects/compare/b761b4cd57...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100990",
+   "name": "Squash the Creeps",
+   "kind": "original",
+   "have": "b761b4cd57",
+   "new": "64e8cd6dd1",
+   "changes": 8,
+   "last": "2026-12-11",
+   "link": "https://github.com/godotengine/godot-demo-projects/compare/b761b4cd57...HEAD",
+   "since": "2026-12-29"
+  },
+  {
+   "id": "100016",
+   "name": "Snake",
+   "kind": "original",
+   "have": "7c80eddde2",
+   "new": "3243086c0b",
+   "changes": 1,
+   "last": "2026-10-11",
+   "link": "https://github.com/patorjk/JavaScript-Snake/compare/7c80eddde2...HEAD",
    "since": "2026-12-29"
   },
   {
@@ -117,6 +146,8 @@
    "kind": "original",
    "have": "f32ce03c0e",
    "new": "9b6f1c56c6",
+   "changes": 85,
+   "last": "2022-08-12",
    "link": "https://github.com/kenamick/strider/compare/f32ce03c0e...HEAD",
    "since": "2026-12-29"
   },
@@ -253,42 +284,6 @@
    "have": "947ec01e61",
    "new": "318688c759",
    "link": "https://github.com/raysan5/raylib-games/compare/947ec01e61...HEAD",
-   "since": "2026-12-29"
-  },
-  {
-   "id": "100986",
-   "name": "Robot Platformer 3D",
-   "kind": "original",
-   "have": "b761b4cd57",
-   "new": "64e8cd6dd1",
-   "link": "https://github.com/godotengine/godot-demo-projects/compare/b761b4cd57...HEAD",
-   "since": "2026-12-29"
-  },
-  {
-   "id": "100987",
-   "name": "Truck Town",
-   "kind": "original",
-   "have": "b761b4cd57",
-   "new": "64e8cd6dd1",
-   "link": "https://github.com/godotengine/godot-demo-projects/compare/b761b4cd57...HEAD",
-   "since": "2026-12-29"
-  },
-  {
-   "id": "100988",
-   "name": "Voxel World",
-   "kind": "original",
-   "have": "b761b4cd57",
-   "new": "64e8cd6dd1",
-   "link": "https://github.com/godotengine/godot-demo-projects/compare/b761b4cd57...HEAD",
-   "since": "2026-12-29"
-  },
-  {
-   "id": "100990",
-   "name": "Squash the Creeps",
-   "kind": "original",
-   "have": "b761b4cd57",
-   "new": "64e8cd6dd1",
-   "link": "https://github.com/godotengine/godot-demo-projects/compare/b761b4cd57...HEAD",
    "since": "2026-12-29"
   }
  ]
