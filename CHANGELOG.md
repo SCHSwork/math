@@ -12,6 +12,7 @@ All the changes to GN 2.0, newest first.
   - Action: Bugdom, Nanosaur, Mighty Mike, Armagetron Advanced, Open Surge, and nine arcade shooters by Kenta Cho in one card.
   - Dungeon Crawl Stone Soup. Its first start can take a few minutes.
   - Games that hide the mouse cursor now get mouse movement; the page never allowed the mouse lock they ask for.
+  - 3D games no longer pile up frames on slow graphics chips, which left the picture behind the keys and could close the game (`PACING` in recompilers/sw.js).
 
 ## 2026-12-29 — More games, reported games fixed, and a check for new versions
 **New games**

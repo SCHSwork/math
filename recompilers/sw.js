@@ -116,8 +116,36 @@ async function fetchPinned(sha, path, keep = true) {
 // differently, its file is served as it is.
 const CUSHION = 0.06;
 const PLAYER_FILE = /^lib\/runtime-[^/]+\.js$/;
+// The engine's drawing worker sends a frame at every screen refresh and never
+// waits for the graphics chip. On a slow one the frames pile up: the picture
+// falls behind the keys, and a 3D game that gets no answer from the chip in 30
+// seconds closes (Armagetron did, on a computer that draws in software). Here
+// the next frame waits while two are still being drawn. A chip that keeps up
+// never has two waiting, so nothing changes there.
+const DRAW_FILE = /^lib\/assets\/compositor-worker[^/]*\.js$/;
+const PACING = `(() => {
+  if (!self.GPUQueue || !self.requestAnimationFrame) return;
+  const raf = self.requestAnimationFrame.bind(self), submit = GPUQueue.prototype.submit;
+  let queue = null, drawing = 0, held = [];
+  GPUQueue.prototype.submit = function (...a) { queue = this; return submit.apply(this, a); };
+  const done = () => {
+    drawing--;
+    if (drawing >= 2 || !held.length) return;
+    const go = held; held = [];
+    for (const cb of go) cb(performance.now());
+  };
+  self.requestAnimationFrame = (cb) => raf((t) => {
+    const q = queue; queue = null;
+    if (q) { drawing++; q.onSubmittedWorkDone().then(done, done); }
+    if (drawing < 2) cb(t); else held.push(cb);
+  });
+})();
+`;
 async function enginePart(path) {
   const res = await fetchPinned(ENGINE_SHA, path);
+  if (res.ok && DRAW_FILE.test(path)) {
+    return new Response(PACING + await res.text(), { headers: { "Content-Type": typeOf(path) } });
+  }
   if (!res.ok || !PLAYER_FILE.test(path)) return res;
   const was = await res.text();
   const start = "this.clock ? 0.006 : 0.04";
