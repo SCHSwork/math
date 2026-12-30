@@ -2,7 +2,9 @@
 
 All the changes to GN 2.0, newest first.
 
-## 2026-12-30 — Three more Windows games
+## 2026-12-30 — More new games
+- **16 indie games made with LÖVE:** Mr. Rescue, Duck Marines, Sienna, Nova Pinball, Ortho Robot, Legend of Lua, A Village in the Sky and more.
+- **100 PuzzleScript puzzles** such as Mirror Isles, Lime Rick and Skipping Stones to Lonely Homes, with their own choice under Source.
 - **OpenTyrian** (1995 space shooter), **LBreakoutHD** (brick breaker) and **Sopwith** (1984 biplane game) are ready to play in Recompilers, under Free games. Thirteen others were tried and didn't get as far as playing, so they aren't listed.
 
 ## 2026-12-29 — More games, reported games fixed, and a check for new versions

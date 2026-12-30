@@ -16,7 +16,7 @@ const GH_URL_RE = /^gh:([\w.-]+)\/([\w.-]+)@([\w.-]+)\/([^\s?#]+)$/i;
 // pick. Random mostly picks from the other games (js/finder.js).
 const GAME_PACKS = {
     js13k: "js13k tiny games", wasm4: "WASM-4 retro games", homebrew: "Homebrew console games",
-    tatham: "Simon Tatham's puzzles", chip8: "CHIP-8 games", arduboy: "Arduboy games", crisp: "One-button games", jam: "Game jam games"
+    tatham: "Simon Tatham's puzzles", puzzlescript: "PuzzleScript games", chip8: "CHIP-8 games", arduboy: "Arduboy games", crisp: "One-button games", jam: "Game jam games"
 };
 function gamePack(z) { return (z && z.special || []).find(t => Object.hasOwn(GAME_PACKS, t)) || ""; }
 function originalsUrl(path) {
