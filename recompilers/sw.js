@@ -32,6 +32,11 @@ const GAMES_SHA = "e739a991608acce1228e7d48b2e363978be26ba5";
 // Big games have a branch each (recompilers-game-<id>): jsDelivr turns away a
 // commit over 150 MB
 const OWN_SHA = { quake: "0a52c798a406440e31742848e01b473484cb9406" };
+// Later games share a branch per set, recompilers-<set> (SETS in build-games.py),
+// each under that same size
+const SET_SHA = { "games-2": "ae1663fc8b9534f5d921fccedec6537ea18c4eac" };
+const SET_GAMES = { "games-2": ["sopwith", "tyrian", "lbreakout"] };
+for (const [set, ids] of Object.entries(SET_GAMES)) for (const id of ids) OWN_SHA[id] = SET_SHA[set];
 const GAME_SHAS = new Set([GAMES_SHA, ...Object.values(OWN_SHA)]);
 const FILES_CACHE = "gn-recomp-files-v1";
 const USER_CACHE = "gn-recomp-user-v1";
