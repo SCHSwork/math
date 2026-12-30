@@ -2,6 +2,9 @@
 
 All the changes to GN 2.0, newest first.
 
+## 2026-12-30 — Three more Windows games
+- **OpenTyrian** (1995 space shooter), **LBreakoutHD** (brick breaker) and **Sopwith** (1984 biplane game) are ready to play in Recompilers, under Free games. Thirteen others were tried and didn't get as far as playing, so they aren't listed.
+
 ## 2026-12-29 — More games, reported games fixed, and a check for new versions
 **New games**
 - **Dirt Whip MX**, an original motocross game a player asked for: five tracks, whips, flips, races against 7 riders, time trial with a ghost, and freestyle.
