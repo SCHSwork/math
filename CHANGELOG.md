@@ -6,7 +6,12 @@ All the changes to GN 2.0, newest first.
 - **25 more hand-picked games:** Bruno Simon's Drive (drive a car around a 3D playground), 3D Minigolf, Infinite Flyer, Ancient Beast, The Backdooms, Classic Pool, OpenRPG, DynaDungeons, HTML5 Tower Defense, IsoCity and more.
 - **16 indie games made with LÖVE:** Mr. Rescue, Duck Marines, Sienna, Nova Pinball, Ortho Robot, Legend of Lua, A Village in the Sky and more.
 - **100 PuzzleScript puzzles** such as Mirror Isles, Lime Rick and Skipping Stones to Lonely Homes, with their own choice under Source.
-- **OpenTyrian** (1995 space shooter), **LBreakoutHD** (brick breaker) and **Sopwith** (1984 biplane game) are ready to play in Recompilers, under Free games. Thirteen others were tried and didn't get as far as playing, so they aren't listed.
+- **15 more Windows games in Recompilers**, under Free games:
+  - Added earlier today: OpenTyrian, LBreakoutHD and Sopwith.
+  - Classic adventures: Beneath a Steel Sky, Flight of the Amazon Queen, Lure of the Temptress, Sołtys and Nippon Safes, Inc. They share one ScummVM download.
+  - Action: Bugdom, Nanosaur, Mighty Mike, Armagetron Advanced, Open Surge, and nine arcade shooters by Kenta Cho in one card.
+  - Dungeon Crawl Stone Soup. Its first start can take a few minutes.
+  - Games that hide the mouse cursor now get mouse movement; the page never allowed the mouse lock they ask for.
 
 ## 2026-12-29 — More games, reported games fixed, and a check for new versions
 **New games**

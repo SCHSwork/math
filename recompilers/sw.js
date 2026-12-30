@@ -34,8 +34,17 @@ const GAMES_SHA = "e739a991608acce1228e7d48b2e363978be26ba5";
 const OWN_SHA = { quake: "0a52c798a406440e31742848e01b473484cb9406" };
 // Later games share a branch per set, recompilers-<set> (SETS in build-games.py),
 // each under that same size
-const SET_SHA = { "games-2": "ae1663fc8b9534f5d921fccedec6537ea18c4eac" };
-const SET_GAMES = { "games-2": ["sopwith", "tyrian", "lbreakout"] };
+const SET_SHA = {
+  "games-2": "ae1663fc8b9534f5d921fccedec6537ea18c4eac",
+  "games-3": "aab1d35c643a39ddac53bcf59a2519d0184c2b4b",
+  "games-4": "fba25f9d36409ade61815a1299d593b23b65445f",
+};
+const SET_GAMES = {
+  "games-2": ["sopwith", "tyrian", "lbreakout"],
+  // scummvm: the program the adventure games share ("uses" in games.json)
+  "games-3": ["scummvm", "steelsky", "amazonqueen", "lure", "nippon", "soltys", "bugdom", "opensurge"],
+  "games-4": ["abagames", "armagetron", "mightymike", "nanosaur", "crawl"],
+};
 for (const [set, ids] of Object.entries(SET_GAMES)) for (const id of ids) OWN_SHA[id] = SET_SHA[set];
 const GAME_SHAS = new Set([GAMES_SHA, ...Object.values(OWN_SHA)]);
 const FILES_CACHE = "gn-recomp-files-v1";

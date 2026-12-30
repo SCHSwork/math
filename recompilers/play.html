@@ -85,6 +85,11 @@ function progress(pr) {
       ? `Step 3 of 3: starting Windows, ${loaded.size} of about ${all} files${pr.fetch?.name ? ` (${pr.fetch.name})` : ""}`
       : "Step 3 of 3: waiting for the program's window";
   } else if (pr.phase === "first-frame" || pr.phase === "ready") {
+    // A game that hides the cursor (mouse look, or a cursor it draws itself) asks
+    // for the mouse to be locked to it, and hears nothing of the mouse until it
+    // is. The engine asks the browser for that only when the page allows it, and
+    // start() has no option for it. Escape lets the mouse go, as anywhere.
+    if (globalThis.__gexCompositor) globalThis.__gexCompositor.pointerLock = true;
     $("load").hidden = true;
     clearInterval(ticker);
     $("time").textContent = "";
@@ -100,9 +105,11 @@ async function main() {
     if (!g) { fail("That game isn't in the list."); return; }
     const pick = (g.programs || [])[Number(params.get("p")) || 0];
     p = { name: g.name, dir: g.dir, exe: pick ? pick[1] : g.exe };
-    if (pick) args = pick[2] || [];
+    args = (pick ? pick[2] : g.args) || [];
     p.cwd = `/pfx/drive_c/${g.dir}/${p.exe.split("/").slice(0, -1).join("/")}`.replace(/\/$/, "");
-    tars = ["../games/wine-loader.tar", ...(g.builtin ? [] : [`../games/${g.id}.tar`])];
+    tars = ["../games/wine-loader.tar", ...(g.builtin ? [] : [`../games/${g.id}.tar`]),
+      // A program several games share (ScummVM), downloaded once
+      ...(g.uses || []).map((x) => `../games/${x}.tar`)];
     lazy = "../games/wine-lazy.json";
     store = "gn-games";
   } else {
