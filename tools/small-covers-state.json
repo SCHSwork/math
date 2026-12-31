@@ -2319,6 +2319,14 @@
 "out": null,
 "r": "400q82"
 },
+"SCHSwork/GN-originals@main/covers/ancient-beast.png": {
+"etag": "beb8a63d55b8576e44adc833914960204b6eaab290539576335c43d9fa04593f",
+"in": 233920,
+"out": "a03b21ce461a4e57",
+"r": "400q82",
+"size": 26606,
+"v": "de287abb"
+},
 "SCHSwork/GN-originals@main/covers/antimatter-dimensions.png": {
 "etag": "b3e69e752f052008da8757d8d8d8742c3e239cfd08029b87e8ac6d9152be1111",
 "in": 29079,
@@ -3365,6 +3373,12 @@
 "out": null,
 "r": "400q82"
 },
+"SCHSwork/GN-originals@main/covers/backdooms.png": {
+"etag": "449233b46013ff68194611fca94f45da5bb1e44631f02f8530d54ed4c3e7183f",
+"in": 3716,
+"out": null,
+"r": "400q82"
+},
 "SCHSwork/GN-originals@main/covers/beatrix.png": {
 "etag": "8212dab2e67b4449e7d3fe7c66ccb39dbc25ef89228a282700710d2389a8e721",
 "in": 12562,
@@ -3399,6 +3413,12 @@
 "size": 8622,
 "v": "5ec4bb4c"
 },
+"SCHSwork/GN-originals@main/covers/bruno-simon-drive.png": {
+"etag": "c71a9637368e89c5ceea80fd97a85bedce6def8fd201616aa7ee652fd380324f",
+"in": 35557,
+"out": null,
+"r": "400q82"
+},
 "SCHSwork/GN-originals@main/covers/bubble-shooter.png": {
 "etag": "b4b214ecf8a0d105b45d708bc16e65aff7e6f54996bacf125b1723ffb5799cf6",
 "in": 126120,
@@ -3418,6 +3438,14 @@
 "in": 6464,
 "out": null,
 "r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/canyon-runner.png": {
+"etag": "43fb24bffae18aa20e7cfa35d99e046310cb961e7bb3b056abbffc25d5940da2",
+"in": 60438,
+"out": "f9d96499c3b7509c",
+"r": "400q82",
+"size": 5820,
+"v": "49d6c4cb"
 },
 "SCHSwork/GN-originals@main/covers/captain-rogers.png": {
 "etag": "abaa3ba1e67d1481f5173d2ed262569afc9d40b92a64112b980214fb572e2ab3",
@@ -3745,6 +3773,20 @@
 "out": null,
 "r": "400q82"
 },
+"SCHSwork/GN-originals@main/covers/circle-jump.png": {
+"etag": "4db727c454ebc3d850e53bfa88d14ae664f8a41242b9eeb6925397898b71272f",
+"in": 22195,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/classic-pool.png": {
+"etag": "526d02728758d6bc5eb4bdafafc9f4fd827c8556a87d1a613086cdd849fdc210",
+"in": 197925,
+"out": "efbb4737ebcc6518",
+"r": "400q82",
+"size": 5910,
+"v": "fe06259d"
+},
 "SCHSwork/GN-originals@main/covers/clumsy-bird.png": {
 "etag": "d2baefbc983c48e75062fad452346fb2a37649aab115eb38e4f6dec14bbaef92",
 "in": 43467,
@@ -3758,6 +3800,14 @@
 "r": "400q82",
 "size": 4320,
 "v": "5c85da93"
+},
+"SCHSwork/GN-originals@main/covers/coin-dash.png": {
+"etag": "f53941acb05170ba15d1017034939ac938b8fcda9715ecd5e2c2f6e11acde79a",
+"in": 63319,
+"out": "e72515f4a708bdd9",
+"r": "400q82",
+"size": 8792,
+"v": "ffacca0f"
 },
 "SCHSwork/GN-originals@main/covers/crisp/accelb.png": {
 "etag": "bf52969ca42997bb21a5549231c4af60e21e4c3f441824df56d1890a07841eea",
@@ -4817,6 +4867,12 @@
 "out": null,
 "r": "400q82"
 },
+"SCHSwork/GN-originals@main/covers/dodge-the-creeps.png": {
+"etag": "b3f31258b2599de9dc71912b4ea0ed4d608e29a531cd85064e3e7d97d77323ff",
+"in": 8729,
+"out": null,
+"r": "400q82"
+},
 "SCHSwork/GN-originals@main/covers/drakonas.png": {
 "etag": "16c65434c4539d73884d5fca179c0f0af7a608c93765b7881ae147a87f1965e7",
 "in": 8752,
@@ -4830,6 +4886,14 @@
 "r": "400q82",
 "size": 60698,
 "v": "2788988f"
+},
+"SCHSwork/GN-originals@main/covers/dynadungeons.png": {
+"etag": "b946a6febe94262e34ea88f6653efe829b17698fd7db832775f1cfe5bb463948",
+"in": 186598,
+"out": "b776361b45a9f720",
+"r": "400q82",
+"size": 38076,
+"v": "2c874c84"
 },
 "SCHSwork/GN-originals@main/covers/ekg-runner.png": {
 "etag": "dd455a7bf4fdaa2fa97f15f5cfbfac222efd3618f81d9aeb1ea1f6958ba932ff",
@@ -10635,6 +10699,20 @@
 "size": 35692,
 "v": "98a5161e"
 },
+"SCHSwork/GN-originals@main/covers/hook.png": {
+"etag": "7d6539a0f78c1579c5becb3c24c29facf60085f48793bfdecb17bb55dea53a6e",
+"in": 74084,
+"out": "e04e44c1518d06c6",
+"r": "400q82",
+"size": 7570,
+"v": "0c3d110b"
+},
+"SCHSwork/GN-originals@main/covers/html5-tower-defense.png": {
+"etag": "337bce79f21870ad8b35a83bdee8f82b7b13e019d3df60a7adfc0fd036058d03",
+"in": 12118,
+"out": null,
+"r": "400q82"
+},
 "SCHSwork/GN-originals@main/covers/hyperspace-garbage-collector.png": {
 "etag": "803b2c77761fd12e460c20c4c11552968cedc3637321f9cb47e20fee002bffb5",
 "in": 14530,
@@ -10660,6 +10738,20 @@
 "r": "400q82",
 "size": 11726,
 "v": "1c01f537"
+},
+"SCHSwork/GN-originals@main/covers/infinite-flyer.png": {
+"etag": "4e48b65a1eac20c7422d3b59291190561b0a4f4543cab7e71b78fb088423e826",
+"in": 181797,
+"out": "6605ad091333dbba",
+"r": "400q82",
+"size": 16342,
+"v": "ee455a45"
+},
+"SCHSwork/GN-originals@main/covers/isocity.png": {
+"etag": "1a90bbf800999d790ee93e65404b0d65c46665101abc7e08df8ff85e4ac8ec79",
+"in": 26807,
+"out": null,
+"r": "400q82"
 },
 "SCHSwork/GN-originals@main/covers/jolly-jumper.png": {
 "etag": "09ffa2064867bcde878bda88dc541cbb57e91704281c945bab0e5f8187c9e331",
@@ -14665,6 +14757,14 @@
 "out": null,
 "r": "400q82"
 },
+"SCHSwork/GN-originals@main/covers/jungle-jump.png": {
+"etag": "be64de35902266856e048fe4ed42f4ada6ec60bcd3d7adb2d6ebadc5602a6c1a",
+"in": 102829,
+"out": "24e621247cdbf49d",
+"r": "400q82",
+"size": 21682,
+"v": "c8eecd8c"
+},
 "SCHSwork/GN-originals@main/covers/just-spaceships.png": {
 "etag": "5c8c14d47ba32e68eb25d6940f05cd64f79eb112530e37c2e883a30d55ba1045",
 "in": 15419,
@@ -14703,6 +14803,120 @@
 "size": 17872,
 "v": "6db89d39"
 },
+"SCHSwork/GN-originals@main/covers/love/90-second-portraits.png": {
+"etag": "3bb89b193f097793bd6e061df5ff40ef0912c5fb9d395ed9756f6538d96f677f",
+"in": 69781,
+"out": "8c4aa4e41d14328f",
+"r": "400q82",
+"size": 16554,
+"v": "24bba067"
+},
+"SCHSwork/GN-originals@main/covers/love/a-village-in-the-sky.png": {
+"etag": "e302ce1e8087058f40c268859240574559991ea81f99fccf9ae65b9663cdd724",
+"in": 116477,
+"out": "85cf8695ffd99aa0",
+"r": "400q82",
+"size": 22112,
+"v": "c4ba3929"
+},
+"SCHSwork/GN-originals@main/covers/love/dream-witch-erika.png": {
+"etag": "e138f39d5dd3463a0f51b084459ba5172f23b1b69ae48189905481082edd25be",
+"in": 37003,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/love/duck-marines.png": {
+"etag": "20a56c49395770e49d3e22f18637dc2080327d00b74f0c00a2cd2c2ac7243bac",
+"in": 47335,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/love/exoslime.png": {
+"etag": "5085cc475580d38de185484f5af1533928ddd05abc134bf7dda0ac52e2579fab",
+"in": 68738,
+"out": "3568115f4c3ebfe2",
+"r": "400q82",
+"size": 10774,
+"v": "e768eff6"
+},
+"SCHSwork/GN-originals@main/covers/love/ghostup.png": {
+"etag": "29b1cc8cfe2b389421a6885bd51efbec84844c6602af3b4048a1fc1f8088f770",
+"in": 45018,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/love/gravitonik.png": {
+"etag": "d852f9143b4f047a91c54f5df67fba123e97d649cac214a662efde582dbf2028",
+"in": 101224,
+"out": "d26da1737e30d44a",
+"r": "400q82",
+"size": 14452,
+"v": "0880b3f4"
+},
+"SCHSwork/GN-originals@main/covers/love/gravity-wars.png": {
+"etag": "f4fc1e918c81f03b6a90530be6e7e2083a17a04c9c86c8c2c20601f0c0135bd8",
+"in": 12116,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/love/legend-of-lua.png": {
+"etag": "d1ef98760ad9dca1f0b845190e7126baed80d1749443cda2577d8c74d7dc6f31",
+"in": 63943,
+"out": "63c17cffa6423e70",
+"r": "400q82",
+"size": 15610,
+"v": "eda554e6"
+},
+"SCHSwork/GN-originals@main/covers/love/mr-rescue.png": {
+"etag": "9a74894a6a66b464ec1fa4a82025c1d7a0346de0a80a7da8a0fbbd8554e44a8a",
+"in": 66264,
+"out": "42f56892bf059505",
+"r": "400q82",
+"size": 16186,
+"v": "85227096"
+},
+"SCHSwork/GN-originals@main/covers/love/nova-pinball.png": {
+"etag": "5560780a7a5d91ef36fd185a4966383b65a8106c7f6c64b449cf68a9ce2d08df",
+"in": 160742,
+"out": "110860f07de5de11",
+"r": "400q82",
+"size": 19580,
+"v": "c8036186"
+},
+"SCHSwork/GN-originals@main/covers/love/one-one-five.png": {
+"etag": "e268cc9afb71df24a74b16faae499a3d7bc74191b50a9cc0356dd40c06a7ff61",
+"in": 117471,
+"out": "7c5214f93d4ff64c",
+"r": "400q82",
+"size": 22494,
+"v": "faf3cc1a"
+},
+"SCHSwork/GN-originals@main/covers/love/ortho-robot.png": {
+"etag": "ac66afe9f33abb92c33eb0067dfc567490ced238a88cad286bb3a5e6a12f191d",
+"in": 50047,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/love/sienna.png": {
+"etag": "cb48cb8fdca41d7c3f4c4e3a179180490f19ac7eda10cec999171aa9002e670a",
+"in": 66460,
+"out": "4e13f38ba7feb7b2",
+"r": "400q82",
+"size": 14996,
+"v": "46258b73"
+},
+"SCHSwork/GN-originals@main/covers/love/super-rogue.png": {
+"etag": "c16283c81de0e367ff69cc48b833e939351c6c46787a450a8b8d23415df73aec",
+"in": 21509,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/love/wallrun.png": {
+"etag": "c0fba0de771f1b9938c6bb1fbbbfa5f598c696bbf6aee0566c4ed67f68498512",
+"in": 16046,
+"out": null,
+"r": "400q82"
+},
 "SCHSwork/GN-originals@main/covers/mah-jong.png": {
 "etag": "0df8b5b6c93f14dda298290bcb8b2bb9a0504e8f34f9fb43cf01a9b45cca3c95",
 "in": 185459,
@@ -14722,6 +14936,14 @@
 "in": 10619,
 "out": null,
 "r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/minigolf-3d.png": {
+"etag": "395ab5cafb7b5fed774ccfb784e36956ad39f88cf03f2e7a4bc8e3dbc77a71a5",
+"in": 124666,
+"out": "15e0fb691a738fdc",
+"r": "400q82",
+"size": 7580,
+"v": "b0dfd18c"
 },
 "SCHSwork/GN-originals@main/covers/monkey-rally.png": {
 "etag": "88755c1624431c7c36411cbb57775a7c481c07162f3d85822e7669df611c7107",
@@ -14758,6 +14980,14 @@
 "in": 11615,
 "out": null,
 "r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/open-rpg.png": {
+"etag": "bebb4cfb4caba67e038503b7ec0a69e9f1bfd5ace64a5286149130525027edfe",
+"in": 102129,
+"out": "807cd4a4c7e36d9f",
+"r": "400q82",
+"size": 19104,
+"v": "b8ec0aca"
 },
 "SCHSwork/GN-originals@main/covers/open-td.png": {
 "etag": "e7f7598ab62e880a5e09b5c7ca4b0d5c5717f0efeaf5978741ff70d48c13de75",
@@ -14800,6 +15030,22 @@
 "in": 10183,
 "out": null,
 "r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/physics-platformer.png": {
+"etag": "3078cddc0d8f3f8731eaac6b5eb183621ed70cbba6e7274a3a23e4ec1f320833",
+"in": 82306,
+"out": "dde147460c30c3b9",
+"r": "400q82",
+"size": 15968,
+"v": "fa788b2e"
+},
+"SCHSwork/GN-originals@main/covers/platformer-2d.png": {
+"etag": "176f7a8af63729c4bbe79816eeb05395e174aaca95615a206328c78c5dbfe0ba",
+"in": 260914,
+"out": "b06db6f1e7ecd7dc",
+"r": "400q82",
+"size": 43808,
+"v": "b3924b58"
 },
 "SCHSwork/GN-originals@main/covers/player-versus-player.png": {
 "etag": "107d45388039b0d3a5690a252444817021a8c295ab6bb6e3a90f39d504873a60",
@@ -15075,6 +15321,606 @@
 "out": null,
 "r": "400q82"
 },
+"SCHSwork/GN-originals@main/covers/puzzlescript/1-2-3-ban.png": {
+"etag": "1a16e4bfc195fd272fd2e4a65b3a9af8d5054507167856cd18513161a383bf37",
+"in": 1301,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/2d-whale-world.png": {
+"etag": "8bb62542e2741014ed97183e08a88945269c381ef56330d343d77b9ef6ce7875",
+"in": 2036,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/a-sneeze-a-day.png": {
+"etag": "96622efc6a084be1f6a90756a76ceb78ac665e4d5b1416913f2a97bc3c443615",
+"in": 1367,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/aaaah-i-m-being-attacked.png": {
+"etag": "2b3329cdad19f97e8119029f2c1d891adccd096548b8ce745c828c6ce052ba52",
+"in": 2758,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/alien-disco.png": {
+"etag": "8e892954881e5992b79489e638eac7b0231ef7e4ec407a9b4d7f52d7151cce45",
+"in": 1401,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/atlas-shrank.png": {
+"etag": "d881039d91b07c2b9358da2a49deba68a8bd64b6af1eecf6c0515af98b2461c8",
+"in": 2151,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/baguettes.png": {
+"etag": "99f9ebc16d79b855b7c2b0f79090ffac84681642a0832f0953eb70d366557bd3",
+"in": 1798,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/beam-islands.png": {
+"etag": "82e8ba742bfa22bacdda52066b03c48d6a312010c4a1f324ebd2af2db6fc892d",
+"in": 1422,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/botsket-ball.png": {
+"etag": "55fc10e45079f08694f592df84116e9c77501bb12d73e55a3e941345675ed532",
+"in": 1474,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/bouncers.png": {
+"etag": "7ec837628accd846ee4088f336a76626a7c28bca35a19798dfb2ddf72670f027",
+"in": 1931,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/boxes-and-balloons.png": {
+"etag": "d5502fb8c7cd3e7644789f275fd27c58faa4d27b676cd0cf2ce99fc638b5c1e6",
+"in": 1300,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/boxes-love-bloxing-gloves.png": {
+"etag": "e9c0752a71f631b4d4deb05f4c9cc1dce8ed5bc23fa92aa66694cacd096b0837",
+"in": 1478,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/bubble-butler.png": {
+"etag": "cbbdaccbba7b5932210a062c0979f0120b767e4472705ee6f62d032089e1718b",
+"in": 1578,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/castlemouse.png": {
+"etag": "4e87528543cc81bf1cad491b0c69754e0ceef6bbaf5e91645383ccff99fa537b",
+"in": 1940,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/coin-counter.png": {
+"etag": "f8866f5b19315ca0a920f7c5369d2827e631c898d94c3f0fb66cf0480f178999",
+"in": 1326,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/colour-chained.png": {
+"etag": "4a3e66356e6c7b070f69e50ddc52e4a9fe04d530e13b991b9e3c809bd82fe7db",
+"in": 1126,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/cratopia.png": {
+"etag": "8f3458a59e3e7ce5ffbb8fd3ef5e2fc5ca0c5270f46842bf88ea3d52b15c5ce9",
+"in": 2172,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/cute-train.png": {
+"etag": "dd391b043e5c4b0deea3ceb6739b84652435d4ccdffed576abe7ddd77432ca84",
+"in": 1980,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/dang-i-m-huge.png": {
+"etag": "c66c065dac0c4ab4ba91e917b86c2ab15b8815b4a03ead1e39f8df2b1f2ef90b",
+"in": 1450,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/dangerous-dungeon.png": {
+"etag": "958357e5ea2ea8730e7780186df863a2ef10997ed105cc0eb58d1d271171cdd6",
+"in": 1521,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/drop-swap.png": {
+"etag": "34bc76be6a54f2f9776a93288dfafad1e7e89c5ca1766b7ddc7761dc83fef947",
+"in": 2608,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/dungeon-janitor.png": {
+"etag": "19db179da6186d5cc37d0a4adf877b4f7c379e22266237502002345f1db3bd35",
+"in": 1789,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/easy-enigma.png": {
+"etag": "7334cbdf5dd5c4075c5d6e5798693a085ac079f1f0e294d07907d8c903145b52",
+"in": 1417,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/element-walkers.png": {
+"etag": "e5fcc471b6f3e0725fafcbb36170213931a97b4e93536a6679b61118dadf078d",
+"in": 3079,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/enqueue.png": {
+"etag": "bd73308099dee4a78aa3bc21579a9f00288934b30b21bf5609677c9d6c13bfbd",
+"in": 1588,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/esl-puzzle-game-challenge-mode.png": {
+"etag": "49010c7dac400486e02423c225e198342ce713f2082da9a97e6dd8e62b17682c",
+"in": 2226,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/esl-puzzle-game.png": {
+"etag": "4376a819d6f891c2da66ccb5ea838b11094b4bf4c356518319f8ad6580d8e279",
+"in": 1870,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/explod.png": {
+"etag": "4e17ded4872ece7067c23d88e05a6193846d6d478aa50fe24f78e0ee7c21811a",
+"in": 1565,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/fatigued-square-maze.png": {
+"etag": "33448e2333029a74e64e85a68bfd81806aa15384cdd1bcaeec95526f8f7b4447",
+"in": 1465,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/finding-my-body.png": {
+"etag": "56262cd241d2ba056fa90b60cd41fe67b0259ce84e419df30c76eea7b2c6c5bd",
+"in": 1846,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/fish-friend.png": {
+"etag": "7b7635535b8c7a5b8d5269662592da332bf9127d1b712fe188d1b55acafeabc5",
+"in": 1168,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/flying-kick.png": {
+"etag": "5e2985d0dbc19af2604f07e5779f6fddfcc5c3ca09553bf39937f6933e8988a0",
+"in": 1542,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/garten-der-medusen.png": {
+"etag": "cd59d857e9ff6f5e63830363868f6b2057730f1630bdb1e39115e0a907262e91",
+"in": 2178,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/gobble-rush.png": {
+"etag": "c8dfb15515edf99b61dedf702dde44b1c745c9131dbf1971bf8e626df61175c8",
+"in": 1337,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/hack-the-net.png": {
+"etag": "db6acfaea0bc7aae0edf25b70d6c859760fb0e9b485dd210a863a5bddcf43e93",
+"in": 1291,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/hazard-golf.png": {
+"etag": "c6aae71686b795bfc4b837588528f04fe30ae509612bcf74aff65d271d3b56fa",
+"in": 2105,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/herding-hero.png": {
+"etag": "371b2f241673bc13026e936214c20b8f4581b6f0de54624db53e629cf5d1f652",
+"in": 2009,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/heroes-of-sokoban-iii.png": {
+"etag": "8256d8cb125f2c4c96d4b2fbd1c22d44810fdd62d388da3553ae6df470b7b6d6",
+"in": 2583,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/ice-cream-stick.png": {
+"etag": "26523c520fea4d03db486589dfe1d2141c154b4ecc91d87f04799edd9e0dbe89",
+"in": 1575,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/icecrates.png": {
+"etag": "277bbe71703c853bdaf2ab4420cdbd88b182bdca5548207382d495ea83c9b03c",
+"in": 1662,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/it-dies-in-the-light.png": {
+"etag": "37bde0da6e5443b293e635e0e3515d564443a04e253aad0eb377822dd95fd398",
+"in": 2587,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/jam3-game.png": {
+"etag": "1f8325018161c3581311b1a74b109f4953cfbb5ba3270f0c873cbda6bf5a14f9",
+"in": 2009,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/kettle.png": {
+"etag": "389b23e9801698d449c379b0c0d2966aa268f4484e2730d7dce553da9cae462f",
+"in": 1464,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/knightoban.png": {
+"etag": "e847876eefe9dab4ff3121f22cd791aa4724a1d5410e9320d76e90637a884a23",
+"in": 1828,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/lil-purple.png": {
+"etag": "65df3922bcd2ba5a8e7a7509bb9dd8a8d26556dc6c78e8e880d0272d56f3aaf6",
+"in": 1473,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/lime-rick.png": {
+"etag": "c89ca207e5b46dc1957d51985e231d5958211a92eee772c5a4b1298f110011bc",
+"in": 1299,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/line-of-sight.png": {
+"etag": "4601c87a1f923a5b30f4030aab4929ee037de1c2a3e6e85375a43a50f028e8bf",
+"in": 1944,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/linked.png": {
+"etag": "b9bfc22b7d7d4bd443a00e0cd9bddcc684a6518045b47c4da0e2782c5ab3f81f",
+"in": 1507,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/love-and-pieces.png": {
+"etag": "7c32e4d0bc14bc11bb301125c0b38c1f268bd547d511d70a56b08dea1552dee8",
+"in": 2177,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/maera-public-works.png": {
+"etag": "2ef573cdbd9ef028b76394fb8c88543d985e8aa4f2d2c2b91cf570c0b1b2d1bd",
+"in": 1430,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/manic-ammo.png": {
+"etag": "58211c3d32565f1ec7aa020085889ed2a159c342431f702cec7c52d4e896a8cd",
+"in": 1163,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/marble-shoot.png": {
+"etag": "96b910694a93d65259f1228d24a45dd4661de6911dbe5aa3408439960f00359d",
+"in": 2353,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/matchpub.png": {
+"etag": "24ad1a476b22c1d2d22e2af7b5f098646dbf14f0c59e090a51fb7a529e4906a3",
+"in": 4394,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/microban.png": {
+"etag": "8d6a0346072e38a476ccb3dbe81df1ddb75847166ad33ecb763adbdce541191e",
+"in": 2112,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/midas.png": {
+"etag": "90ba75e37bfd62e2a69dfa0f7c43158a694c3e67d81d0dc77cceb2bf4030ee39",
+"in": 963,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/mirror-isles.png": {
+"etag": "1ddb19dc5fa67f4704a8764830a5c180183bc7a43a9d9d6ef41a27158e86a59a",
+"in": 2562,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/mirror-mines.png": {
+"etag": "2681bfe32f2d4dc7abf49284333acd5f549862ec5705c65f2fc7e8ea590271af",
+"in": 1009,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/miss-direction.png": {
+"etag": "7b96a59aadac2a98b8c6620984d871740a2c7d90193198e5c4f37f735cdc7f98",
+"in": 904,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/modality.png": {
+"etag": "735801b51adce0e65192b3e10ffc08ee1fec96d7c9c2f835b51edfdc6d9446af",
+"in": 1336,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/monkey-ruins.png": {
+"etag": "79569684793b93029752804686c45847915491e0dc9111e36ba0fd87f492df3a",
+"in": 1249,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/movement-garden.png": {
+"etag": "2e3c0e2ff13587ce36ed88e47c47a10073617e680554a76b27a5f913f7e54933",
+"in": 2089,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/mowing.png": {
+"etag": "ea8ee894828d59e9d876757a1ff336d2996658919df4c061a8b743268575a57b",
+"in": 1243,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/newton-s-crates.png": {
+"etag": "4925b24fd7420b121e60db477c6cd970f3202375246297e68f291953eb742306",
+"in": 1447,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/okosban.png": {
+"etag": "ca309f27db54aeeebd0da97b5d44447bc4eca43efc445f0b2ecdd099c78549e8",
+"in": 1321,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/oskars-maze.png": {
+"etag": "2e0973cf2a37ff5ecbc0f8e6bb228f81419cc9d5ef73702e1577e7a6e12ba624",
+"in": 1501,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/pants-shirt-cap.png": {
+"etag": "64686fed9966aa7df25c03b9eda32b9829480f69d58527459f5da5ad7224294d",
+"in": 1512,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/paralands.png": {
+"etag": "2338db62d13582f1b7eb4cf97a38a10b0b694fb62b6bffab446a56d03c17313a",
+"in": 2829,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/pot-wash-panic.png": {
+"etag": "b43a5ea5ac51b82cfc9a1ce81e822645b67c47594dfc61c28270f99d580b1d4c",
+"in": 1737,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/programaze.png": {
+"etag": "81fbd774e551399017c5c897df91e3c8b88b3bd6a75c581a8a9540e82027b68f",
+"in": 1698,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/punt-mazes.png": {
+"etag": "e09b28aa0fac63edad3ab69e20006823f1d02fc5b0ae0720801ce1460358a434",
+"in": 1831,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/pushcat-jr.png": {
+"etag": "04dcef8b412766dff5792a08586dfb9116a2a6844fd8c499672fc7094796184e",
+"in": 3115,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/rainbow-keys-plus.png": {
+"etag": "60214b3c8f215c7427a77a0275f3acf6660270007b656904add2b36afeedc0fa",
+"in": 2296,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/robot-repairs-1-2.png": {
+"etag": "47902d89eccad72283f11f6bb603168f98474525b93f153965c106bce6769285",
+"in": 3632,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/rock-paper-scissors.png": {
+"etag": "4e8744bdcbf79b75a0e239e26bb8623b782224e7986ec288b850133225f4c68a",
+"in": 2532,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/singleton-traffic.png": {
+"etag": "0772ee7947379c2a4ddca1f03a1e580df559431d451e1736ced446c165991715",
+"in": 1836,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/skipping-stones.png": {
+"etag": "57f9c858333d930250db0e8e8a7eac005043707454d6472ab6bd4b46fb0bdd29",
+"in": 2867,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/slime-saga.png": {
+"etag": "3a8223cab4e8cddb2f5bec2b55c2d3c0cd206f1a14a4b09b69659efa15065f14",
+"in": 1700,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/slime-swap.png": {
+"etag": "4bb55757b3b21be69748f5d68e8c56ffb9a871a5e55a502441479af084e3bbfc",
+"in": 1847,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/smother.png": {
+"etag": "2e65d6028380150429ed6e292b3aa34b6ffdbcb79d72e6b792399069d0446c0b",
+"in": 1694,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/sokoboros.png": {
+"etag": "24257e7e846b5e858100dafac13f031989b4c39597c09d57fa2abde6c877c0c4",
+"in": 2304,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/sokofun-clone.png": {
+"etag": "69780e81877753745d91e9fd66c1313f1d214ea0a63913faec988406b99a2423",
+"in": 2070,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/spacekoban.png": {
+"etag": "81a710458313a8e6e216c6920034e05a5f678845bdd4b783d8f06e8b9724d079",
+"in": 1867,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/spider-s-hollow.png": {
+"etag": "e685c6ab5e4e59ed4e3ab987abf15c31aae93827cad4558dadf903ce5435a5f3",
+"in": 2170,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/spikes-n-stuff.png": {
+"etag": "1734b2277c461542420310f97838f8c038928d2baa2d7921041c2535301b43d0",
+"in": 2712,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/spooky-pumpkin-game.png": {
+"etag": "d2362a6151fa915d52c84d08e145dbb2deba4a6e0f556c2d5005397fa7dbca04",
+"in": 2439,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/stairs.png": {
+"etag": "e5d42aa9c92b7bac125b8e26119d713d0b651eea35a73a604e659fe77a0b017b",
+"in": 1274,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/stand-off.png": {
+"etag": "8cd90be5eedc970fc032ac5e41fe4abf1668f9487f20cc736fceb78b39543dca",
+"in": 1756,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/swapbot.png": {
+"etag": "7367bf74075fe34374a82ed50a2d3c1f84fd03af6f1569f6da47410a3af888c2",
+"in": 1442,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/take-heart-lass.png": {
+"etag": "a053bf8eea5b06d0dc64f4eba16ee649a4cfdf5d21c710c10d1d963f2c868a5b",
+"in": 1986,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/telefrag.png": {
+"etag": "d8e4212064a92b441f4d0642c25d3194ff4fb7bf8008ac50274719e4c004ca22",
+"in": 1373,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/the-saga-of-the-candy-scroll.png": {
+"etag": "65422ff9a2ffa14019e5cf37fcb371ebe704261c21dc55776628e3b6afb05a8f",
+"in": 2178,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/the-workshop.png": {
+"etag": "e17dec78ed0e68ad1b84b15dbb41b91be0ed6d85a0ee4cebc8f5eada3d476b1e",
+"in": 1019,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/tidy-the-cafe.png": {
+"etag": "1eea4590ae82b72fbb78fb6f75a36daba355ea53ef8c365120133dad32e2d09b",
+"in": 1677,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/tiny-treasure-hunt.png": {
+"etag": "5e1c34b4c2824142739ec57824e5e251e14d2bd5eb1c8f511956898f134d251d",
+"in": 3744,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/train-braining.png": {
+"etag": "ac8de221debf2bdc018bf5b5fd35a0d786249eb38a6749ca04f7df9bed2a8056",
+"in": 2585,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/train.png": {
+"etag": "b47a86eea64d88d6940e4466634dfbec15e417d5086d428ef652f5992a2fd82e",
+"in": 830,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/two-and-a-half.png": {
+"etag": "b968d08f48abdc662d10e0bc5ffec0ec48cb33836178d6f85a6e3c78cf269a0b",
+"in": 1239,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/unclean-residues.png": {
+"etag": "aebecb5eafd9d73834104444ddccf9c66493ccf597ccafcf38feac705704f1f3",
+"in": 1721,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/unconventional-guns.png": {
+"etag": "c90c6677716834e0eb9d52bd1da486850cf74cf104f3df4f331f902ae23e4db8",
+"in": 1639,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/puzzlescript/yin-yang.png": {
+"etag": "2a9349d5321edbafc4dea5f52b91cea44d1a09dd7bbc33dca595becbb1883f9d",
+"in": 2164,
+"out": null,
+"r": "400q82"
+},
 "SCHSwork/GN-originals@main/covers/quintus-platformer.png": {
 "etag": "8ce8277598b68511e99952e6ade3edbc395bf1d7d9b9d3ffc30857485ea68d53",
 "in": 10860,
@@ -15108,6 +15954,20 @@
 "r": "400q82",
 "size": 20074,
 "v": "e9796ef6"
+},
+"SCHSwork/GN-originals@main/covers/rapid-dominance.png": {
+"etag": "e6ee8d1d1fe02b0a1cd6a1924979c2c851dd77d95c02c075923c22e4e8ee081b",
+"in": 35835,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/rapid-rescue.png": {
+"etag": "f1c4c645cec147895f0cd9262baf8666776e0649063d27ffbab00bab83d260e8",
+"in": 193243,
+"out": "f55fb0a2ef477ba1",
+"r": "400q82",
+"size": 18608,
+"v": "2a3386a8"
 },
 "SCHSwork/GN-originals@main/covers/raylib/drturtle.png": {
 "etag": "1de870f4ab880054670508c579f6e96fd6aceed568a155b7ccde9c201cbf9f8a",
@@ -15223,6 +16083,14 @@
 "out": null,
 "r": "400q82"
 },
+"SCHSwork/GN-originals@main/covers/sleeping-beauty.png": {
+"etag": "5fe92dde29b45d01fcad23501d537cb75d8b1b3b42730c97a650b5a39a7a08fb",
+"in": 61216,
+"out": "0e79ba6c52f3ec7d",
+"r": "400q82",
+"size": 13976,
+"v": "9cd67269"
+},
 "SCHSwork/GN-originals@main/covers/snake.png": {
 "etag": "5559805def5cefbde6d213ff966ffa2f8d5bb60d377671a50801a1b7ce03adad",
 "in": 17358,
@@ -15261,11 +16129,27 @@
 "size": 18058,
 "v": "dd57076c"
 },
+"SCHSwork/GN-originals@main/covers/space-rocks-godot.png": {
+"etag": "5365d7950e40da9a12f7cdc23922532d44a48fb360a0d41a69a17300d2a12124",
+"in": 155108,
+"out": "cb09f1f1807dc90c",
+"r": "400q82",
+"size": 7154,
+"v": "704b4d23"
+},
 "SCHSwork/GN-originals@main/covers/space-rocks.png": {
 "etag": "f205f0732f5126fd1800a75d821840314024e1103837406aa00c19e47ac603fe",
 "in": 15595,
 "out": null,
 "r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/spashal.png": {
+"etag": "a86966e3e97e0445a670ba56eb121e7148af10f3aa49c5f971cdc6573a034ab5",
+"in": 115929,
+"out": "133e58880adf4fcd",
+"r": "400q82",
+"size": 19362,
+"v": "47f5e80b"
 },
 "SCHSwork/GN-originals@main/covers/starshake.png": {
 "etag": "3dcde9cc14089165de297d8fa24111466eefdda5bea98c263d9ee10bb9dc2ba3",
@@ -15332,6 +16216,20 @@
 "r": "400q82",
 "size": 20262,
 "v": "9a7247b6"
+},
+"SCHSwork/GN-originals@main/covers/track-racer.png": {
+"etag": "381f3d00ca8a542d9e169c3b6d45ae84c2b0c3c42b1b32767f4e3c2b9ca20358",
+"in": 49981,
+"out": null,
+"r": "400q82"
+},
+"SCHSwork/GN-originals@main/covers/traffic-run.png": {
+"etag": "19ff8bc33087827771ca25bce50c0457266454f388a6ce13c8fb03e4710b3acd",
+"in": 64005,
+"out": "4fd3fa6d8dbb74cc",
+"r": "400q82",
+"size": 9008,
+"v": "ba547747"
 },
 "SCHSwork/GN-originals@main/covers/trimps.png": {
 "etag": "779807772e26ed9d2a75771b6c5d41923c1c15242bb666d7c59822349ccb6400",
